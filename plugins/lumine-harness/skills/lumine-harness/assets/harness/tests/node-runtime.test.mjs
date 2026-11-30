@@ -12,30 +12,32 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 //#region skills/lumine-harness/src/harness/tests/node-runtime.test.ts
-test("maintenance engines match the runtime LTS branch policy", () => {
+test("maintenance engines match the runtime minimum version", () => {
 	const skillRoot = resolveSkillPackageRoot(import.meta.url);
 	assert.ok(skillRoot);
 	const repositoryRoot = path.resolve(skillRoot, "../..");
 	const metadata = JSON.parse(readFileSync(path.join(repositoryRoot, "package.json"), "utf8"));
 	assert.equal(metadata.engines.node, SUPPORTED_NODE_ENGINES);
 });
-test("reviewed Node LTS branches have exact minimums and do not admit prereleases or future majors", () => {
+test("stable Node releases qualify at or above the minimum, including future majors", () => {
 	for (const version of [
 		"22.18.0",
 		"v22.18.0",
 		"22.18.1",
 		"22.99.0",
+		"23.18.0",
+		"24.10.9",
 		"24.11.0",
-		"24.14.0"
+		"24.14.0",
+		"25.11.0",
+		"26.13.1",
+		"40.0.0"
 	]) assert.equal(isSupportedNodeVersion(version), true, version);
 	for (const version of [
 		"18.20.8",
 		"20.19.0",
 		"22.17.1",
-		"24.10.9",
-		"23.18.0",
-		"25.11.0",
-		"26.0.0",
+		"40.0.0-alpha.1",
 		"22.18.0-rc.1",
 		"24.11.0-rc.1",
 		"22.018.0",
@@ -54,9 +56,8 @@ test("early diagnostics include actual version, support range and an action in b
 		assert.equal(diagnostic.currentVersion, "20.19.0");
 		assert.equal(diagnostic.code, "UNSUPPORTED_NODE_RUNTIME");
 		assert.match(diagnostic.supportedRange, /22\.18\.0/);
-		assert.match(diagnostic.supportedRange, /24\.11\.0/);
 		assert.match(diagnostic.message, /20\.19\.0/);
-		assert.match(diagnostic.remediation, /24.*LTS/);
+		assert.match(diagnostic.remediation, /LUMINE_NODE/);
 	}
 	assert.equal(bootstrapLocale(["--locale", "zh-CN"]), "zh-CN");
 	assert.equal(bootstrapLocale(["--locale", "en"]), "en");

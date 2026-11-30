@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,9 +23,17 @@ function withoutCommands(value: unknown): unknown {
 function shell(command: string, node: string, cwd: string, args = "", options: NodeJS.ProcessEnv = {}) {
   return spawnSync("/bin/sh", ["-c", `${command}${args ? ` ${args}` : ""}`], {
     cwd, input: '{"text":"保留 stdin"}', encoding: "utf8",
-    env: { ...process.env, NODE_OPTIONS: "", PATH: `${path.dirname(node)}${path.delimiter}${process.env.PATH}`, ...options }
+    env: { ...process.env, LUMINE_NODE: "", NODE_OPTIONS: "", PATH: path.dirname(node), ...options }
   });
 }
+
+function hookEntry(command: string): string {
+  const entry = /'(adapters\/[a-z-]+\/hooks\/[a-z-]+\.mjs)'$/.exec(command)?.[1];
+  assert.ok(entry);
+  return entry;
+}
+
+const codexStopEntry = "adapters/codex/hooks/stop-gate.mjs";
 
 test("generated Hook configs preserve host protocol metadata and embed one shared preflight", () => {
   for (const { template, destination } of hookConfigTemplates) {
@@ -33,6 +41,7 @@ test("generated Hook configs preserve host protocol metadata and embed one share
     const generated = JSON.parse(contents.get(destination)!);
     assert.deepEqual(withoutCommands(generated), withoutCommands(expected));
     for (const command of commands(generated)) {
+      assert.ok(command.startsWith('"${LUMINE_NODE:-node}" -e '));
       assert.match(command, /Generated from src\/adapter-launchers\/root-dispatcher\.ts/);
       assert.match(command, /UNSUPPORTED_NODE_RUNTIME/);
       assert.ok(command.indexOf("UNSUPPORTED_NODE_RUNTIME") < command.indexOf(".lumine\/root.json"));
@@ -49,13 +58,17 @@ test("supported native Node dispatch preserves space paths, stdin, arguments and
   try {
     for (const serialized of contents.values()) {
       for (const command of commands(JSON.parse(serialized))) {
-        const entry = /'(adapters\/[a-z-]+\/hooks\/[a-z-]+\.mjs)'$/.exec(command)?.[1];
-        assert.ok(entry);
+        const entry = hookEntry(command);
+        const childExitCode = entry === codexStopEntry ? 2 : 7;
         const hook = path.join(workspace, runtime, entry);
         mkdirSync(path.dirname(hook), { recursive: true });
-        writeFileSync(hook, 'let raw="";for await(const part of process.stdin)raw+=part;process.stdout.write(JSON.stringify({raw,args:process.argv.slice(2),node:process.versions.node}));process.exitCode=7;\n');
+        writeFileSync(hook, `let raw="";
+for await (const part of process.stdin) raw += part;
+process.stdout.write(JSON.stringify({raw,args:process.argv.slice(2),node:process.versions.node}));
+process.exitCode=${childExitCode};
+`);
         const result = shell(command, process.execPath, workspace, "--json --locale en --sentinel");
-        assert.equal(result.status, 7, result.stderr);
+        assert.equal(result.status, childExitCode, result.stderr);
         const output = JSON.parse(result.stdout);
         assert.equal(output.raw, '{"text":"保留 stdin"}');
         assert.deepEqual(output.args, ["--json", "--locale", "en", "--sentinel"]);
@@ -70,6 +83,28 @@ test("supported native Node dispatch preserves space paths, stdin, arguments and
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test("generated Hooks use a Node path containing spaces when PATH has no Node", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "lumine-hook-node-override-"));
+  try {
+    const emptyPath = path.join(root, "empty-path");
+    const selectedNode = path.join(root, "selected Node's binary");
+    mkdirSync(emptyPath);
+    symlinkSync(process.execPath, selectedNode);
+    mkdirSync(path.join(root, ".lumine"));
+    writeFileSync(path.join(root, ".lumine/root.json"), "{}");
+    for (const serialized of contents.values()) {
+      for (const command of commands(JSON.parse(serialized))) {
+        const hook = path.join(root, ".lumine", hookEntry(command));
+        mkdirSync(path.dirname(hook), { recursive: true });
+        writeFileSync(hook, "process.stdout.write(process.versions.node);\n");
+        const result = shell(command, process.execPath, root, "", { PATH: emptyPath, LUMINE_NODE: selectedNode });
+        assert.equal(result.status, 0, result.stderr);
+        assert.equal(result.stdout, process.versions.node);
+      }
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 const unsupportedNodes: string[] = JSON.parse(process.env.LUMINE_TEST_UNSUPPORTED_NODE_BINARIES || "[]");
 test("actual unsupported Node rejects every config before project access or stdin consumption", { skip: unsupportedNodes.length === 0 }, () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "lumine-hook-launcher-old-node-"));
@@ -80,7 +115,7 @@ test("actual unsupported Node rejects every config before project access or stdi
   try {
     for (const node of unsupportedNodes) for (const serialized of contents.values()) for (const command of commands(JSON.parse(serialized))) {
       const result = shell(command, node, root, "--json --locale en", { NODE_OPTIONS: `--require ${JSON.stringify(guard)}` });
-      assert.equal(result.status, 2, result.stderr);
+      assert.equal(result.status, hookEntry(command) === codexStopEntry ? 1 : 2, result.stderr);
       assert.equal(result.stdout, "");
       const diagnostic = JSON.parse(result.stderr);
       assert.equal(diagnostic.code, "UNSUPPORTED_NODE_RUNTIME");

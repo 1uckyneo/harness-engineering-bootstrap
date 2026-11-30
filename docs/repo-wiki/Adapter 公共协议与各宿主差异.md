@@ -23,7 +23,7 @@ type: details
 id: adapter-runtime-details
 title: "运行环境和各入口的版本检查"
 body: |
-  外部 Node Hook 使用与 CLI 相同的版本策略：支持 Node 22.x 从 22.18.0 起、Node 24.x 从 24.11.0 起，推荐 Node 24 LTS。低语法入口在读取事件输入、查找项目根与动态加载实现之前拒绝不支持的进程；不会为失败的入口写入新的宿主执行证据。Hook 的错误返回仍受各宿主失败行为约束，宿主放行不等于 Harness 已执行。 Codex、Qoder、Trae、Cursor 的静态配置命令同样先预检，再定位 Runtime；协议模板保留各自事件、匹配条件、超时和状态文案，由共同定位器生成命令，避免根定位绕过版本检查。
+  外部 Node Hook 与 CLI 使用相同的 Node.js 下限，要求 22.18.0 或更新的正式版本。生成的 Hook 默认通过宿主的 `PATH` 找 Node，可由宿主传入 `LUMINE_NODE` 的绝对路径优先选择独立进程。薄入口在读取事件输入、查找项目根与动态加载实现之前检查实际进程。Codex Stop 的 Node 启动失败只报告诊断，不触发自动续跑；实际工作流结果继续遵循宿主协议。Codex、Qoder、Trae、Cursor 的静态配置使用共同的定位器，保留各自事件、匹配条件、超时和状态文案。
 
   OpenCode 在宿主进程中嵌入 Core，入口先区分实际 runtime：真正的 Node 遵循 Node 策略，Bun 的兼容 Node 版本不用于硬拒绝 Bun，也不用于宣称 Bun 已验证。内部插件实现放在 `.lumine/adapters/opencode/`，插件发现目录只保留薄入口；共同 Core 被导入时不全局硬拦截嵌入宿主。
 ```

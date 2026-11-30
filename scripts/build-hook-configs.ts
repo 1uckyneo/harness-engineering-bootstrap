@@ -19,7 +19,7 @@ function renderCommands(value: unknown, dispatcher: string): unknown {
     if (typeof item !== "string" || !item.startsWith("@lumine-hook:")) throw new Error("Hook command must reference the shared dispatcher.");
     const entry = item.slice("@lumine-hook:".length);
     if (!/^adapters\/[a-z-]+\/hooks\/[a-z-]+\.mjs$/.test(entry)) throw new Error(`Invalid Hook entry: ${entry}`);
-    return [key, `node -e ${shellQuote(dispatcher)} ${shellQuote(entry)}`];
+    return [key, `"\${LUMINE_NODE:-node}" -e ${shellQuote(dispatcher)} ${shellQuote(entry)}`];
   }));
 }
 

@@ -81,7 +81,7 @@ test("synthetic unsupported Hook receipts cannot inherit readiness from a suppor
     assert.equal(result.products[0].environment.hostProcess.runtime?.support, "unsupported");
     assert.equal(result.products[0].environment.checkProcess.support, "supported");
     assert.equal(result.readiness, "connection_error");
-    assert.match(result.nextSteps[0], /Node.js 24 LTS/);
+    assert.match(result.nextSteps[0], /LTS/);
     assert.doesNotMatch(result.nextSteps[0], /[\u4e00-\u9fff]/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

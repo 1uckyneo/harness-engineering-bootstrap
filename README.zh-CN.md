@@ -30,7 +30,9 @@ Lumine Harness 更适合这些场景：
 
 ## 开始使用
 
-运行分发包、维护本仓库或重新构建 Runtime，均支持 Node.js 22.x（22.18.0 及以上）和 Node.js 24.x LTS（24.11.0 及以上），**推荐 Node.js 24 LTS**。Node.js 18、20 不再支持；其他主版本和预发布版本不会自动纳入支持范围。选择一个来源安装同一个初始化 Skill：
+Lumine 分发版 Runtime 要求使用 **Node.js 22.18.0 或更新的正式版本**。后续正式主版本也可启动。构建源码时，还需满足锁定的 pnpm 和开发依赖的要求。
+
+Lumine CLI 启动器和生成的外部 Hook 默认使用各自 `PATH` 中的 Node。业务项目需要旧版 Node 时，可在启动环境中将 `LUMINE_NODE` 设为满足要求的 Node 可执行文件的绝对路径。桌面 Hook 需要由宿主传入该变量。这个设置只针对 Lumine。选择一个来源安装同一个初始化 Skill：
 
 GitHub／skills.sh：
 

@@ -87,7 +87,7 @@ bash scripts/check-repo-sync.sh
 
 ## 仓库验证
 
-普通使用者运行已生成 Runtime、维护本仓库和重新生成 Runtime，统一支持 Node.js 22.x（22.18.0 及以上）或 Node.js 24.x LTS（24.11.0 及以上），推荐 Node.js 24 LTS。Node.js 18、20 不再支持；其他主版本与预发布版本须独立验证后才可纳入支持范围。对外 Node 入口应在导入实现和执行操作前检查当前进程，不能只依赖 `engines` 或终端版本。嵌入式宿主按实际 Runtime API 和宿主证据判断，不把 Bun 的 Node 兼容版本字段当作 Node 验证。升级不自动修改业务工程的 Node 配置。
+分发 Runtime 接受 Node.js 22.18.0 或更新的正式版本。维护源码和重新生成 Runtime 还需满足锁定的 pnpm 和构建依赖要求，建议选用已经验证的 Node.js LTS 发行版。对外 Node 入口应在导入实现和执行操作前检查实际进程。可在 CLI 启动器或外部 Hook 的启动环境设置 `LUMINE_NODE` 为首选 Node 可执行文件的绝对路径。嵌入式宿主按实际 Runtime API 和宿主证据判断，不把 Bun 的 Node 兼容版本字段当作 Node 验证。升级不修改业务工程的 Node 配置。
 
 修改完成后至少运行：
 

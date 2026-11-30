@@ -24,7 +24,7 @@
 
 ## 运行环境
 
-CLI、安装迁移工具和外部 Node Hook 遵循 [README 的 Node 支持政策](../README.zh-CN.md#开始使用)。版本检查针对实际运行 Harness 的进程。终端里的 `node --version` 符合要求，不能证明桌面 Agent 或 Hook 使用相同的可执行文件。Hook 报告版本不支持时，应让该宿主的 Hook 环境能使用支持的 Node 版本，再开启新会话验证。版本检查失败仍遵循宿主的 Hook 失败规则；默认放行不表示 Harness 已成功执行。
+CLI、安装迁移工具和外部 Node Hook 遵循 [README 的 Node 支持政策](../README.zh-CN.md#开始使用)。CLI 启动器和生成的外部 Hook 优先选用启动环境中 `LUMINE_NODE` 指定的绝对可执行文件路径，未设置时各自通过 `PATH` 查找。对于桌面 Hook，核对宿主实际收到的变量，并在新会话中验证。Codex Stop 命令无法启动所需 Node 时报告诊断，不触发 Agent 自动续跑；正常运行时仍依据工作流决定处理 Stop。
 
 OpenCode 在自身 Runtime 中嵌入 Harness Core，需要分别核实 API 兼容性与真实宿主行为。Bun 的 Node 兼容版本字段不能证明它在 Node 下执行；Node 命令政策本身不会拒绝或认证 Bun。静态配置、实际进程兼容性与宿主生命周期验证分别报告。采用和升级保留业务 `package.json`、`.nvmrc`、依赖和用户运行环境配置。
 

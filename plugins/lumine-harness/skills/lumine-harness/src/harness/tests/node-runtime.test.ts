@@ -9,7 +9,7 @@ import { assertNodeRuntime, inspectNodeRuntime, isSupportedNodeVersion, NodeRunt
 import { bootstrapLocale, isMainModule, loadNodeMain } from "../core/node-bootstrap.ts";
 import { resolveSkillPackageRoot } from "../core/runtime-layout.ts";
 
-test("maintenance engines match the runtime LTS branch policy", () => {
+test("maintenance engines match the runtime minimum version", () => {
   const skillRoot = resolveSkillPackageRoot(import.meta.url);
   assert.ok(skillRoot);
   const repositoryRoot = path.resolve(skillRoot, "../..");
@@ -17,9 +17,9 @@ test("maintenance engines match the runtime LTS branch policy", () => {
   assert.equal(metadata.engines.node, SUPPORTED_NODE_ENGINES);
 });
 
-test("reviewed Node LTS branches have exact minimums and do not admit prereleases or future majors", () => {
-  for (const version of ["22.18.0", "v22.18.0", "22.18.1", "22.99.0", "24.11.0", "24.14.0"]) assert.equal(isSupportedNodeVersion(version), true, version);
-  for (const version of ["18.20.8", "20.19.0", "22.17.1", "24.10.9", "23.18.0", "25.11.0", "26.0.0", "22.18.0-rc.1", "24.11.0-rc.1", "22.018.0", "22.18", "", "not-a-version"]) {
+test("stable Node releases qualify at or above the minimum, including future majors", () => {
+  for (const version of ["22.18.0", "v22.18.0", "22.18.1", "22.99.0", "23.18.0", "24.10.9", "24.11.0", "24.14.0", "25.11.0", "26.13.1", "40.0.0"]) assert.equal(isSupportedNodeVersion(version), true, version);
+  for (const version of ["18.20.8", "20.19.0", "22.17.1", "40.0.0-alpha.1", "22.18.0-rc.1", "24.11.0-rc.1", "22.018.0", "22.18", "", "not-a-version"]) {
     assert.equal(isSupportedNodeVersion(version), false, version);
   }
   assert.throws(() => assertNodeRuntime("18.20.8"), (error) => error instanceof NodeRuntimeError && error.code === "UNSUPPORTED_NODE_RUNTIME");
@@ -32,9 +32,8 @@ test("early diagnostics include actual version, support range and an action in b
     assert.equal(diagnostic.currentVersion, "20.19.0");
     assert.equal(diagnostic.code, "UNSUPPORTED_NODE_RUNTIME");
     assert.match(diagnostic.supportedRange, /22\.18\.0/);
-    assert.match(diagnostic.supportedRange, /24\.11\.0/);
     assert.match(diagnostic.message!, /20\.19\.0/);
-    assert.match(diagnostic.remediation!, /24.*LTS/);
+    assert.match(diagnostic.remediation!, /LUMINE_NODE/);
   }
   assert.equal(bootstrapLocale(["--locale", "zh-CN"]), "zh-CN");
   assert.equal(bootstrapLocale(["--locale", "en"]), "en");

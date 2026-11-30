@@ -6,7 +6,11 @@ import { reportUnsupportedNodeRuntime } from "../harness/core/node-bootstrap.ts"
 // Bundled into host node -e commands. No project lookup or stdin read precedes this check.
 const hookEntry = process.argv[1];
 const args = process.argv.slice(2);
-if (!reportUnsupportedNodeRuntime(args)) {
+if (reportUnsupportedNodeRuntime(args)) {
+  // Codex Stop treats exit 2 as a request to continue the turn. A Node
+  // preflight failure cannot be fixed by continuing the model.
+  if (hookEntry === "adapters/codex/hooks/stop-gate.mjs") process.exitCode = 1;
+} else {
   let root = process.cwd();
   while (!existsSync(path.join(root, ".lumine/root.json")) && path.dirname(root) !== root) root = path.dirname(root);
   if (!existsSync(path.join(root, ".lumine/root.json"))) {

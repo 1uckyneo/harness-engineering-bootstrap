@@ -262,7 +262,7 @@ Mermaid 图放在所解释的机制附近，标题、说明、状态和来源与
 
 正文与 Mermaid 是唯一知识真源，卡片、目录视图和索引由它们及持久知识地图派生。`.lumine/wiki-state/` 中的基线、人工保护、有效候选、冲突和用户决定继续受保护；升级不能当作 Runtime 文件覆盖或淘汰。
 
-浏览器依赖在 Lumine 构建时打包并带入正式分发。采用项目的使用者无需安装 React、Zustand 或前端开发依赖；本地服务遵循[整个 Lumine Harness 的已确认 Node 支持政策](Lumine%20流程与文本知识体验.md)：Node22.x ≥22.18.0、Node24.x LTS ≥24.11.0，推荐24 LTS；该基线已按[Node 执行计划](../exec-plans/active/Lumine%20Harness%20Node%20支持基线调整.md)实施，结果与剩余宿主验证边界见[实施与验收](../validation/lumine-node-runtime/2026-09-30/实施与验收.md)，不增加 SSR 或另一套应用服务。现有只读回环监听、来源路径与 Host／Origin 校验、Markdown 清理和 Mermaid 安全限制保留。冷启动阅读、查询和既有图解渲染不依赖模型、CDN 或源仓的 node_modules。
+浏览器依赖在 Lumine 构建时打包并带入正式分发。采用项目的使用者无需安装 React、Zustand 或前端开发依赖；本地服务遵循[整个 Lumine Harness 的 Node 支持政策](Lumine%20流程与文本知识体验.md)，需要 Node.js 22.18.0 或更新的正式版本。本地服务不增加 SSR 或另一套应用服务。现有只读回环监听、来源路径与 Host／Origin 校验、Markdown 清理和 Mermaid 安全限制保留。冷启动阅读、查询和既有图解渲染不依赖模型、CDN 或源仓的 node_modules。
 
 React 仅重构浏览器实现。URL／稳定引用承载可分享位置，组件局部交互保持局部，确需共享的阅读状态才评估 Zustand；本机阅读偏好不能变成第二份知识库。具体分层由 Plan 论证，不在本 Spec 固化 Store 清单。[React 官方支持在既有项目中引入组件](https://react.dev/learn/add-react-to-an-existing-project)；[Zustand 官方仓库](https://github.com/pmndrs/zustand)作为候选评估依据。
 
@@ -326,7 +326,7 @@ React 仅重构浏览器实现。URL／稳定引用承载可分享位置，组�
 
 ### AC-012：React 改造不增加采用成本或损坏资产
 
-独立安装与 Plugin 分发使用同源构建；分别在 Node22.18.0 与 Node24 LTS、无开发依赖、无缓存、断网和无模型调用条件下阅读、搜索和浏览既有 Mermaid。当前 CLI／服务生命周期、稳定引用与中文文件名可继续使用。知识正文、基线、人工差异、候选与历史证据不因前端重构而被覆盖。
+独立安装与 Plugin 分发使用同源构建。使用最低支持版本和至少一个更新的正式 LTS 发行版，在无开发依赖、无缓存、断网和无模型调用条件下阅读、搜索和浏览既有 Mermaid。以往 Node 22 与 24 的验证见[基线实施记录](../validation/lumine-node-runtime/2026-09-30/实施与验收.md)。当前 CLI／服务生命周期、稳定引用与中文文件名可继续使用。知识正文、基线、人工差异、候选与历史证据不因前端重构而被覆盖。
 
 ### AC-013：内容质量与长期价值如实评价
 

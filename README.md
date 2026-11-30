@@ -28,7 +28,9 @@ It supports single repositories and multiple related repositories, including a s
 
 ## Getting started
 
-Lumine Harness supports Node.js 22.x from 22.18.0 and Node.js 24.x LTS from 24.11.0 for both the distributed Runtime and repository maintenance. **Node.js 24 LTS is recommended.** Node.js 18 and 20 are unsupported; other major versions and prereleases are not automatically supported. Choose either source to install the same initialization Skill.
+The distributed Lumine Runtime requires **Node.js 22.18.0 or later**. Newer stable major releases are eligible to run. For source builds, also meet the requirements of the pinned pnpm and development dependencies.
+
+The Lumine CLI launcher and generated external Hooks use the Node on their own `PATH` by default. If your project needs an older Node, set `LUMINE_NODE` in the launching environment to the absolute path of a supported Node executable. Desktop Hooks need to receive that variable from the host. This setting is specific to Lumine. Choose either source to install the same initialization Skill.
 
 GitHub / skills.sh:
 
