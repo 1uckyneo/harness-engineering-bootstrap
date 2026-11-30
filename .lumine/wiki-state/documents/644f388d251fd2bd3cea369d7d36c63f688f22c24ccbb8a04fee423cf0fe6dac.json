@@ -5,18 +5,18 @@
     "schemaVersion": 2,
     "id": "lumine-wiki",
     "path": "docs/repo-wiki/Wiki 扫描、检索、增量更新与阅读.md",
-    "generation": 16,
+    "generation": 17,
     "generatedMarkdown": {
-      "$lumineObject": "264dd4e737ccd3ba91165a2767643827073684237a1f83331e34ed4e218362c2",
+      "$lumineObject": "1bb3036cb2f3cfc5dc52c029dbe2145621c426cbb181ec2504e41b9c5020d8ff",
       "kind": "text",
-      "bytes": 24090
+      "bytes": 24108
     },
-    "appliedRevision": "264dd4e737ccd3ba91165a2767643827073684237a1f83331e34ed4e218362c2",
+    "appliedRevision": "1bb3036cb2f3cfc5dc52c029dbe2145621c426cbb181ec2504e41b9c5020d8ff",
     "sources": {
-      "$lumineObject": "4a0216fd7bef045469e935fd86fe9235458087b5ef04e07c9a7e7d883b6d01ce",
+      "$lumineObject": "54f444c72e35d5c69bfd50800f62b00d401591a0633489441c9b2124bb510abf",
       "kind": "json",
       "bytes": 7152
     },
-    "updatedAt": "2026-11-17T10:17:28.790Z"
+    "updatedAt": "2026-11-30T10:18:09.409Z"
   }
 }

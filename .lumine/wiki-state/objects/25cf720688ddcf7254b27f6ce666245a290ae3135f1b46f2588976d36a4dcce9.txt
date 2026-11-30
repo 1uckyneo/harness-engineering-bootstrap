@@ -1,7 +1,7 @@
 ---
 id: "lumine-adoption"
 title: "首次采用、升级与迁移恢复"
-summary: "提案锁定语言和文件指纹，通过写前备份与逐项恢复完成工具升级和一次性格式转换，保护人工内容及活动会话。"
+summary: "从一句接入请求开始，查看哪些文件会写入、哪些会保留，再了解升级中断后怎样恢复并保护人工修改。"
 type: "mechanism"
 status: "current"
 locale: "zh-CN"
@@ -10,12 +10,25 @@ locale: "zh-CN"
 <a id="首次采用升级与迁移恢复"></a>
 # 首次采用、升级与迁移恢复
 
+<a id="first-adoption"></a>
+## 第一次接入，我该对 Agent 说什么
+
+先按[中文安装说明](../../README.zh-CN.md)安装 Lumine 的接入技能。打开你要接入的仓库，在根目录开始对话。前后端分属多个仓库时，从能够覆盖它们的共同目录开始。
+
+> 用 lumine-harness 检查这个项目，文档以中文为主。先让我看接入提案，列出将写入、保留和备份的文件，等我确认后再改。
+
+你会先看到项目范围、要启用的 Agent 工具（如 Codex 或 Trae）和具体文件清单。核对现有开发规则会放在哪里、未提交修改怎样保留，以及哪些宿主能力需要实际启动后验证。范围正确时，可以说“按这份提案接入，并告诉我怎样打开项目知识库”。
+
+接入后，Agent 会区分哪些工具已就绪、哪些主题已有文章、哪些仍要核实。你可以先说“打开这个项目的知识库”，再用[第一个项目问题](guides/Lumine协作开发指南.md)检查知识是否讲清楚了熟悉的功能。
+
 <a id="proposal-inputs"></a>
 ## 先确定目标与语言，再决定写什么
 
 维护入口先核对执行它的实际 Node 进程，再检查实际根、子仓、规则、配置和未提交修改。显式语言优先于项目已有配置；没有选择的非交互新项目默认英文。语言在资源选取与提案签名之前确定，apply 不重新选择。所选 Adapter 决定安装入口；未选择的社区 Adapter 仍在规范包，不要求每个用户都打开对应产品。
 
 采用工具使用本机已安装的受支持 Node 运行。它会在修改项目之前拒绝不支持的环境，并说明升级动作，不会顺带安装或切换业务项目的运行环境。
+
+<details><summary>查看运行环境的详细约束</summary>
 
 ```lumine-view
 version: 1
@@ -25,6 +38,8 @@ title: "采用工具的 Node 支持范围"
 body: |
   维护入口与日常 Runtime 支持 Node 22.x 从 22.18.0 起、Node 24.x 从 24.11.0 起，推荐 Node 24 LTS。薄启动层在加载维护实现前拒绝不支持的版本，输出版本与升级动作；`inspect`、准备提案、应用、续跑、回滚和 finalize 都遵循这一入口约束。拒绝时不修改目标文件、提案、恢复日志或用户 Node 配置，也不自动安装、切换运行环境。
 ```
+
+</details>
 
 `createProposal` 生成逐文件 operation，记录 before／after 哈希、内容、来源哈希、模式和权限。未修改的受管资源可更新；人工改过的入口、文档和 Skills 保留，其他不明冲突显式列出。合并项目约束通过具体 overrides 进入同一提案，不能以“保留文件”为理由让新旧工作方式并行。
 
@@ -39,6 +54,8 @@ body: |
 
 工具升级需要兼顾已经打开的阅读页面。资源分批写入、保留必要旧文件，并在回滚后提供重新载入入口；这部分有独立的指纹与恢复检查。
 
+<details><summary>查看升级与回滚时的阅读器资源细节</summary>
+
 ```lumine-view
 version: 1
 type: details
@@ -47,6 +64,8 @@ title: "已打开阅读器的资源怎样随升级恢复"
 body: |
   阅读器升级先写动态 chunk、样式和依赖，再切换稳定的 `reader.js` 入口。旧目标独有、原先受管且哈希未变的图解 chunk 与许可旁文件保留，提案保存其指纹，并合并对应许可声明；apply、rollback 和 finalize 都拒绝保留资产的后续漂移。保留旧资源让已经打开的旧入口仍可加载依赖，也会累积资产体积。回滚按提案恢复旧字节并移除该次新增资源；已经打开的新入口可能因按需资源被移除而失败，阅读器提供整页重新载入入口，不把回滚当作无缝热切换。
 ```
+
+</details>
 
 <a id="cas-and-recovery"></a>
 ## 续跑接受两种状态，第三种必须保护
@@ -250,6 +269,13 @@ stateDiagram-v2
       "repoId": "project",
       "path": "skills/lumine-harness/src/harness/wiki/compaction.ts",
       "title": "状态与编排格式的版本保护"
+    },
+    {
+      "id": "getting-started",
+      "repoId": "project",
+      "path": "README.zh-CN.md",
+      "kind": "source",
+      "title": "Lumine 中文安装与首次接入说明"
     }
   ],
   "relations": [
@@ -277,6 +303,10 @@ stateDiagram-v2
       "target": "lumine-wiki-reader#reader-failures-and-validation",
       "kind": "related",
       "note": "静态资源失效后的整页恢复入口由阅读器提供"
+    },
+    {
+      "target": "lumine-collaboration-guide",
+      "kind": "related"
     }
   ],
   "watchScopes": [
@@ -372,6 +402,15 @@ stateDiagram-v2
     }
   ],
   "sections": [
+    {
+      "id": "first-adoption",
+      "sources": [
+        "adoption",
+        "building",
+        "delivery",
+        "getting-started"
+      ]
+    },
     {
       "id": "knowledge-and-session-conversion",
       "sources": [

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 3,
+  "kind": "lumine-wiki-state",
+  "value": {
+    "schemaVersion": 2,
+    "id": "660f967f-eb21-4aae-984d-e619a605cd49",
+    "createdAt": "2026-11-30T10:22:36.107Z",
+    "configFingerprint": "cd33f34855b0ad1bb95a3ce45e6b0d8ee1b4444dbe6e7e33d435dbe8a7cd4918",
+    "scope": [
+      "lumine-project-overview",
+      "lumine-adoption"
+    ],
+    "status": "applied",
+    "storageReceipt": true,
+    "units": [
+      {
+        "id": "lumine-project-overview",
+        "kind": "update",
+        "group": "first-read-source-links",
+        "path": "docs/repo-wiki/README.md"
+      },
+      {
+        "id": "lumine-adoption",
+        "kind": "update",
+        "group": "first-read-source-links",
+        "path": "docs/repo-wiki/首次采用、升级与迁移恢复.md"
+      }
+    ],
+    "results": [
+      {
+        "id": "lumine-project-overview",
+        "status": "applied",
+        "reason": "Text, source observation and generation baseline saved together.",
+        "candidateHash": "03ff8b8a214d4a6b94ebc64ca8a87110c459ef7b9e4089955f834588c5b0e2b5"
+      },
+      {
+        "id": "lumine-adoption",
+        "status": "applied",
+        "reason": "Text, source observation and generation baseline saved together.",
+        "candidateHash": "bae7214095570e32bab85a10cd21369c108bffe950cd2253d3f76e14eb472cec"
+      }
+    ],
+    "audit": {
+      "recordHash": "d193629920dc0dd70da4d6fec092f17f3581d7e52409523a12fb4fd26f6fba48",
+      "unitHashes": [
+        {
+          "id": "lumine-project-overview",
+          "sha256": "5209cad2a4cfaccef71690a6538f0c1e6e27223aad90c0ba6169f909e5474d88"
+        },
+        {
+          "id": "lumine-adoption",
+          "sha256": "7f72e21b687ec822e53b5f45e5630f96fdb83abe8edc2445948505140b5c4e39"
+        }
+      ]
+    }
+  }
+}

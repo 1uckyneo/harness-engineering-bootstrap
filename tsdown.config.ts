@@ -31,7 +31,7 @@ export default defineConfig({
   outDir,
   format: ["esm"],
   platform: "node",
-  deps: { neverBundle: ["yaml", "ignore", /^shiki(?:\/|$)/] },
+  deps: { neverBundle: ["yaml", "ignore", "marked", /^shiki(?:\/|$)/] },
   target: "node22",
   unbundle: true,
   clean: true,

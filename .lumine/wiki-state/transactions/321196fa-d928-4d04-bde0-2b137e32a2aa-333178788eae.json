@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 3,
+  "kind": "lumine-wiki-state",
+  "value": {
+    "schemaVersion": 1,
+    "id": "321196fa-d928-4d04-bde0-2b137e32a2aa-333178788eae",
+    "status": "complete",
+    "storageReceipt": true,
+    "mutations": [],
+    "candidateHashes": {
+      "lumine-project-overview": "893cbe294977669c8ca2d9b3ed5a04e5eb71b4faca26b3f453755d9a97cafb83",
+      "lumine-wiki-reader": "eadd84eb9fc710235ff007cb573cd90ed21eb2ac1599f3368382d0b29ddf959f",
+      "lumine-wiki": "7bf100379e1ea5a86a1aa6bfdb928a70f23e7e428fe42eb032da810b68d12e17",
+      "lumine-collaboration-guide": "215c1815a009f00c45dc3032c03a39b7c40c38c670d9dd8ba6cd55b6acf42146",
+      "reader-explanation": "6cdc3afbb2d1db0ed02506a2be524c3e630f9abc10e2580136873e8ab67c2975",
+      "lumine-root-config": "9e2a12fc91e22dad431e4356610addeed73ce341911fcca167009651e179542d",
+      "lumine-workflow": "7e957c8b3080520890efe28ff97299cafba657ff7e029f974b49971222ca2478",
+      "lumine-adoption": "2954a5d6da36c9e15445a8ebbd35b90156e4b4f92c9e0b64098551dcf8bca237",
+      "lumine-architecture": "83442905d9e31b06e5f1833958e188049cad65b4d1b840a5ebb4d4db39cb948b"
+    },
+    "mutationHashes": [
+      {
+        "path": "docs/repo-wiki/README.md",
+        "beforeHash": "be4df7767c46217b66bbe9477942708ce87f548396468972dba68c8fc996f2d3",
+        "afterHash": "aab5ec420205d5a6d8ebaaef00451c18ba77ef6a2393142435a6ee8df276c8b1"
+      },
+      {
+        "path": ".lumine/wiki-state/documents/f80eedd88a0f341878d1745a49760ecfeb0877cc8d1b3dce1f93db2059bea31c.json",
+        "beforeHash": "2a70289d739b10a254c6ed65334d374c81cce617b141df020b8cc60a0cab6aa8",
+        "afterHash": "002159fe2a6132a1807b8f1fb2eeff8355194beac4dc9cddf05fc0aabd71abac"
+      },
+      {
+        "path": ".lumine/wiki-state/observations/f80eedd88a0f341878d1745a49760ecfeb0877cc8d1b3dce1f93db2059bea31c.json",
+        "beforeHash": "1744a67537ceb2ab8c0d192e2df1927b563cbb72d53c4cde9854b0e4834727c5",
+        "afterHash": "090e70d6059a7d0412245415106aa92d8ba98adefd2fb65ac7b8326316fe7f24"
+      },
+      {
+        "path": "docs/repo-wiki/知识树、图解与来源阅读.md",
+        "beforeHash": "60d7fa493129609fcfefbd1aa71ef5470f6af00693d6289eed6c48518169fd4f",
+        "afterHash": "e6680726e3480d81e6948e860c72d6d4c941b61888887a48cdd5e4e1dc3c6eb2"
+      },
+      {
+        "path": ".lumine/wiki-state/documents/898a5b13231c2c9c18873ec4012a34e8f2d6d47b30a94972fdcdc0d909d347e9.json",
+        "beforeHash": "13800635a5cb3f7698c0104a6fc2341f2a48753a3e1d510a4190e25720c7e28e",
+        "afterHash": "17eca8fbaab5ed68e4b8393b6dad20c342fad9a7fcf73e00d9685053b3c7d006"
+      },
+      {
+        "path": ".lumine/wiki-state/observations/898a5b13231c2c9c18873ec4012a34e8f2d6d47b30a94972fdcdc0d909d347e9.json",
+        "beforeHash": "9cfccae575785349aedeb6f503dce081e36b11aaf0a221f0e6fbdc6bd010edff",
+        "afterHash": "fba8cfaece0187dabef1a1562fcb432bb1be8aa975bc7b249d208c705a360248"
+      },
+      {
+        "path": "docs/repo-wiki/Wiki 扫描、检索、增量更新与阅读.md",
+        "beforeHash": "264dd4e737ccd3ba91165a2767643827073684237a1f83331e34ed4e218362c2",
+        "afterHash": "1bb3036cb2f3cfc5dc52c029dbe2145621c426cbb181ec2504e41b9c5020d8ff"
+      },
+      {
+        "path": ".lumine/wiki-state/documents/644f388d251fd2bd3cea369d7d36c63f688f22c24ccbb8a04fee423cf0fe6dac.json",
+        "beforeHash": "48ab0f265256fe3400267946d11118626264e523a801d0c055eba0a44d1269f0",
+        "afterHash": "29dc633af496576f819c8eaa182dfec88a3a9c82d8697288f6cb8a8b9efff14b"
+      },
+      {
+        "path": ".lumine/wiki-state/observations/644f388d251fd2bd3cea369d7d36c63f688f22c24ccbb8a04fee423cf0fe6dac.json",
+        "beforeHash": "f791f50c2f99d478fb2ddad6d12cdbc89f03033e3630d6d5d950042433a790ec",
+        "afterHash": "aa024534e899c2371ffab4799432487f94eb36fcbaa492c50dd0eda0efb82fae"
+      },
+      {
+        "path": "docs/repo-wiki/guides/Lumine协作开发指南.md",
+        "beforeHash": "9062d925b71e56954c07805b62251bf3e9e2b58d8ae11f08dfe49434d3a52cd0",
+        "afterHash": "882322a1bfed65a192592032499d0a97ea2a813c605921e16e16e9749e38b15a"
+      },
+      {
+        "path": ".lumine/wiki-state/documents/c70f1b3324274a175102f79b91ea64d68ee21629330a3d90d66de6fdacd49888.json",
+        "beforeHash": "283aab11559e2b6b106bb4ae60eddeee99e843115e723dc6f25cb5c888a7042b",
+        "afterHash": "59f8e833ccac4258ba3ed2e1aabdaf6f161db422c2d0d580971dde6c883b21f6"
+      },
+      {
+        "path": ".lumine/wiki-state/observations/c70f1b3324274a175102f79b91ea64d68ee21629330a3d90d66de6fdacd49888.json",
+        "beforeHash": "7175cd25b29d5d7255e897af9cf2bff6ed0f839f359e32451b039b2ec7cd3064",
+        "afterHash": "50bbf980f5cd12b8cfe8c7c20fef69f945798f2ae39da831d937cc56551c7c98"
+      },
+      {
+        "path": "docs/repo-wiki/变化如何定位知识影响.md",
+        "beforeHash": "01ba2a768546e126e5e538db09f512c43fc0e20c730a29785a36a2fda2207eb0",
+        "afterHash": "df517ab90aaebcb6fc943267b93cd43613d1ad5f4d66f5e1894f923194691d5c"
+      },
+      {
+        "path": ".lumine/wiki-state/documents/a8ad46319776f12b29b41d4ca76dc14aa7156525390b506667692612dae9cf00.json",
+        "beforeHash": "d32a7b2c87cb2d5453a041c902d69a9cae712b6e9bd0c435eb7bfeca2ac638de",
+        "afterHash": "1d5040812f74662860eaeae474e74b3a952657479fc2ac0673dfa83edc7780a5"
+      },
+      {
+        "path": ".lumine/wiki-state/observations/a8ad46319776f12b29b41d4ca76dc14aa7156525390b506667692612dae9cf00.json",
+        "beforeHash": "8811cdda8ce3edfd0ce644918f5541a78c4ff17ed4cf77a3db9cd6e819cc6e3d",
+        "afterHash": "d3f38e29c6ee0040a0e9e6d4b594ff5349a45e276c4b180545f87f67ce6d4fc3"
+      },
+      {
+        "path": "docs/repo-wiki/项目配置、根解析与多仓身份.md",
+        "beforeHash": "0fd724d6898ef538057f173c6bf44a4b59e0a124218a24d3eba5e07c0cb0d60e",
+        "afterHash": "0f8fd8a1d1c02ce553cb5336ae3692c7afd192408bef86ea19d02ede80b3efc3"
+      },
+      {
+        "path": ".lumine/wiki-state/documents/b68f47ff2dcac4fc52acc8a29454668a3e9aecddb2c87cdb5773908c648c0e79.json",
+        "beforeHash": "7083d7429c5917fede1c8029496dc4815f667c9dce8b893cbd88f2cabafff6fd",
+        "afterHash": "2f472dbf4fc0999c5f9b9c3de61f8f0802eea747b997ce6d3d07cf35ca18663d"
+      },
+      {
+        "path": ".lumine/wiki-state/observations/b68f47ff2dcac4fc52acc8a29454668a3e9aecddb2c87cdb5773908c648c0e79.json",
+        "beforeHash": "2c673e6d239732217a52de63b55ea4346d3c1a8be9d0496debe4c7937b2d8399",
+        "afterHash": "ec407a72dc25eb980fcc95f499dc7587dfa403663d44214c2fb687ebbd572415"
+      },
+      {
+        "path": "docs/repo-wiki/四个 Skill、产品方案与任务证据.md",
+        "beforeHash": "78891402eff73664869500f7f3255fc9491b8b9d5810839fc5c5ab748c396f67",
+        "afterHash": "fe7f02fafb199b1cc3a2e7c8a9c43d2abaf43cf4ca647c4210342f7d687a0302"
+      },
+      {
+        "path": ".lumine/wiki-state/documents/477fa169f5388771b031c7dd95fcfc8ceda242e194058d108d9337e81ea5ecd7.json",
+        "beforeHash": "27ee21134c66df66b5aedb32c925ffe4ee14b2575cffe6512fdca1b4d6aef269",
+        "afterHash": "b0d774694e65332bce4c0d9cc598b92f4ab26bf9642fa2b780559f41520f5e51"
+      },
+      {
+        "path": ".lumine/wiki-state/observations/477fa169f5388771b031c7dd95fcfc8ceda242e194058d108d9337e81ea5ecd7.json",
+        "beforeHash": "bcebe86adcb2af19afebf48f6dfc3508925790226f819c4ba477f2c00c858561",
+        "afterHash": "ed65f3bc47bddfd0fad7102344322a792ada63e5920c0f35775885daa7eaeda2"
+      },
+      {
+        "path": "docs/repo-wiki/首次采用、升级与迁移恢复.md",
+        "beforeHash": "02ff2b1361c912a83cd0e7f5f3338726bda6f443372f2abb92b6825df081110a",
+        "afterHash": "44225a0f1905c8de4878d1fe664d2d8650c8edc6274082a25a4f16506ecefcd4"
+      },
+      {
+        "path": ".lumine/wiki-state/documents/6736401798fb41c765444b652622599a7acdba0c0e2a4ebd7693f6e6971398f9.json",
+        "beforeHash": "b581ad676be79ba447435606364567ffdaf3f2ad28bd463033b613d309c076c8",
+        "afterHash": "aa5176fe7d75fec26cc7226f6b9f4728662e8f2a6124113f28cc2b3f1d47d02c"
+      },
+      {
+        "path": ".lumine/wiki-state/observations/6736401798fb41c765444b652622599a7acdba0c0e2a4ebd7693f6e6971398f9.json",
+        "beforeHash": "26067df3910469f78511ba42a2b8d7d976e7aabaf20358450100ce98b80d642e",
+        "afterHash": "009cbd0ca655fb4e0b95d00e4ed1b424186645d88939b978a4533274f4d8c38e"
+      },
+      {
+        "path": "docs/repo-wiki/Core、Skill、Adapter 与构建分发.md",
+        "beforeHash": "56193b3c5e0ddb1b4d9c181a1ba39ce97d2d0679797c8c3b58fa9864a0801b7b",
+        "afterHash": "1a0db292d76809c5b989344b64453df19b065100d1da981298b483f8930b6db1"
+      },
+      {
+        "path": ".lumine/wiki-state/documents/ce9559b6bb68e6cf640171fe03f7722138038b72da987b33249c27d0fda324fb.json",
+        "beforeHash": "3c1a721ebfba5c3b2a962a09d5ef22a33316f4ae56891423d161398d61d5df36",
+        "afterHash": "cf15b6aeadeb325aa4bce095fcb67fe852377ac04eddd18041e45828447ccfcc"
+      },
+      {
+        "path": ".lumine/wiki-state/observations/ce9559b6bb68e6cf640171fe03f7722138038b72da987b33249c27d0fda324fb.json",
+        "beforeHash": "166c0219ac4867bd80f83fe80d2143f60ee25e43db2b80df9ffba4df6bb86f1d",
+        "afterHash": "3402bc76a4d76e3727b87974aab13da5c39445c41f70e6ff82c8f28f18e4df4b"
+      },
+      {
+        "path": ".lumine/wiki-state/navigation.json",
+        "beforeHash": "dec52a620e5f6234e8d232572ada959f76a221077c8a64777415473641f9b59e",
+        "afterHash": "4876263006b74d6b61749e2e85b9130c73e714439a0f3bf708bfad0998750b2a"
+      }
+    ]
+  }
+}

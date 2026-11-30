@@ -5,18 +5,18 @@
     "schemaVersion": 2,
     "id": "reader-explanation",
     "path": "docs/repo-wiki/变化如何定位知识影响.md",
-    "generation": 1,
+    "generation": 2,
     "generatedMarkdown": {
-      "$lumineObject": "01ba2a768546e126e5e538db09f512c43fc0e20c730a29785a36a2fda2207eb0",
+      "$lumineObject": "df517ab90aaebcb6fc943267b93cd43613d1ad5f4d66f5e1894f923194691d5c",
       "kind": "text",
-      "bytes": 9571
+      "bytes": 10337
     },
-    "appliedRevision": "01ba2a768546e126e5e538db09f512c43fc0e20c730a29785a36a2fda2207eb0",
+    "appliedRevision": "df517ab90aaebcb6fc943267b93cd43613d1ad5f4d66f5e1894f923194691d5c",
     "sources": {
-      "$lumineObject": "684074349989b35a3c7031e75388e699511bb5485c5cec71f68f262d86e35dbe",
+      "$lumineObject": "8ad32be959e7e8bf7f84a677d707e041fceabbc9d96be094c34c1aae4ac044ec",
       "kind": "json",
-      "bytes": 4099
+      "bytes": 4230
     },
-    "updatedAt": "2026-11-17T05:06:23.035Z"
+    "updatedAt": "2026-11-30T10:18:09.596Z"
   }
 }

@@ -5,18 +5,18 @@
     "schemaVersion": 2,
     "id": "lumine-collaboration-guide",
     "path": "docs/repo-wiki/guides/Lumine协作开发指南.md",
-    "generation": 5,
+    "generation": 6,
     "generatedMarkdown": {
-      "$lumineObject": "9062d925b71e56954c07805b62251bf3e9e2b58d8ae11f08dfe49434d3a52cd0",
+      "$lumineObject": "882322a1bfed65a192592032499d0a97ea2a813c605921e16e16e9749e38b15a",
       "kind": "text",
-      "bytes": 3891
+      "bytes": 4350
     },
-    "appliedRevision": "9062d925b71e56954c07805b62251bf3e9e2b58d8ae11f08dfe49434d3a52cd0",
+    "appliedRevision": "882322a1bfed65a192592032499d0a97ea2a813c605921e16e16e9749e38b15a",
     "sources": {
-      "$lumineObject": "33dc276b2790d55a1bab3f0e8da83abcc37601ea20c9801583955718fb0b07d3",
+      "$lumineObject": "2929785662270c8375998126aa176310c31db98c6560da636af0f8c711834397",
       "kind": "json",
       "bytes": 2019
     },
-    "updatedAt": "2026-10-14T05:07:29.933Z"
+    "updatedAt": "2026-11-30T10:18:09.517Z"
   }
 }

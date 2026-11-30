@@ -172,7 +172,7 @@ async function main(): Promise<void> {
       LUMINE_RUNTIME_STAGE: stageRoot,
     });
     const dependencyInputs = new Set<string>();
-    for (const dependency of ["yaml", "ignore", "shiki"]) {
+    for (const dependency of ["yaml", "ignore", "shiki", "marked"]) {
       const bundled = await build({
         entryPoints: [path.join(sourceRoot, `harness/vendor/${dependency}.ts`)],
         outfile: path.join(stageRoot, `harness/vendor/${dependency}.mjs`),

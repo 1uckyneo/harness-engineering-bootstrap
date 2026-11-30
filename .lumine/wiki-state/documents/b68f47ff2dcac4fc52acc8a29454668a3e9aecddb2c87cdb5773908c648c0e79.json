@@ -5,18 +5,18 @@
     "schemaVersion": 2,
     "id": "lumine-root-config",
     "path": "docs/repo-wiki/项目配置、根解析与多仓身份.md",
-    "generation": 4,
+    "generation": 5,
     "generatedMarkdown": {
-      "$lumineObject": "0fd724d6898ef538057f173c6bf44a4b59e0a124218a24d3eba5e07c0cb0d60e",
+      "$lumineObject": "0f8fd8a1d1c02ce553cb5336ae3692c7afd192408bef86ea19d02ede80b3efc3",
       "kind": "text",
-      "bytes": 12325
+      "bytes": 12353
     },
-    "appliedRevision": "0fd724d6898ef538057f173c6bf44a4b59e0a124218a24d3eba5e07c0cb0d60e",
+    "appliedRevision": "0f8fd8a1d1c02ce553cb5336ae3692c7afd192408bef86ea19d02ede80b3efc3",
     "sources": {
       "$lumineObject": "e32b2908e54e2e38aa8338cfd78b5d30c9b49c5acb389eeb10511f6a0c95c8a0",
       "kind": "json",
       "bytes": 2457
     },
-    "updatedAt": "2026-11-17T05:23:51.613Z"
+    "updatedAt": "2026-11-30T10:18:09.724Z"
   }
 }

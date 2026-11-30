@@ -47,6 +47,27 @@ test("public README files avoid fixed model subjects and local absolute paths", 
 		assert.doesNotMatch(source, /\/Users\/|file:\/\/\/Users\//, name);
 	}
 });
+test("readers can open the Wiki, find each Skill intact and copy one clone command", () => {
+	for (const file of ["README.md", "README.zh-CN.md"]) {
+		const source = readFileSync(path.join(REPOSITORY_ROOT, file), "utf8");
+		const wikiLinks = [...source.matchAll(/\]\(<?(?:\.\/)?(docs\/repo-wiki\/[^)>#]+?\.md)(?:#[^)>]*)?>?\)/g)].map((match) => decodeURIComponent(match[1]));
+		assert.ok(wikiLinks.includes("docs/repo-wiki/README.md"), file);
+		assert.ok(wikiLinks.some((link) => !link.endsWith("/README.md")), `${file}: link to a real article`);
+		for (const link of wikiLinks) assert.ok(existsSync(path.join(REPOSITORY_ROOT, link)), link);
+		for (const skill of [
+			"lumine-plan",
+			"lumine-design",
+			"lumine-run",
+			"lumine-knowledge"
+		]) {
+			const lines = source.split("\n").filter((line) => line.includes("`" + skill + "`"));
+			assert.ok(lines.some((line) => !line.trimStart().startsWith("|")), `${file}: ${skill}`);
+		}
+		for (const block of source.matchAll(/^```(?:ba)?sh\s*\n([\s\S]*?)^```/gm)) {
+			assert.ok((block[1].match(/^git clone /gm) ?? []).length <= 1, `${file}: separate clone alternatives`);
+		}
+	}
+});
 test("README keeps the safe first-use path ahead of optional Plugin distribution", () => {
 	const english = readFileSync(path.join(REPOSITORY_ROOT, "README.md"), "utf8");
 	const chinese = readFileSync(path.join(REPOSITORY_ROOT, "README.zh-CN.md"), "utf8");

@@ -3,12 +3,12 @@
   "kind": "lumine-wiki-state",
   "value": {
     "id": "lumine-architecture",
-    "revision": "57da81c022069ed7d685e3a681acc1b73a6a302b9ac57ea2a1b0290f9c63e91d",
+    "revision": "1a0db292d76809c5b989344b64453df19b065100d1da981298b483f8930b6db1",
     "freshness": "current",
-    "checkedAt": "2026-11-17T05:49:02.210Z",
-    "sourceFingerprint": "0020ed8f3a1f945b2402c4de9cb50bfd39d557c29f58c7744cfd6a1591064238",
+    "checkedAt": "2026-11-30T10:18:10.836Z",
+    "sourceFingerprint": "ba5dcb6c5dc8988dc053d7da7ffe28c7062deab7c7313286f37e17bc4fa5b073",
     "sources": {
-      "$lumineObject": "0020ed8f3a1f945b2402c4de9cb50bfd39d557c29f58c7744cfd6a1591064238",
+      "$lumineObject": "ba5dcb6c5dc8988dc053d7da7ffe28c7062deab7c7313286f37e17bc4fa5b073",
       "kind": "json",
       "bytes": 8277
     }

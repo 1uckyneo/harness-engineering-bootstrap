@@ -6,13 +6,21 @@
       "id": "understand",
       "sections": [
         {
+          "id": "lumine-first-read",
+          "title": "第一次使用 Lumine",
+          "documents": [
+            "reader-explanation",
+            "lumine-adoption",
+            "lumine-collaboration-guide"
+          ]
+        },
+        {
           "id": "lumine-capabilities",
           "title": "核心能力",
           "documents": [
             "lumine-workflow",
             "lumine-wiki",
-            "lumine-wiki-reader",
-            "reader-explanation"
+            "lumine-wiki-reader"
           ]
         },
         {
@@ -31,10 +39,8 @@
       "sections": [
         {
           "id": "lumine-how-to",
-          "title": "启用与日常协作",
+          "title": "日常操作",
           "documents": [
-            "lumine-adoption",
-            "lumine-collaboration-guide",
             "lumine-command-guide"
           ]
         }

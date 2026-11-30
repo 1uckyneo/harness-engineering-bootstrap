@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 3,
+  "taskId": "lumine-first-read-20261130",
+  "mode": "implement",
+  "goal": "让读者从公开仓库了解 Lumine、试读知识、完成首次接入并找到协作成果",
+  "scope": "优化上游中英文 README 与自用 Repo Wiki 首读路径，指导和检查跨阅读环境的正文链接，验证并发布到两个上游源。",
+  "selectedSkills": [
+    "lumine-run",
+    "lumine-knowledge"
+  ],
+  "acceptanceRefs": [],
+  "evidence": [
+    {
+      "artifact": "docs/validation/README 与知识库首次阅读验证.md",
+      "sha256": "faf09b711c6e687dc66a2c181dfd2c67b107d998d02b8e3bcb419f04ff9be7f6",
+      "outcome": "passed",
+      "observedAt": "2026-11-30T10:24:31.599Z",
+      "command": "运行 Runtime、构建与分发回归，实际在 Chrome 走查双语 Markdown 和本地阅读器，核对来源链接与 Wiki 存储。",
+      "environment": "macOS，Node.js 26.13.1，Chrome 158，仓库自用知识和隔离测试样本。",
+      "codeRefs": [
+        {
+          "repoId": "project",
+          "path": "README.md",
+          "sha256": "ebdbd13b90492f2d7ac82fa11300909fb43e4472d196b4bcdb65910a7a1631db"
+        },
+        {
+          "repoId": "project",
+          "path": "README.zh-CN.md",
+          "sha256": "245993de3d927fbbc8b0264423eccd446828d144e602c8ce19fa3ec5a1d47156"
+        },
+        {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/harness/wiki/prose-links.ts",
+          "sha256": "87d29ae3ef559f39d99b35b7a29276565e49f82635536a7b0c3cdc30b8194153"
+        },
+        {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/harness/wiki/engine.ts",
+          "sha256": "8d527052ff1517b6bcfa7e2e3549280decb3e0e5b1ec81aa26b7aaf19ed43805"
+        },
+        {
+          "repoId": "project",
+          "path": "skills/lumine-harness/assets/skills/lumine-knowledge/references/写作与编排.md",
+          "sha256": "4acd22d0789cde3f0e81f14b5842498807b6e0b21d42999d467e8228c57696af"
+        },
+        {
+          "repoId": "project",
+          "path": "skills/lumine-harness/assets/locales/en/skills/lumine-knowledge/references/写作与编排.md",
+          "sha256": "9e66ca30867f28f09b2f6bd4cbe45fe35b34d80d5859d66a342d522b08b8b38a"
+        }
+      ]
+    }
+  ],
+  "knowledge": {
+    "required": true,
+    "status": "synchronized",
+    "refs": [
+      "lumine-architecture",
+      "lumine-project-overview",
+      "lumine-wiki",
+      "lumine-collaboration-guide",
+      "reader-explanation",
+      "lumine-workflow",
+      "lumine-wiki-reader",
+      "lumine-root-config",
+      "lumine-adoption"
+    ],
+    "sync": {
+      "contractVersion": 2,
+      "assessedAt": "2026-11-30T10:24:31.599Z",
+      "changedSources": [
+        {
+          "repoId": "project",
+          "path": "README.md",
+          "sha256": "ebdbd13b90492f2d7ac82fa11300909fb43e4472d196b4bcdb65910a7a1631db"
+        },
+        {
+          "repoId": "project",
+          "path": "README.zh-CN.md",
+          "sha256": "245993de3d927fbbc8b0264423eccd446828d144e602c8ce19fa3ec5a1d47156"
+        },
+        {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/harness/wiki/prose-links.ts",
+          "sha256": "87d29ae3ef559f39d99b35b7a29276565e49f82635536a7b0c3cdc30b8194153"
+        },
+        {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/harness/wiki/engine.ts",
+          "sha256": "8d527052ff1517b6bcfa7e2e3549280decb3e0e5b1ec81aa26b7aaf19ed43805"
+        },
+        {
+          "repoId": "project",
+          "path": "skills/lumine-harness/assets/skills/lumine-knowledge/references/写作与编排.md",
+          "sha256": "4acd22d0789cde3f0e81f14b5842498807b6e0b21d42999d467e8228c57696af"
+        },
+        {
+          "repoId": "project",
+          "path": "skills/lumine-harness/assets/locales/en/skills/lumine-knowledge/references/写作与编排.md",
+          "sha256": "9e66ca30867f28f09b2f6bd4cbe45fe35b34d80d5859d66a342d522b08b8b38a"
+        }
+      ],
+      "verifiedScope": [
+        "中英文 README、自用 Repo Wiki 及首次使用导航",
+        "受保护知识更新中的正文链接检查和写作指导"
+      ],
+      "decisions": [
+        {
+          "ref": "lumine-architecture",
+          "sha256": "1a0db292d76809c5b989344b64453df19b065100d1da981298b483f8930b6db1",
+          "action": "revised",
+          "reason": "核对文章的相对链接、首次使用路径或链接所属来源。"
+        },
+        {
+          "ref": "lumine-project-overview",
+          "sha256": "c8a130008ed83a1e40bccd52bc047244420a0f49fa14f05ee61160695341d826",
+          "action": "revised",
+          "reason": "从仓库和阅读器可直接进入样例、接入与第一个项目问题。"
+        },
+        {
+          "ref": "lumine-wiki",
+          "sha256": "1bb3036cb2f3cfc5dc52c029dbe2145621c426cbb181ec2504e41b9c5020d8ff",
+          "action": "revised",
+          "reason": "核对文章的相对链接、首次使用路径或链接所属来源。"
+        },
+        {
+          "ref": "lumine-collaboration-guide",
+          "sha256": "882322a1bfed65a192592032499d0a97ea2a813c605921e16e16e9749e38b15a",
+          "action": "revised",
+          "reason": "核对文章的相对链接、首次使用路径或链接所属来源。"
+        },
+        {
+          "ref": "reader-explanation",
+          "sha256": "df517ab90aaebcb6fc943267b93cd43613d1ad5f4d66f5e1894f923194691d5c",
+          "action": "revised",
+          "reason": "核对文章的相对链接、首次使用路径或链接所属来源。"
+        },
+        {
+          "ref": "lumine-workflow",
+          "sha256": "fe7f02fafb199b1cc3a2e7c8a9c43d2abaf43cf4ca647c4210342f7d687a0302",
+          "action": "revised",
+          "reason": "核对文章的相对链接、首次使用路径或链接所属来源。"
+        },
+        {
+          "ref": "lumine-wiki-reader",
+          "sha256": "e6680726e3480d81e6948e860c72d6d4c941b61888887a48cdd5e4e1dc3c6eb2",
+          "action": "revised",
+          "reason": "核对文章的相对链接、首次使用路径或链接所属来源。"
+        },
+        {
+          "ref": "lumine-root-config",
+          "sha256": "0f8fd8a1d1c02ce553cb5336ae3692c7afd192408bef86ea19d02ede80b3efc3",
+          "action": "revised",
+          "reason": "核对文章的相对链接、首次使用路径或链接所属来源。"
+        },
+        {
+          "ref": "lumine-adoption",
+          "sha256": "2f459ef200a0d8ce1ad65b2c181ec021e07d4e08ac9a1fe66dbb082ca5ae8275",
+          "action": "revised",
+          "reason": "核对文章的相对链接、首次使用路径或链接所属来源。"
+        }
+      ]
+    }
+  },
+  "summary": "双语入口、首次接入指南与通用 Wiki 链接检查已落实。28 个阅读器正文链接均可打开，旧未完成包和人工修订得到保留。浏览器与完整工程回归见验证记录。"
+}

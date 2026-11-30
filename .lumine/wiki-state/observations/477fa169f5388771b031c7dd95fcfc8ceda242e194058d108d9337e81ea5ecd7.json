@@ -3,12 +3,12 @@
   "kind": "lumine-wiki-state",
   "value": {
     "id": "lumine-workflow",
-    "revision": "78891402eff73664869500f7f3255fc9491b8b9d5810839fc5c5ab748c396f67",
+    "revision": "fe7f02fafb199b1cc3a2e7c8a9c43d2abaf43cf4ca647c4210342f7d687a0302",
     "freshness": "current",
-    "checkedAt": "2026-11-16T13:19:00.920Z",
-    "sourceFingerprint": "5f12c39d76558ba990f108d5b1d953188d74eaad7f7935403d17bc9be1a7ccbe",
+    "checkedAt": "2026-11-30T10:18:10.027Z",
+    "sourceFingerprint": "a5d5ee5039ca7bd7345b5cee3139c35c83aa582af02de3b89af561f3fd58c003",
     "sources": {
-      "$lumineObject": "5f12c39d76558ba990f108d5b1d953188d74eaad7f7935403d17bc9be1a7ccbe",
+      "$lumineObject": "a5d5ee5039ca7bd7345b5cee3139c35c83aa582af02de3b89af561f3fd58c003",
       "kind": "json",
       "bytes": 6759
     }

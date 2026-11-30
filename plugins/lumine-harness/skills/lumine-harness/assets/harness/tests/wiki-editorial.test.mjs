@@ -388,6 +388,84 @@ test("exact feature titles and aliases take precedence over incidental lexical m
 		assert.equal(searchKnowledge([operations, overview], name, 6, 12e3).cards[0].id, "feature");
 	}
 });
+test("repository prose links work without a reader and legacy links can be repaired incrementally", () => {
+	const f = fixture();
+	try {
+		f.activate();
+		f.install();
+		const relative = "docs/repo-wiki/home.md";
+		const safeBody = [
+			"[Details](feature.md#key-rule) or [reference form][guide].",
+			"[guide]: <feature.md#key-rule>",
+			"",
+			"![image with [alt text](feature)](feature) [elsewhere](https://example.org/feature) [source](source:main) [here](#key-rule)",
+			"`[inline example](feature)` and \\[escaped label](feature)",
+			"",
+			"    [indented example](feature)",
+			"",
+			"> ~~~md",
+			"> [fenced example](feature)",
+			"> ~~~",
+			"<!-- [comment](feature) -->"
+		].join("\n");
+		const apply = (body) => applyUpdate(f.root, prepareUpdate(f.root, ["home"]).id, [f.candidate("home", body)]);
+		assert.equal(apply(safeBody).status, "applied");
+		const legacyLine = "[Read the rule][old]\n\n[old]: feature#key-rule";
+		const original = f.read(relative).replace(safeBody, safeBody + "\n\n" + legacyLine);
+		f.put(relative, original);
+		const warnings = () => auditKnowledge(f.root).issues.filter((issue) => issue.code === "WIKI_LINK_REQUIRES_PATH");
+		assert.deepEqual(warnings().map((issue) => [issue.document, issue.severity]), [["home", "warning"]]);
+		assert.match(warnings()[0].message, /<feature\.md#key-rule>/);
+		assert.equal(f.read(relative), original);
+		const revised = safeBody.replace("Details", "See the details");
+		assert.equal(apply(revised).status, "applied");
+		assert.ok(f.read(relative).includes(legacyLine), "a local human edit keeps its old address");
+		const rejected = apply("[New link](<feature#key-rule>)\n\n" + revised);
+		assert.equal(rejected.status, "partial");
+		assert.match(rejected.results[0].reason, /WIKI_LINK_REQUIRES_PATH/);
+		assert.ok(!f.read(relative).includes("[New link]"));
+		f.put(relative, f.read(relative).replace("[old]: feature#key-rule", "[old]: <feature.md#key-rule>"));
+		assert.deepEqual(warnings(), []);
+		f.put("docs/repo-wiki/security", "A real extensionless repository file.");
+		const next = apply("[Policy](security)\n\n" + revised);
+		assert.equal(next.status, "applied");
+	} finally {
+		f.close();
+	}
+});
+test("prose links to another new page use its path, including spaces, before either page is saved", () => {
+	const f = fixture();
+	try {
+		const packet = prepareUpdate(f.root, [], {
+			schemaVersion: 1,
+			changes: [{
+				kind: "update",
+				id: "home",
+				group: "guides"
+			}, {
+				kind: "create",
+				id: "getting-started",
+				path: "docs/repo-wiki/guides/First steps.md",
+				sourceRefs: [source],
+				watchScopes: scopes,
+				group: "guides"
+			}]
+		});
+		const target = {
+			id: "getting-started",
+			markdown: f.candidate("feature").markdown.replace("\"id\":\"feature\"", "\"id\":\"getting-started\"")
+		};
+		const rejected = applyUpdate(f.root, packet.id, [f.candidate("home", "[Start](getting-started)"), target]);
+		assert.equal(rejected.status, "partial");
+		assert.match(rejected.results[0].reason, /<guides\/First steps\.md>/);
+		assert.ok(!existsSync(path.join(f.root, "docs/repo-wiki/guides/First steps.md")));
+		const repaired = applyUpdate(f.root, packet.id, [f.candidate("home", "[Start](<guides/First steps.md#key-rule>)")]);
+		assert.equal(repaired.status, "applied");
+		assert.ok(showKnowledge(f.root, "getting-started").sections.some((section) => section.id === "key-rule"));
+	} finally {
+		f.close();
+	}
+});
 
 //#endregion
 export {  };

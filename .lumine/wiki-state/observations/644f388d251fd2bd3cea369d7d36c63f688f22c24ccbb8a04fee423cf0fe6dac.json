@@ -3,12 +3,12 @@
   "kind": "lumine-wiki-state",
   "value": {
     "id": "lumine-wiki",
-    "revision": "264dd4e737ccd3ba91165a2767643827073684237a1f83331e34ed4e218362c2",
+    "revision": "1bb3036cb2f3cfc5dc52c029dbe2145621c426cbb181ec2504e41b9c5020d8ff",
     "freshness": "current",
-    "checkedAt": "2026-11-17T10:17:28.790Z",
-    "sourceFingerprint": "4a0216fd7bef045469e935fd86fe9235458087b5ef04e07c9a7e7d883b6d01ce",
+    "checkedAt": "2026-11-30T10:18:09.409Z",
+    "sourceFingerprint": "54f444c72e35d5c69bfd50800f62b00d401591a0633489441c9b2124bb510abf",
     "sources": {
-      "$lumineObject": "4a0216fd7bef045469e935fd86fe9235458087b5ef04e07c9a7e7d883b6d01ce",
+      "$lumineObject": "54f444c72e35d5c69bfd50800f62b00d401591a0633489441c9b2124bb510abf",
       "kind": "json",
       "bytes": 7152
     }

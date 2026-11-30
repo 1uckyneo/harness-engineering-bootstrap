@@ -10,6 +10,7 @@ import { resolveAliasReference } from './references.ts';
 import { parseViewBlock, viewFences } from './view-blocks.ts';
 import { readExplainer } from './explainers.ts';
 import { searchKnowledge } from './search.ts';
+import { readerOnlyLinks } from './prose-links.ts';
 import { sourceDispositionStatuses } from './dispositions.ts';
 import { COVERAGE_PATH, readCoverage, validateCoverage } from './coverage.ts';
 import { NAVIGATION_PATH, validateNavigation, validateNormativeChanges } from './navigation-contract.ts';
@@ -445,6 +446,13 @@ export function applyUpdate(root: string, packetId: string, candidates: Candidat
         const prospective = new Map(previous);
         for (const item of prepared) if (item.document) prospective.set(item.document.id, item.document);
         const changed = new Set(prepared.map((item) => item.result.id));
+        // Include declared creations even when their independent group is applied later in this packet.
+        const wikiPaths = new Map([...previous.values()].filter(doc => doc.collection === 'wiki').map(doc => [doc.id, doc.path]));
+        for (const unit of packet.units) wikiPaths.set(unit.id, unit.path);
+        for (const { document } of prepared) if (document) {
+          const [issue] = readerOnlyLinks(root, document, wikiPaths, previous.get(document.id)?.body);
+          if (issue) throw new Error(`${issue.code}: ${issue.message}`);
+        }
         const aliasPath = '.lumine/wiki-state/document-aliases.json';
         const previousAliases = visibleJson<Record<string, string>>(root, aliasPath, {});
         const aliases = Object.assign(Object.create(null) as Record<string, string>, previousAliases);
@@ -510,9 +518,12 @@ export function checkWiki(root: string): { status: 'passed' | 'failed'; issues: 
   return withWikiReadScope(root, () => checkWikiInScope(root));
 }
 function checkWikiInScope(root: string): ReturnType<typeof checkWiki> {
-  const { documents, issues } = inspectKnowledge(root), checked = documents.map((doc) => doc.id);
-  issues.push(...navigationKnowledge(root).issues);
+  const { documents, issues } = inspectKnowledge(root), checked = documents.map(doc => doc.id);
+  const allWiki = listDocuments(root, ['wiki'], { includeHistorical: true, issues: [] });
+  issues.push(...readNavigation(root, allWiki).issues);
+  const wikiPaths = new Map(allWiki.map(doc => [doc.id, doc.path]));
   for (const document of documents) {
+    issues.push(...readerOnlyLinks(root, document, wikiPaths));
     const blockIds = new Set([...document.sections, ...document.diagrams].map(item => item.id));
     const offset = document.markdown.slice(0, document.markdown.indexOf(document.body)).split('\n').length - 1;
     for (const fence of viewFences(document.body)) {

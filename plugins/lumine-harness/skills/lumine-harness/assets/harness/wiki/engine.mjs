@@ -12,6 +12,7 @@ import { threeWayMerge } from "./merge.mjs";
 import { parseViewBlock, viewFences } from "./view-blocks.mjs";
 import { readExplainer } from "./explainers.mjs";
 import { searchKnowledge } from "./search.mjs";
+import { readerOnlyLinks } from "./prose-links.mjs";
 import { sourceDispositionStatuses } from "./dispositions.mjs";
 import { assertNormativeChanges, editorialPlacement, readNavigation, validateNavigationTargets } from "./navigation.mjs";
 import path from "node:path";
@@ -868,6 +869,12 @@ function applyUpdate(root, packetId, candidates, options = {}) {
 				const prospective = new Map(previous);
 				for (const item of prepared) if (item.document) prospective.set(item.document.id, item.document);
 				const changed = new Set(prepared.map((item) => item.result.id));
+				const wikiPaths = new Map([...previous.values()].filter((doc) => doc.collection === "wiki").map((doc) => [doc.id, doc.path]));
+				for (const unit of packet.units) wikiPaths.set(unit.id, unit.path);
+				for (const { document } of prepared) if (document) {
+					const [issue] = readerOnlyLinks(root, document, wikiPaths, previous.get(document.id)?.body);
+					if (issue) throw new Error(`${issue.code}: ${issue.message}`);
+				}
 				const aliasPath = ".lumine/wiki-state/document-aliases.json";
 				const previousAliases = visibleJson(root, aliasPath, {});
 				const aliases = Object.assign(Object.create(null), previousAliases);
@@ -978,8 +985,14 @@ function checkWiki(root) {
 }
 function checkWikiInScope(root) {
 	const { documents, issues } = inspectKnowledge(root), checked = documents.map((doc) => doc.id);
-	issues.push(...navigationKnowledge(root).issues);
+	const allWiki = listDocuments(root, ["wiki"], {
+		includeHistorical: true,
+		issues: []
+	});
+	issues.push(...readNavigation(root, allWiki).issues);
+	const wikiPaths = new Map(allWiki.map((doc) => [doc.id, doc.path]));
 	for (const document of documents) {
+		issues.push(...readerOnlyLinks(root, document, wikiPaths));
 		const blockIds = new Set([...document.sections, ...document.diagrams].map((item) => item.id));
 		const offset = document.markdown.slice(0, document.markdown.indexOf(document.body)).split("\n").length - 1;
 		for (const fence of viewFences(document.body)) {

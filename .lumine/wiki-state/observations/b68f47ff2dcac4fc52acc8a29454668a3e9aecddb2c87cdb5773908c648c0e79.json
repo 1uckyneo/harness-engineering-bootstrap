@@ -3,9 +3,9 @@
   "kind": "lumine-wiki-state",
   "value": {
     "id": "lumine-root-config",
-    "revision": "0fd724d6898ef538057f173c6bf44a4b59e0a124218a24d3eba5e07c0cb0d60e",
+    "revision": "0f8fd8a1d1c02ce553cb5336ae3692c7afd192408bef86ea19d02ede80b3efc3",
     "freshness": "current",
-    "checkedAt": "2026-11-17T05:23:51.613Z",
+    "checkedAt": "2026-11-30T10:18:09.724Z",
     "sourceFingerprint": "e32b2908e54e2e38aa8338cfd78b5d30c9b49c5acb389eeb10511f6a0c95c8a0",
     "sources": {
       "$lumineObject": "e32b2908e54e2e38aa8338cfd78b5d30c9b49c5acb389eeb10511f6a0c95c8a0",
