@@ -2,11 +2,22 @@
 
 English · [简体中文](README.zh-CN.md) · [![skills.sh](https://skills.sh/b/1uckyneo/lumine-harness)](https://skills.sh/1uckyneo/lumine-harness)
 
-Lumine Harness helps you and a coding agent work from the same project records. Explore an unfamiliar codebase through a Wiki that links explanations to source, or hand a feature to an agent. When you open a new chat, you can both see what you agreed to build, where work stopped, and what has been verified.
+Lumine Harness is a **project-level engineering framework for people working with coding agents**. Coding tools such as Codex and Trae run the agent. Lumine gives it the project’s rules and keeps your decisions, work in progress, and verification results in the repository. When a feature spans several repositories or outlasts a chat, the next person or agent can pick up where you left off.
 
-**[Explore Lumine’s own Repo Wiki (in Chinese)](docs/repo-wiki/README.md)** · **[Set up Lumine in my project](#getting-started)**
+**Product Spec → Design if needed, with decisions written back to the same Spec → Exec Plan → Run**
 
-For a sample, read [Which pages need a second look when code changes? (in Chinese)](docs/repo-wiki/变化如何定位知识影响.md). It follows one changed file to the explanations that might need updating. You can read the article in the repository. In the local reader, change which example pages link to one another and see how the result changes.
+[Follow a feature through development](#how-a-feature-moves-forward) · [Set up Lumine in my project](#getting-started) · [Explore Lumine’s Repo Wiki (in Chinese)](docs/repo-wiki/README.md)
+
+## How a feature moves forward
+
+1. **Product Spec.** Agree on who the feature is for, how it should behave, and what would count as success. The agent checks what the project already does and asks you to settle open product decisions.
+2. **Design, when needed.** If a choice is hard to make on paper, try a prototype or explore it in the app. Review the design, then confirm the behavior and acceptance criteria written back to the same Spec. If the interaction is already settled, go straight from the approved Spec to the Exec Plan.
+3. **Exec Plan.** Review the implementation approach, the parts of the project that will change, and how the agent will check the result. Approving this plan gives the agent a defined scope to implement.
+4. **Run.** The agent implements the plan, records progress, and verifies the result against the agreed criteria. In a later chat, it can resume the same task from the plan and the evidence already there.
+
+You confirm each handoff. The agent works independently within the approved stage. Verification during or after Run needs no separate sign-off. Questions and standalone diagnoses can start directly. So can a local fix that preserves the agreed behavior and needs no new product decision or coordination with other tasks. [Stage handoff guide](skills/lumine-harness/assets/locales/en/skills/lumine-plan/references/stage-handoff.md)
+
+For a real example, see how Lumine learned to ask about ambiguous requirements. The [Product Spec](docs/product-specs/内置提问与统一知识体系.md) defines when a question is worth asking, the [Exec Plan](docs/exec-plans/active/内置提问与统一知识体系.md) describes how to add that behavior to the planning skill, and the [validation record](docs/validation/内置提问独立行为验收-2026-10-13.md) shows how independent agents handled two test scenarios. All three records are in Chinese.
 
 ## Getting started
 
@@ -55,19 +66,16 @@ Open your coding agent at the repository root. For related repositories, such as
 
 The agent will show a Migration Proposal covering the project boundaries, language, host support, existing files, and backups. Review it, then say “Apply this proposal.” The agent applies the changes you approved and preserves business rules and uncommitted work. When building the first Wiki it researches the project’s main capabilities. You can choose one area to cover first or defer the Wiki for now.
 
-### 3. Explore the result
+### 3. Try Lumine on your own project
 
-Once the first articles are ready, try “Open this project’s Wiki and show me where to find its main capabilities and the code behind them.” Follow a topic from the home page and open its sources to check the explanation. You can return to the same article in a later session.
+- **Start a feature.** “Help me write a Product Spec for [feature]. Check how the project handles it today, then show me the open decisions and acceptance criteria.” You can revise that Spec together before choosing the next step.
+- **Get to know the codebase.** Once the first Wiki articles are ready, ask, “Open the Wiki and show me where to find the project’s main capabilities and the code behind them.” Follow a topic and open its sources to check the explanation.
 
 The default Wiki directory is `docs/repo-wiki/`. You can read existing articles directly in the repository. The local reader also offers search, linked diagrams and steps, inline source, and a wide view for code. It uses local Node and bundled assets, so reading requires no separate frontend install or model connection. See the [adoption and recovery guide (in Chinese)](docs/repo-wiki/首次采用、升级与迁移恢复.md).
 
 ## Everyday development
 
 Tell your agent the outcome you want. Each of these requests works on its own.
-
-- **Understand an existing project.** “Where does a request enter, and where are permissions checked? Walk me through the code.”
-
-  `lumine-knowledge` can trace an implementation, verify a source, or update the Wiki with what you learned.
 
 - **Shape a requirement.** “Write up the use cases and acceptance criteria. Show me which decisions you still need from me.”
 
@@ -81,13 +89,18 @@ Tell your agent the outcome you want. Each of these requests works on its own.
 
   `lumine-run` recovers progress, implements the work, and verifies the outcome. You can also ask for diagnosis or verification alone.
 
-For a full feature, review the product proposal (Product Spec), explore a design if needed and confirm the updated proposal, then approve the technical plan (Exec Plan) for implementation and verification (Run). Each handoff approves a concrete result. Work within an already confirmed scope can continue. Questions, standalone diagnoses, and clearly scoped repairs can be handled directly. [Stage handoff guide](skills/lumine-harness/assets/locales/en/skills/lumine-plan/references/stage-handoff.md)
+- **Understand an existing project.** “Where does a request enter, and where are permissions checked? Walk me through the code.”
+
+  `lumine-knowledge` can trace an implementation, verify a source, or update the Wiki with what you learned.
 
 ## Find the project’s knowledge, progress, and evidence
 
-- **To understand a feature or find a standard**, start at the Repo Wiki home page. The project’s `AGENTS.md` identifies the applicable standards and their priority so the agent can read the relevant rules in full.
+- **To start a development task**, read the root `AGENTS.md`. It sets the project’s ground rules, including scope and which rules take precedence. It also points you and the agent to the full standards and skills for the task, such as the security guide when changing permissions.
+- **To understand how the project works today**, open the relevant topic in the Repo Wiki and follow its sources to the implementation.
 - **To check a goal or resume work**, read the agreed rules and acceptance criteria in the Product Spec, then the implementation decisions, progress, and next steps in the Exec Plan. The same task can carry a requirement through later revisions.
 - **To see what was verified**, consult Validation for the actions taken, observed results, and limits. These records distinguish automated tests, observed behavior, and user acceptance. [Project records guide (in Chinese)](docs/index.md)
+
+To see what a source-backed article looks like, read [Which pages need a second look when code changes? (in Chinese)](docs/repo-wiki/变化如何定位知识影响.md). In the repository you can follow the example from a changed file to the affected pages. In the local reader you can also change the links between example pages and see which ones need review.
 
 When code changes, the agent uses source references and related topics to find affected explanations. It then checks which articles, diagrams, or navigation entries need editing. “Pull the changes and tell me which Wiki pages need attention” asks for findings. “Pull and update the affected Wiki pages” also authorizes editing. A plain pull only synchronizes code. [Knowledge maintenance and recovery](skills/lumine-harness/assets/locales/en/skills/lumine-knowledge/references/maintenance.md)
 
