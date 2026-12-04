@@ -66,6 +66,8 @@ git clone https://gitee.com/thrulife2gether/lumine-harness.git
 
 你会先看到一份接入提案（Migration Proposal），包括项目边界、所选语言、宿主支持、已有文件的处理方式和备份。核对提案后，说“按这份提案接入”。Agent 依照确认的范围写入，保护业务规则和未提交改动。首次建库会调查主要模块，你也可以指定先解释哪部分，或将建库留到以后。
 
+团队用 Open Artifact 做界面设计时，可以在接入或升级请求里指定目录，例如“把 Open Artifact 设计放在 `docs/design-docs/画布/`”。默认目录是 `docs/design-docs/artifacts/`，每份设计有自己的子目录。团队成员可以从同一份 Git 内容接手。[设计画布的创建与接手](skills/lumine-harness/assets/skills/lumine-design/references/open-artifact.md)
+
 ### 3. 在自己的项目里试一次
 
 - **开始开发一项功能。** “我想做［功能名称］。先查项目现在怎么处理，再帮我写 Product Spec，把待定规则和验收条件列出来。”你可以和 Agent 一起修订这份方案，再决定下一步。
@@ -83,7 +85,7 @@ git clone https://gitee.com/thrulife2gether/lumine-harness.git
 
 - **做出设计选择。** “用现有内容比较两种页面布局，让我试试哪种更容易找到目标。”
 
-  `lumine-design` 按问题选择原位预览、独立原型或视觉探索。影响产品行为的决定会回写产品方案。
+  `lumine-design` 可以直接用项目组件和模拟数据做出能继续开发的页面，也可以用独立 HTML 原型、图片或已有设计。选择 Open Artifact 时，有插件的成员可以继续编辑原画布，其他成员可以读 Spec 和仓库里的原生画板来实现。影响产品行为的决定会回写同一份产品方案。
 
 - **实施或接续工作。** “按已确认的计划继续，先核对上次做到哪里，完成后给我看验证结果。”
 

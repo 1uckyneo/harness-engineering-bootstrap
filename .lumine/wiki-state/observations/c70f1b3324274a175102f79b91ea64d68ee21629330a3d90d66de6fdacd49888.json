@@ -3,14 +3,14 @@
   "kind": "lumine-wiki-state",
   "value": {
     "id": "lumine-collaboration-guide",
-    "revision": "882322a1bfed65a192592032499d0a97ea2a813c605921e16e16e9749e38b15a",
+    "revision": "fc45b16b412aeab579aa7c973ffe35533bdb821078034ec83a09a52dc09fc72b",
     "freshness": "current",
-    "checkedAt": "2026-11-30T10:18:09.517Z",
-    "sourceFingerprint": "2929785662270c8375998126aa176310c31db98c6560da636af0f8c711834397",
+    "checkedAt": "2026-12-04T08:52:33.760Z",
+    "sourceFingerprint": "bf41bc2e0a00f5f9b9a73c50cdb7e212a117494de91d12b9d06e12e900129270",
     "sources": {
-      "$lumineObject": "2929785662270c8375998126aa176310c31db98c6560da636af0f8c711834397",
+      "$lumineObject": "bf41bc2e0a00f5f9b9a73c50cdb7e212a117494de91d12b9d06e12e900129270",
       "kind": "json",
-      "bytes": 2019
+      "bytes": 3258
     }
   }
 }

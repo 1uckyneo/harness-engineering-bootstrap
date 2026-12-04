@@ -1,13 +1,15 @@
-import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import type { HarnessProduct } from "./contracts.ts";
 
 export interface RepositoryConfig { id: string; path: string; }
+export interface DesignConfig { openArtifactDir: string; [key: string]: unknown; }
 export interface ProjectConfig {
   schemaVersion: 2 | 3 | 4;
   locale: "zh-CN" | "en";
   displayName?: string;
   workflowVersion: 2;
+  design: DesignConfig;
   repositories: RepositoryConfig[];
   wiki: { root: string; watchScopes: Array<{ repoId: string; path: string }>; maxCards: number; maxContextChars: number; searchValidationFiles: string[] };
   selectedAdapters: HarnessProduct[];
@@ -41,6 +43,32 @@ export function resolveProjectPath(root: string, relative: string, name = "path"
   if (canonicalResolved !== canonicalBase && !canonicalResolved.startsWith(`${canonicalBase}${path.sep}`)) throw new Error(`${name} escapes the project root through a symlink`);
   return resolved;
 }
+// The design parent is portable team configuration. Selecting it never creates
+// a canvas or changes the editor's settings for other artifact types.
+export function resolveDesignConfig(root: string, raw?: unknown, selectedDir?: string): DesignConfig {
+  const design = raw === undefined ? {} : object(raw, "design");
+  const { openArtifactDir: configuredDir = "docs/design-docs/artifacts" } = design;
+  const value = selectedDir ?? configuredDir;
+  if (typeof value !== "string" || !value.trim() || value !== value.trim() ||
+      /[\\:*?"<>|\x00-\x1f\x7f]/.test(value) || path.posix.isAbsolute(value))
+    throw new Error("design.openArtifactDir must be a portable project-relative directory");
+  const relative = value.replace(/^\.\//, "").replace(/\/$/, "");
+  const segments = relative.split("/");
+  if (segments.some((part) => !part || part === "." || part === ".." ||
+      /^(?:\.git|\.lumine(?:-migrations)?|\.agents|\.codex|\.trae|node_modules)$/i.test(part)))
+    throw new Error("design.openArtifactDir must be a project directory outside repository metadata");
+  if (segments.some((part) => /[. ]$/.test(part) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part)))
+    throw new Error("design.openArtifactDir contains a non-portable directory name");
+  let directory = root;
+  for (const segment of segments) {
+    directory = path.join(directory, segment);
+    const entry = lstatSync(directory, { throwIfNoEntry: false });
+    if (entry && !entry.isDirectory())
+      throw new Error("design.openArtifactDir must use directories, not files or symlinks");
+  }
+  return { ...design, openArtifactDir: relative };
+}
+
 export function loadProjectConfig(root: string): ProjectConfig {
   const file = resolveProjectPath(root, ".lumine/project.json", "project config");
   const raw = existsSync(file) ? object(JSON.parse(readFileSync(file, "utf8")), "project config") : {};
@@ -85,6 +113,7 @@ export function loadProjectConfig(root: string): ProjectConfig {
   const autonomy = raw.autonomy === undefined ? {} : object(raw.autonomy, "autonomy");
   return {
     ...raw, schemaVersion: raw.schemaVersion === 4 ? 4 : raw.schemaVersion === 3 ? 3 : 2, locale, displayName: typeof raw.displayName === "string" ? raw.displayName.trim() : undefined, workflowVersion: 2, repositories,
+    design: resolveDesignConfig(root, raw.design),
     wiki: { root: wikiRoot, watchScopes, maxCards: positive(wiki.maxCards, 6, "wiki.maxCards"), maxContextChars: positive(wiki.maxContextChars, 12000, "wiki.maxContextChars"), searchValidationFiles: [...validationFiles] as string[] },
     selectedAdapters: [...new Set(adapters)] as HarnessProduct[],
     extensions: raw.extensions === undefined ? {} : object(raw.extensions, "extensions"),

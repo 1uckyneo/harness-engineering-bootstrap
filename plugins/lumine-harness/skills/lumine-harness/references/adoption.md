@@ -16,6 +16,8 @@ node scripts/harness-manager.mjs adopt --proposal <proposal.json>
 
 已有项目使用 `upgrade --plan <target-root> --locale zh-CN --output <proposal.json>`，再用 `upgrade --apply --proposal <proposal.json>`。路径含空格时正确引用；不要把命令中的占位符当实际目标。
 
+团队在新建、采用或升级时指定 Open Artifact 设计目录，就给 `proposal` 或 `upgrade --plan` 加上 `--open-artifact-dir <目录>`。它指定相对 Harness 根的设计父目录，每份设计使用其下单独的文件夹。首次默认 `docs/design-docs/artifacts`；升级省略此项时保留项目已有选择。核对提案中的路径后，按原提案应用，项目共享设置位于 `.lumine/project.json` 的 `design.openArtifactDir`。调整路径只约定后续设计的存放位置，已有作品及引用另按明确范围迁移。
+
 <!-- LH-ADOPT-03 -->
 提案列出精确写入、保留、冲突、备份、语言、来源版本和宿主限制。按[迁移策略](migration-policy.md)保护实际内容和恢复状态。安装维护的同一具体范围已有授权时不重复询问；新范围或不可安全决定的冲突再请求用户决定。这不替代产品开发各阶段对具体成果的确认。用户级配置和外部动作遵守独立授权范围。
 

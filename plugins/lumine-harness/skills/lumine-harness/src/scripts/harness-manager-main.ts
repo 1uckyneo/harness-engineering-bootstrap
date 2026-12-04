@@ -28,6 +28,7 @@ import {
   restoreLegacy,
 } from "../migration/legacy.ts";
 import { planKnowledgeMigration } from "../migration/knowledge.ts";
+import { resolveDesignConfig } from "../harness/core/project-config.ts";
 import { checkStorage } from "../harness/wiki/compaction.ts";
 import { withWikiLock } from "../harness/wiki/files.ts";
 import { convertWorkStatusSession, planWorkStatusMigration } from "../migration/work-status.ts";
@@ -92,6 +93,7 @@ export interface Proposal {
 }
 export interface ProposalOptions {
   adapters?: string;
+  openArtifactDir?: string;
   modules?: string;
   locale?: Locale;
   mode?: string;
@@ -381,6 +383,7 @@ export function createProposal(
     Object.assign(project, custom);
     project.selectedAdapters = adapters;
   }
+  project.design = resolveDesignConfig(root, project.design, options.openArtifactDir);
   const previousFile = path.join(root, ".lumine/managed.json");
   const previous = existsSync(previousFile)
     ? (readJson(previousFile).files ?? {})
@@ -731,6 +734,7 @@ export function applyProposal(
 ) {
   const p = JSON.parse(readFileSync(proposalFile, "utf8")) as Proposal;
   verify(p);
+  if (p.project.design !== undefined) resolveDesignConfig(p.targetRoot, p.project.design);
   return withWikiLock(p.targetRoot, () => applyVerifiedProposal(p, options));
 }
 function applyVerifiedProposal(p: Proposal, options: { failAfter?: number; failAfterWrite?: number; failAfterIgnore?: boolean }) {
@@ -1013,9 +1017,24 @@ function arg(args: string[], name: string, fallback?: string) {
   const i = args.indexOf(name);
   return i < 0 ? fallback : args[i + 1];
 }
+const managerUsage = "Usage: inspect <root> | proposal <root> [--locale zh-CN|en] [--open-artifact-dir <relative-directory>] --output file | upgrade --plan <root> [--open-artifact-dir <relative-directory>] --output file | adopt --proposal file | upgrade --apply --proposal file | resume|rollback|finalize --proposal file";
 async function main() {
   const a = process.argv.slice(2),
     command = a.shift();
+  if (command === "--help" || command === "help" || a.includes("--help")) {
+    process.stdout.write(managerUsage + "\n");
+    return;
+  }
+  const planning = command === "proposal" || (command === "upgrade" && a[0] === "--plan");
+  const dirFlag = "--open-artifact-dir";
+  const dirFlags = a.filter((value) => value === dirFlag || value.startsWith(dirFlag + "="));
+  let openArtifactDir: string | undefined;
+  if (dirFlags.length) {
+    if (!planning || dirFlags.length > 1) throw new Error("Specify --open-artifact-dir once when creating the proposal");
+    const flag = dirFlags[0];
+    openArtifactDir = flag === dirFlag ? arg(a, dirFlag) : flag.slice(dirFlag.length + 1);
+    if (!openArtifactDir || openArtifactDir.startsWith("--")) throw new Error("--open-artifact-dir requires a project-relative directory");
+  }
   if (command === "inspect") {
     const v = inspectTarget(a[0]);
     if (a.includes("--format=env"))
@@ -1038,8 +1057,9 @@ async function main() {
     else process.stdout.write(json(v));
     return;
   }
-  if (command === "proposal" || (command === "upgrade" && a[0] === "--plan")) {
+  if (planning) {
     const p = createProposal(command === "proposal" ? a[0] : a[1], {
+      openArtifactDir,
       locale: arg(a, "--locale") as Locale | undefined,
       adapters: arg(a, "--adapters"),
       modules: arg(a, "--modules"),
@@ -1082,9 +1102,7 @@ async function main() {
     else throw new Error("Unknown command");
     return;
   }
-  throw new Error(
-    "Usage: inspect <root> | proposal <root> --locale zh-CN|en --output file | upgrade --plan <root> --output file | adopt --proposal file | resume|rollback|finalize --proposal file",
-  );
+  throw new Error(managerUsage);
 }
 export async function runManagerCli(): Promise<void> {
   await main().catch((e) => {

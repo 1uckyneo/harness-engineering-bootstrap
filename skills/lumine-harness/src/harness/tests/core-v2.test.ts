@@ -506,3 +506,44 @@ test("Codex completes a validated task without inventing unobservable Skill read
     assert.equal(evidence.capabilities.pre_mutation_gate.result, "not_observable");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test("design handoff reads native boards and in-place sources without a design tool", () => {
+  const root = fixture();
+  try {
+    const artifact = "团队设计/人员排期";
+    const manifest = artifact + "/project/canvas.json";
+    const board = "页面/主表.dc.html";
+    const canvas = (key: string) => write(root, manifest, JSON.stringify({ v: 3, boards: { [key]: {} } }));
+    const check = (input: string) => runChecks(root, "design", input);
+    canvas(board);
+    assert.equal(check(artifact).issues[0].code, "DESIGN_REFERENCE");
+    write(root, artifact + "/project/" + board, "<main>排期</main>");
+    assert.equal(check(artifact).ok, true);
+    assert.equal(check(manifest).ok, true);
+    for (const unsafe of ["../../../elsewhere.dc.html", "C:\\private.dc.html", "/abs.dc.html"]) {
+      canvas(unsafe);
+      assert.equal(check(artifact).issues[0].code, "DESIGN_REFERENCE");
+    }
+    write(root, "elsewhere/outside.dc.html", "<main>outside</main>");
+    symlinkSync(path.join(root, "elsewhere"), path.join(root, artifact, "project", "other"));
+    canvas("other/outside.dc.html");
+    assert.equal(check(artifact).ok, false, "board paths stay inside their own native project");
+    write(root, "app/src/Schedule.vue", "<template><p>排期</p></template>");
+    assert.equal(check("app/src/Schedule.vue").ok, true);
+    assert.equal(check("app/src/Missing.tsx").ok, false);
+    write(root, "docs/design-docs/choice/DESIGN.md", "# Choice");
+    assert.equal(check("choice").ok, true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("health recognizes the declared project schema after adopting design support", () => {
+  const root = fixture();
+  try {
+    const file = path.join(root, ".lumine/project.json");
+    const config = JSON.parse(readFileSync(file, "utf8"));
+    for (const schemaVersion of [2, 3, 4]) {
+      writeFileSync(file, JSON.stringify({ ...config, schemaVersion, design: { openArtifactDir: "docs/画布" } }));
+      assert.ok(!runChecks(root, "health").issues.some(issue => issue.code === "CONFIG_VERSION"));
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

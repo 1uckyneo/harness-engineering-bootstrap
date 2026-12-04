@@ -66,6 +66,8 @@ Open your coding agent at the repository root. For related repositories, such as
 
 The agent will show a Migration Proposal covering the project boundaries, language, host support, existing files, and backups. Review it, then say “Apply this proposal.” The agent applies the changes you approved and preserves business rules and uncommitted work. When building the first Wiki it researches the project’s main capabilities. You can choose one area to cover first or defer the Wiki for now.
 
+If your team uses Open Artifact for interface design, you can specify a directory during setup or upgrade. For example, ask “Keep our Open Artifact designs under `docs/design-docs/canvases/`.” The default is `docs/design-docs/artifacts/`, with a separate folder for each design. Teammates can pick up the same files from Git. [Creating and handing off a design canvas](skills/lumine-harness/assets/locales/en/skills/lumine-design/references/open-artifact.md)
+
 ### 3. Try Lumine on your own project
 
 - **Start a feature.** “Help me write a Product Spec for [feature]. Check how the project handles it today, then show me the open decisions and acceptance criteria.” You can revise that Spec together before choosing the next step.
@@ -83,7 +85,7 @@ Tell your agent the outcome you want. Each of these requests works on its own.
 
 - **Make a design choice.** “Compare two layouts using our actual content so I can try finding the same item in each.”
 
-  `lumine-design` can explore a design in the app, in a separate prototype, or with a visual study. Decisions that change product behavior go back into the proposal.
+  `lumine-design` can build a screen in the app with its real components and mock data that you can keep developing. You can also use standalone HTML, images, or an existing design. For an Open Artifact canvas, teammates with the plugin can keep editing the original. Others can implement from the Spec and the native artboards in Git. Decisions that change product behavior go back into the same Spec.
 
 - **Build or resume a feature.** “Continue with the approved plan. Check where we left off and show me how you verified the result.”
 

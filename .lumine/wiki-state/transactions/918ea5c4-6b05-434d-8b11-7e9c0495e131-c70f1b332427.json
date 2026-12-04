@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 3,
+  "kind": "lumine-wiki-state",
+  "value": {
+    "schemaVersion": 1,
+    "id": "918ea5c4-6b05-434d-8b11-7e9c0495e131-c70f1b332427",
+    "status": "complete",
+    "storageReceipt": true,
+    "mutations": [],
+    "candidateHashes": {
+      "lumine-collaboration-guide": "9bb16464e8d84c0916e763fb72ab5fcdcbefeee5a229db10dac1678401246a57"
+    },
+    "mutationHashes": [
+      {
+        "path": "docs/repo-wiki/guides/Lumine协作开发指南.md",
+        "beforeHash": "882322a1bfed65a192592032499d0a97ea2a813c605921e16e16e9749e38b15a",
+        "afterHash": "fc45b16b412aeab579aa7c973ffe35533bdb821078034ec83a09a52dc09fc72b"
+      },
+      {
+        "path": ".lumine/wiki-state/documents/c70f1b3324274a175102f79b91ea64d68ee21629330a3d90d66de6fdacd49888.json",
+        "beforeHash": "59f8e833ccac4258ba3ed2e1aabdaf6f161db422c2d0d580971dde6c883b21f6",
+        "afterHash": "7d10373eca9debbbd1c97310fcc9783099df995a738f244df64fe5fc1decdbed"
+      },
+      {
+        "path": ".lumine/wiki-state/observations/c70f1b3324274a175102f79b91ea64d68ee21629330a3d90d66de6fdacd49888.json",
+        "beforeHash": "50bbf980f5cd12b8cfe8c7c20fef69f945798f2ae39da831d937cc56551c7c98",
+        "afterHash": "f4581750b9971adeaee3f2243c79a3bfd6f11a9e8eedd03451ddceb904036e4c"
+      }
+    ]
+  }
+}

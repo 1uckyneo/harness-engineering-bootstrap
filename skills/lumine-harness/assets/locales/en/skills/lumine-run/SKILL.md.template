@@ -25,6 +25,8 @@ Verification is part of Run and may happen during or after implementation withou
 
 For interface implementation, follow the root's authorized standards routing and verify user-visible behavior through real page operations and relevant tests. Design previews or static screenshots do not prove backend, persistence, authorization, or deployment success.
 
+For an in-place design, reuse the actual components and states linked from the Spec and connect the data sources authorized by the Plan. For an Open Artifact canvas, follow the [native file handoff](../lumine-design/references/open-artifact.md) from the Spec to the artboards, styles, and assets. Implement in the project's stack. Reading the design requires no plugin.
+
 Task records retain this request's identity, applicable references, scope, current summary, and versioned evidence/knowledge dispositions without copying Plan or Validation bodies. During implementation, update progress, next action, blockers, and affected references. On recovery, verify the record and source versions again, using the concurrency hash protection above for updates. Before closeout, actually run `task check <taskId> --json` for the applicable task and address in-scope gaps. Discussion, queries, and standalone read-only checks that do not require an implementation task may report their scope without creating pass records. Actual implementation missing a task or current binding must report and resolve that gap within authorization, rather than claiming this exception. A structural pass does not replace actual verification, and diagnostic failures can still complete a diagnostic report.
 
 <!-- LH-RUN-05 -->

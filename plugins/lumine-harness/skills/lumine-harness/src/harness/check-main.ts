@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { canonicalSkillsRoot, projectRuntimeRoot, readRootManifest, requireHarnessRoot } from "./core/root-resolver.ts";
 import { loadProjectConfig, resolveProjectPath } from "./core/project-config.ts";
@@ -34,7 +34,7 @@ export function runChecks(root: string, command = "health", target?: string): Ch
     required(manifest.instructions);
     issues.push(...checkInstructionEntrypoints(root, manifest.instructions));
     const raw = JSON.parse(read(".lumine/project.json"));
-    if (raw.schemaVersion !== 2 || raw.workflowVersion !== 2) fail("Project configuration must declare version 2", "Complete the reviewed project migration.", "CONFIG_VERSION");
+    if (raw.schemaVersion !== config.schemaVersion || raw.workflowVersion !== config.workflowVersion) fail("Project configuration must declare its supported schemaVersion and workflowVersion", "Complete the reviewed project migration.", "CONFIG_VERSION");
     const inspection = inspectSharedSkillCatalog(root);
     const catalog = inspection.skills;
     for (const issue of inspection.diagnostics) fail(issue.message, "Fix this canonical project Skill metadata.", "INVALID_SKILL", issue.file);
@@ -84,7 +84,45 @@ export function runChecks(root: string, command = "health", target?: string): Ch
     walk(start);
   };
   const checkDesign = (target: string): void => {
-    const file = target.endsWith(".md") || target.endsWith(".html") ? target : `docs/design-docs/${target}/DESIGN.md`;
+    // A declared native project is readable from a checkout, with no editor service.
+    let file = target;
+    if (path.posix.basename(target) === "canvas.json" && path.posix.basename(path.posix.dirname(target)) === "project") {
+      file = path.posix.dirname(path.posix.dirname(target));
+    }
+    const absolute = rel(file);
+    if (existsSync(absolute) && statSync(absolute).isDirectory()) {
+      const folder = resolveProjectPath(absolute, "project", "canvas project");
+      const manifest = resolveProjectPath(folder, "canvas.json", "canvas manifest");
+      if (existsSync(manifest)) {
+        const canvas = JSON.parse(readFileSync(manifest, "utf8"));
+        if (canvas?.v !== 3 || !canvas.boards || typeof canvas.boards !== "object" || Array.isArray(canvas.boards) || !Object.keys(canvas.boards).length) {
+          fail("Expected a v3 canvas with at least one declared artboard", "Check the native design manifest and the artboards selected for handoff.", "DESIGN_CANVAS", target);
+          return;
+        }
+        for (const board of Object.keys(canvas.boards)) {
+          if (!board.endsWith(".dc.html") || board.includes("\\") || path.win32.isAbsolute(board) ||
+              board.includes(":") || board.split("/").some(part => !part || part === "." || part === "..")) {
+            fail(`Invalid artboard path: ${board}`, "Use a relative board path under the canvas project directory.", "DESIGN_REFERENCE", target);
+            continue;
+          }
+          const source = resolveProjectPath(folder, board, "canvas artboard");
+          if (!existsSync(source) || !statSync(source).isFile() || !readFileSync(source, "utf8").trim()) {
+            fail(`Missing or empty artboard: ${board}`, "Include the native board file in the handoff.", "DESIGN_REFERENCE", target);
+          }
+        }
+        return;
+      }
+      file = path.posix.join(file, "DESIGN.md");
+    } else if (!path.posix.extname(target)) {
+      // The original short form names a design note under docs/design-docs.
+      file = `docs/design-docs/${target}/DESIGN.md`;
+    }
+    if (!/\.(?:md|html?)$/i.test(file)) {
+      if (!existsSync(absolute) || !statSync(absolute).isFile() || statSync(absolute).size === 0) {
+        fail(`Design file missing or empty: ${target}`, "Provide the project-relative path to the design source or attachment.", "MISSING_ASSET", target);
+      }
+      return;
+    }
     required(file);
     if (!has(file)) return;
     for (const match of read(file).matchAll(/!?\[[^\]]*\]\(([^)]+)\)/g)) {
@@ -102,7 +140,7 @@ export function runChecks(root: string, command = "health", target?: string): Ch
       case "project": issues.push(...checkProjectContracts(root)); break;
       case "adapters": checkAdapters(); break;
       case "plan": checkPlan(); break;
-      case "design": if (!target) throw new Error("check design requires a design directory name"); else checkDesign(target); break;
+      case "design": if (!target) throw new Error("check design requires a project-relative design file or artifact directory"); else checkDesign(target); break;
       case "taste": checkTaste(); break;
       case "task": if (!target) throw new Error("check task requires taskId"); else issues.push(...checkTask(root, target).issues); break;
       case "all": checkHealth(); checkAdapters(); break;

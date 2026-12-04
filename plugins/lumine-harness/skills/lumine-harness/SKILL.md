@@ -16,6 +16,10 @@ Use explicit user choice first, then existing project locale. For a new conversa
 - **English:** read [Adoption and upgrades](references/en/adoption.md).
 - **简体中文：**读取[采用与升级](references/adoption.md)。
 
+For a new project, adoption, or upgrade, carry the team's chosen Open Artifact design directory into the proposal. Keep the saved choice on later upgrades. A project can use the design skill with or without the plugin.
+
+新建项目、接入或升级已有仓库时，将团队指定的 Open Artifact 设计目录写入提案，后续升级沿用已保存的选择。团队成员可以用同一份设计 Skill 接手，无需统一安装画布插件。
+
 Read only the language-specific references needed for the task. Inspect the actual target; do not copy an unrelated project's workflow. For installation and maintenance, reuse authorization for the same concrete scope; it does not bypass the product-stage confirmations installed in the project. Preserve project edits and constraints. Creating a proposal is not authorization to change external systems or publish.
 
 按当前语言读取所需参考，检查实际目标，不从其他业务工程复制规则。安装维护可沿用同一具体范围的授权，但不能据此跳过项目产品流程中的阶段确认；保留项目修改和约束。提案不产生外部系统操作或发布授权。

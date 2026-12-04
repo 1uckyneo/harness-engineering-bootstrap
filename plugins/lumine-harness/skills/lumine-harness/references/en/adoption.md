@@ -16,6 +16,8 @@ node scripts/harness-manager.mjs adopt --proposal <proposal.json>
 
 For an existing project, use `upgrade --plan <target-root> --locale en --output <proposal.json>`, then `upgrade --apply --proposal <proposal.json>`. Quote paths containing spaces; placeholders are not real targets.
 
+When a team specifies an Open Artifact design directory for a new project, adoption, or upgrade, pass `--open-artifact-dir <directory>` to `proposal` or `upgrade --plan`. This is a parent directory relative to the Harness root. Each design gets its own child folder. First adoption defaults to `docs/design-docs/artifacts`; omitting the option during an upgrade retains the project's existing choice. Check the path in the proposal before applying it. The shared setting is `design.openArtifactDir` in `.lumine/project.json`. Changing the setting selects the location for future designs. Moving existing designs and updating their references requires a separate, scoped migration.
+
 <!-- LH-ADOPT-03 -->
 The proposal lists exact writes, preserved files, conflicts, backups, language, source version, and host limitations. Follow [Migration policy](migration-policy.md) to protect real content and recovery state. Reuse authorization for the same concrete installation or maintenance scope; request a decision for new scope or unresolved unsafe conflicts. This does not replace confirmation of concrete deliverables at product-stage handoffs. User-level configuration and external actions retain their own authorization boundaries.
 

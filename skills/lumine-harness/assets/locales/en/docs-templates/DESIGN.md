@@ -13,7 +13,7 @@ locale: en
 
 ## Approach and design evidence
 
-<!-- Link existing designs or the smallest useful HTML prototype, explanation, or flow diagram. Explain material choices and applicable states without a mandatory attachment bundle. -->
+<!-- Link the material and states in scope. For in-place work, give the project component and isolated preview entry. For Open Artifact, link the canvas and selected artboards in the repository. For standalone prototypes, images, or other references, link the original. Include only the items this design needs. -->
 
 ## Decisions and implementation notes
 
