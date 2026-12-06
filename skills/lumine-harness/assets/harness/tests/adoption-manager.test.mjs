@@ -3,17 +3,17 @@
 import { loadProjectConfig, resolveDesignConfig } from "../core/project-config.mjs";
 import { discoverSharedSkills } from "../core/skill-catalog.mjs";
 import { getSessionStatePath } from "../core/work-status.mjs";
-import { resolveSkillPackageRoot } from "../core/runtime-layout.mjs";
 import { checkMethodModuleIntegrity } from "../core/method-modules.mjs";
 import { runChecks } from "../check.mjs";
+import { resolveSkillPackageRoot } from "../core/runtime-layout.mjs";
 import { applyProposal, createProposal, finalizeProposal, rollbackProposal } from "../../../scripts/harness-manager.mjs";
 import path from "node:path";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import os from "node:os";
-import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/adoption-manager.test.ts
 function fixture() {
@@ -612,10 +612,9 @@ test("migration finalization rejects stale host receipts from before the current
 });
 const ROOT_ADAPTER_FIXTURES = {
 	codex: ".codex/hooks.json",
+	antigravity: ".agents/hooks.json",
 	trae: ".trae/hooks.json",
 	qoder: ".qoder/settings.json",
-	cursor: ".cursor/hooks.json",
-	codebuddy: ".codebuddy/settings.json",
 	opencode: ".opencode/plugins/harness.mjs"
 };
 test("deselecting managed adapters removes only unchanged installer-owned entry files and is reversible", () => {

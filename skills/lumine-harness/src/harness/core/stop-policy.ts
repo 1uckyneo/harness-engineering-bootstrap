@@ -12,7 +12,7 @@ export interface AutonomyPolicy { maxContinuationChain: number; noProgressThresh
 export interface StopCheckResult { ok: boolean; output?: string; }
 export interface StopPolicyOptions { root: string; autonomy?: Partial<AutonomyPolicy>; runCheck?: (root: string) => StopCheckResult; }
 type RuntimeHookInput = HarnessSessionInput & { raw?: UnknownRecord };
-const HOST_CONTINUATION_LIMITS: Readonly<Partial<Record<HarnessProduct, number>>> = Object.freeze({ zcode: 3 });
+const HOST_CONTINUATION_LIMITS: Readonly<Partial<Record<HarnessProduct, number>>> = Object.freeze({});
 function positiveInteger(value: unknown, fallback: number): number {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;

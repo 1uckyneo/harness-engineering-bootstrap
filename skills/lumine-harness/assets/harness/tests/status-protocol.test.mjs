@@ -10,11 +10,11 @@ import { evaluateStopPolicy } from "../core/stop-policy.mjs";
 import { decideStopHookResponse } from "../adapters/codex/hooks/lib/stop-gate.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/status-protocol.test.ts
 function fixture() {
@@ -292,13 +292,13 @@ test("automatic continuation evidence needs the matching receipt in the same ses
 		try {
 			const stop = {
 				...f.input,
-				product: "codebuddy",
+				product: "qoder",
 				userTurnId: "user-1",
 				lastAssistantMessage: "WORK_STATUS: continue"
 			};
 			initializeSessionState(f.root, stop);
 			recordUserTurn(f.root, stop);
-			beginVerificationRun(f.root, "codebuddy", {
+			beginVerificationRun(f.root, "qoder", {
 				verificationRunId: mode,
 				hostVersion: "fixture-1"
 			});
@@ -315,7 +315,7 @@ test("automatic continuation evidence needs the matching receipt in the same ses
 			};
 			observeHarnessEvent(f.root, next);
 			appendVerificationEvent(f.root, next, { observations: ["automatic_continuation"] });
-			const observed = verifyRuntimeEvidence(f.root, "codebuddy", { verificationRunId: mode });
+			const observed = verifyRuntimeEvidence(f.root, "qoder", { verificationRunId: mode });
 			assert.equal(observed.capabilities?.automatic_continuation.result, mode === "confirmed" ? "passed" : "not_tested", mode);
 		} finally {
 			f.clean();

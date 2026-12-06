@@ -1,12 +1,13 @@
 import { build } from "esbuild";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 export const hookConfigTemplates = [
   { template: "codex-hooks.json", destination: "codex/hooks.json" },
+  { template: "antigravity-hooks.json", destination: "antigravity/hooks.json" },
   { template: "qoder-hooks.json", destination: "qoder/settings.json" },
   { template: "trae-hooks.json", destination: "trae/hooks.json" },
-  { template: "cursor-hooks.json", destination: "cursor/hooks.json" }
+  { template: "deepseek-harness-hooks.json", destination: "harness/adapters/deepseek-harness/hooks.json" }
 ] as const;
 
 function shellQuote(value: string): string { return `'${value.replaceAll("'", `'"'"'`)}'`; }
@@ -46,7 +47,10 @@ export async function synchronizeHookConfigs(repoRoot: string, mode: "write" | "
     const destination = path.join(repoRoot, "skills/lumine-harness/assets", relative);
     const actual = existsSync(destination) ? readFileSync(destination, "utf8") : null;
     if (actual === expected) continue;
-    if (mode === "write") writeFileSync(destination, expected);
+    if (mode === "write") {
+      mkdirSync(path.dirname(destination), { recursive: true });
+      writeFileSync(destination, expected);
+    }
     else stale.push(relative);
   }
   if (stale.length) throw new Error(`Generated Hook configs are stale: ${stale.join(", ")}. Run pnpm runtime:build.`);

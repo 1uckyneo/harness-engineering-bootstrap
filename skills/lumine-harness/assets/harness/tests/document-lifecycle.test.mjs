@@ -6,9 +6,9 @@ import { checkTask, saveTaskRecord } from "../core/task-contract.mjs";
 import { runTaskCommand } from "../core/task-cli.mjs";
 import path from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/document-lifecycle.test.ts
 const active = "docs/exec-plans/active/中文 空格计划.md";

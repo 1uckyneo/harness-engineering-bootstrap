@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md) · [![skills.sh](https://skills.sh/b/1uckyneo/lumine-harness)](https://skills.sh/1uckyneo/lumine-harness)
 
-Lumine Harness is a **project-level engineering framework for people working with coding agents**. Coding tools such as Codex and Trae run the agent. Lumine gives it the project’s rules and keeps your decisions, work in progress, and verification results in the repository. When a feature spans several repositories or outlasts a chat, the next person or agent can pick up where you left off.
+Lumine Harness is a **project-level engineering framework for people working with coding agents**. Coding tools such as Codex, Antigravity, and Trae run the agent. Lumine gives it the project’s rules and keeps your decisions, work in progress, and verification results in the repository. When a feature spans several repositories or outlasts a chat, the next person or agent can pick up where you left off.
 
 **Product Spec → Design if needed, with decisions written back to the same Spec → Exec Plan → Run**
 
@@ -108,7 +108,7 @@ When code changes, the agent uses source references and related topics to find a
 
 ## Hosts, upgrades, and maintenance
 
-**Choose your coding agent.** Hosts such as Codex and Trae share the project rules and the four everyday skills. They differ in how they discover skills, load hooks, and continue work. Lumine reports configuration presence, static checks, and actual host operation separately. Codex users may also use the Plugin in this repository as an alternative to installing the skill directly. For setup steps, checks, and verification limits, see [Host integrations](docs/adapter-compatibility.md).
+**Choose your coding agent.** Hosts such as Codex, Antigravity, and Trae share the project rules and the four everyday skills. They differ in how they discover skills, load hooks, and continue work. Lumine reports configuration presence, static checks, and actual host operation separately. Codex users may also use the Plugin in this repository as an alternative to installing the skill directly. For setup steps, checks, and verification limits, see [Host integrations](docs/adapter-compatibility.md).
 
 If your project uses an older Node, set `LUMINE_NODE` to the absolute path of a supported executable in the environment that launches the CLI or desktop host. Each uses the Node on its own `PATH` by default. Building Lumine from source also requires a Node version that satisfies the pinned pnpm and development dependencies.
 

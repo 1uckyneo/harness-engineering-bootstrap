@@ -1,12 +1,9 @@
 export type HarnessProduct =
   | "codex"
-  | "qoder"
+  | "antigravity"
   | "trae"
-  | "kimi"
-  | "cursor"
+  | "qoder"
   | "opencode"
-  | "zcode"
-  | "codebuddy"
   | "deepseek-harness";
 
 export type HarnessHookEvent =

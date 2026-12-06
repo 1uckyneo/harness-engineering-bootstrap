@@ -2,15 +2,15 @@
 // Source: skills/lumine-harness/src/harness/tests/adapter-manager-cli.test.ts
 import { initializeSessionState } from "../core/work-status.mjs";
 import { appendVerificationEvent, beginVerificationRun } from "../core/verification.mjs";
-import { resolveHarnessRuntimeRoot } from "../core/runtime-layout.mjs";
 import { adapterCheck, adapterStatus, doctorAdapter, formatAdapterResult, runAdapterCommand } from "../adapter-manager.mjs";
+import { resolveHarnessRuntimeRoot } from "../core/runtime-layout.mjs";
 import path from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/adapter-manager-cli.test.ts
 const HARNESS_DIR = resolveHarnessRuntimeRoot(import.meta.url);
@@ -38,20 +38,16 @@ function fixture(selected = ["qoder"], locale = "zh-CN") {
 	writeJson(path.join(root, ".lumine", "adapter-capabilities.json"), CAPABILITIES);
 	const productFiles = {
 		codex: path.join(root, ".codex", "hooks.json"),
+		antigravity: path.join(root, ".agents", "hooks.json"),
 		trae: path.join(root, ".trae", "hooks.json"),
-		kimi: path.join(root, ".lumine", "adapters", "kimi", "hooks", "dispatch.mjs"),
 		qoder: path.join(root, ".qoder", "settings.json"),
-		cursor: path.join(root, ".cursor", "hooks.json"),
 		opencode: path.join(root, ".opencode", "plugins", "harness.mjs"),
-		zcode: path.join(root, ".lumine", "adapters", "zcode", "marketplace", "marketplace.json"),
 		"deepseek-harness": path.join(root, ".lumine", "adapters", "deepseek-harness", "bundle", "package.json")
 	};
 	for (const product of selected) {
 		const file = productFiles[product];
-		if (file) {
-			mkdirSync(path.dirname(file), { recursive: true });
-			writeFileSync(file, file.endsWith(".json") ? "{}\n" : "export default {};\n", "utf8");
-		}
+		mkdirSync(path.dirname(file), { recursive: true });
+		writeFileSync(file, file.endsWith(".json") ? "{}\n" : "export default {};\n", "utf8");
 	}
 	writeSkill(root, "security-audit", "Audit project security boundaries");
 	return root;
@@ -77,7 +73,7 @@ test("adapter status current does not guess when no runtime identity exists", ()
 	}
 });
 test("adapter status current uses one live pointer and reports ambiguity instead of guessing", () => {
-	const root = fixture(["qoder", "cursor"]);
+	const root = fixture(["qoder", "antigravity"]);
 	try {
 		initializeSessionState(root, {
 			product: "qoder",
@@ -92,8 +88,8 @@ test("adapter status current uses one live pointer and reports ambiguity instead
 		assert.equal(identified.source, "runtime_pointer");
 		assert.equal(identified.readiness, "ready");
 		initializeSessionState(root, {
-			product: "cursor",
-			sessionId: "cursor-session",
+			product: "antigravity",
+			sessionId: "ag-session",
 			cwd: root
 		});
 		const ambiguous = adapterStatus("current", {
@@ -107,11 +103,11 @@ test("adapter status current uses one live pointer and reports ambiguity instead
 		const explicit = adapterStatus("current", {
 			cwd: root,
 			env: {
-				HARNESS_PRODUCT: "cursor",
-				HARNESS_SESSION_ID: "cursor-session"
+				HARNESS_PRODUCT: "antigravity",
+				HARNESS_SESSION_ID: "ag-session"
 			}
 		});
-		assert.equal(explicit.product, "cursor");
+		assert.equal(explicit.product, "antigravity");
 		assert.equal(explicit.source, "environment");
 	} finally {
 		rmSync(root, {
@@ -163,24 +159,16 @@ test("doctor isolates malformed routed Skills without hiding valid Skills", () =
 		});
 	}
 });
-test("Cursor only requests a concrete trust action when the host explicitly reports a restricted workspace", () => {
-	const root = fixture(["cursor"]);
+test("Antigravity is repository-ready once .agents/hooks.json is installed", () => {
+	const root = fixture(["antigravity"]);
 	try {
-		assert.equal(doctorAdapter("cursor", {
+		assert.equal(doctorAdapter("antigravity", {
 			cwd: root,
 			env: {}
 		}).status, "repository_ready");
-		const restricted = doctorAdapter("cursor", {
-			cwd: root,
-			cursorRestricted: true
-		});
-		assert.equal(restricted.status, "needs_manual_app_step");
-		assert.equal(restricted.setupActions?.[0]?.id, "trust-cursor-workspace");
-		assert.match(restricted.setupActions?.[0]?.successSignal ?? "", /检查结果/);
-		assert.equal(doctorAdapter("cursor", {
-			cwd: root,
-			env: { CURSOR_WORKSPACE_TRUST: "restricted" }
-		}).status, "needs_manual_app_step");
+		const status = adapterStatus("antigravity", { cwd: root }).products[0];
+		assert.equal(status?.readiness, "ready");
+		assert.match(status?.limitations.join("\n") ?? "", /transcriptPath/);
 	} finally {
 		rmSync(root, {
 			recursive: true,
@@ -189,16 +177,16 @@ test("Cursor only requests a concrete trust action when the host explicitly repo
 	}
 });
 test("doctor remains a static setup check even when runtime evidence exists", () => {
-	const root = fixture(["zcode"]);
+	const root = fixture(["trae"]);
 	try {
-		beginVerificationRun(root, "zcode", { hostVersion: "test-host" });
+		beginVerificationRun(root, "trae", { hostVersion: "test-host" });
 		appendVerificationEvent(root, {
-			product: "zcode",
-			sessionId: "zcode-session",
+			product: "trae",
+			sessionId: "trae-session",
 			cwd: root,
 			event: "session_start"
 		}, { observations: ["project_instructions", "session_context"] });
-		const result = doctorAdapter("zcode", { cwd: root });
+		const result = doctorAdapter("trae", { cwd: root });
 		assert.equal(result.status, "needs_manual_app_step");
 		assert.doesNotMatch(result.messages.join("\n"), /运行证据|真实验证通过/);
 	} finally {
@@ -209,12 +197,12 @@ test("doctor remains a static setup check even when runtime evidence exists", ()
 	}
 });
 test("doctor output includes concrete setup steps and completion signals", () => {
-	const root = fixture(["zcode"]);
+	const root = fixture(["trae"]);
 	try {
-		const output = formatAdapterResult(runAdapterCommand(["doctor", "zcode"], { cwd: root }));
+		const output = formatAdapterResult(runAdapterCommand(["doctor", "trae"], { cwd: root }));
 		assert.match(output, /要做：/);
 		assert.match(output, /完成标志：/);
-		assert.match(output, /安装/);
+		assert.match(output, /启用/);
 	} finally {
 		rmSync(root, {
 			recursive: true,
@@ -224,14 +212,14 @@ test("doctor output includes concrete setup steps and completion signals", () =>
 });
 test("readiness is independent from runtime evidence and product limitations", () => {
 	const readyRoot = fixture(["qoder"]);
-	const setupRoot = fixture(["zcode"]);
+	const setupRoot = fixture(["trae"]);
 	const openCodeRoot = fixture(["opencode"]);
 	const brokenRoot = fixture(["qoder"]);
 	try {
 		const ready = adapterStatus("qoder", { cwd: readyRoot }).products[0];
 		assert.equal(ready?.readiness, "ready");
 		assert.equal(ready?.evidence.summary, "repository_checked");
-		assert.equal(adapterStatus("zcode", { cwd: setupRoot }).products[0]?.readiness, "setup_required");
+		assert.equal(adapterStatus("trae", { cwd: setupRoot }).products[0]?.readiness, "setup_required");
 		const openCode = adapterStatus("opencode", { cwd: openCodeRoot }).products[0];
 		assert.equal(openCode?.readiness, "ready");
 		assert.match(openCode?.limitations.join("\n") ?? "", /手动|人发起下一轮/);
@@ -503,29 +491,18 @@ test("runtime skill evidence remains independent from readiness", () => {
 });
 test("English status and doctor translate guidance while preserving machine fields", () => {
 	const products = [
-		"qoder",
-		"cursor",
-		"opencode",
-		"zcode",
-		"deepseek-harness",
+		"codex",
+		"antigravity",
 		"trae",
-		"kimi",
-		"codebuddy",
-		"codex"
+		"qoder",
+		"opencode",
+		"deepseek-harness"
 	];
 	const root = fixture(products, "en");
 	try {
-		for (const relative of [
-			".trae/hooks.json",
-			".lumine/adapters/kimi/hooks/dispatch.mjs",
-			".codebuddy/settings.json",
-			".codex/hooks.json"
-		]) writeJson(path.join(root, relative), {});
 		const options = {
 			cwd: root,
 			env: {},
-			kimiHome: path.join(root, "fake-kimi-home"),
-			cursorRestricted: true,
 			now: 178e10,
 			details: true
 		};
@@ -545,14 +522,13 @@ test("English status and doctor translate guidance while preserving machine fiel
 		const doctor = runAdapterCommand(["doctor", "all"], options);
 		assert.doesNotMatch(formatAdapterResult(doctor), /[\u3400-\u9fff]/u);
 		assert.match(formatAdapterResult(doctor), /Action:|Completion signal:/);
-		const zcode = doctorAdapter("zcode", options);
-		assert.equal(zcode.setupActions?.[0]?.id, "install-zcode-local-plugin");
-		assert.match(zcode.setupActions?.[0]?.title ?? "", /Install and enable/);
+		const dsh = doctorAdapter("deepseek-harness", options);
+		assert.equal(dsh.setupActions?.[0]?.id, "install-deepseek-profile-bundle");
+		assert.match(dsh.setupActions?.[0]?.title ?? "", /Install the Lumine Harness Adapter/);
 		const unknown = formatAdapterResult(adapterStatus("current", options));
 		assert.match(unknown, /Current Agent: Not identified/);
 		assert.match(unknown, /Reason: No runtime pointer/);
 		assert.doesNotMatch(unknown, /[\u3400-\u9fff]/u);
-		assert.equal(existsSync(path.join(root, "fake-kimi-home")), false);
 	} finally {
 		rmSync(root, {
 			recursive: true,
@@ -561,17 +537,17 @@ test("English status and doctor translate guidance while preserving machine fiel
 	}
 });
 test("English guidance preserves project-authored text and Unicode paths", () => {
-	const root = fixture(["zcode"], "en");
+	const root = fixture(["antigravity"], "en");
 	try {
 		const file = path.join(root, ".lumine", "adapter-capabilities.json");
 		const manifest = JSON.parse(readFileSync(file, "utf8"));
-		manifest.products.zcode.limitations.push("项目自定义约束：保留原文");
+		manifest.products.antigravity.limitations.push("项目自定义约束：保留原文");
 		writeJson(file, manifest);
-		const status = adapterStatus("zcode", { cwd: root });
+		const status = adapterStatus("antigravity", { cwd: root });
 		assert.ok(status.products[0].limitations.includes("项目自定义约束：保留原文"));
 		const child = path.join(root, "中文路径");
 		mkdirSync(child);
-		assert.ok(doctorAdapter("zcode", { cwd: child }).messages.some((message) => message.includes(child)));
+		assert.ok(doctorAdapter("antigravity", { cwd: child }).messages.some((message) => message.includes(child)));
 	} finally {
 		rmSync(root, {
 			recursive: true,
@@ -580,7 +556,7 @@ test("English guidance preserves project-authored text and Unicode paths", () =>
 	}
 });
 test("CLI help, status and doctor follow the selected project locale without installing anything", () => {
-	const root = fixture(["zcode"], "en");
+	const root = fixture(["trae"], "en");
 	const extension = path.extname(fileURLToPath(import.meta.url));
 	const cli = fileURLToPath(new URL(`../adapter-cli${extension}`, import.meta.url));
 	const loader = extension === ".ts" ? ["--import", import.meta.resolve("tsx")] : [];
@@ -605,13 +581,13 @@ test("CLI help, status and doctor follow the selected project locale without ins
 			[
 				"adapter",
 				"status",
-				"zcode",
+				"trae",
 				"--details"
 			],
 			[
 				"adapter",
 				"doctor",
-				"zcode"
+				"trae"
 			]
 		]) {
 			const result = invoke(args);
@@ -622,14 +598,14 @@ test("CLI help, status and doctor follow the selected project locale without ins
 		const json = invoke([
 			"adapter",
 			"status",
-			"zcode",
+			"trae",
 			"--json"
 		]);
 		assert.equal(json.status, 0, json.stderr);
-		assert.equal(JSON.parse(json.stdout).products[0].setup.actions[0].id, "install-zcode-local-plugin");
+		assert.equal(JSON.parse(json.stdout).products[0].setup.actions[0].id, "enable-trae-project-integration");
 		writeJson(path.join(root, ".lumine", "project.json"), {
 			schemaVersion: 2,
-			selectedAdapters: ["zcode"],
+			selectedAdapters: ["trae"],
 			locale: "zh-CN"
 		});
 		for (const args of [
@@ -637,12 +613,12 @@ test("CLI help, status and doctor follow the selected project locale without ins
 			[
 				"adapter",
 				"status",
-				"zcode"
+				"trae"
 			],
 			[
 				"adapter",
 				"doctor",
-				"zcode"
+				"trae"
 			]
 		]) {
 			const result = invoke(args);
@@ -680,7 +656,11 @@ function sourceSelfUseFixture(selected) {
 }
 for (const layout of ["installed", "source-self-use"]) {
 	test(`adapter CLI resolves ${layout} runtime for verify, status and doctor without claiming host evidence`, () => {
-		const products = ["codex", "trae"];
+		const products = [
+			"codex",
+			"antigravity",
+			"trae"
+		];
 		const root = layout === "installed" ? fixture(products) : sourceSelfUseFixture(products).root;
 		const extension = path.extname(fileURLToPath(import.meta.url));
 		const cli = fileURLToPath(new URL(`../adapter-cli${extension}`, import.meta.url));
@@ -718,7 +698,7 @@ for (const layout of ["installed", "source-self-use"]) {
 						assert.equal(output.products[0].product, product);
 						assert.equal(output.products[0].evidence.runtimeStatus, "not_tested");
 					}
-					if (action === "doctor") assert.equal(output.results[0].status, product === "codex" ? "repository_ready" : "needs_manual_app_step");
+					if (action === "doctor") assert.equal(output.results[0].status, product === "trae" ? "needs_manual_app_step" : "repository_ready");
 				}
 			}
 			assert.equal(existsSync(path.join(root, ".lumine", "local", "runtime")), false);
@@ -732,35 +712,14 @@ for (const layout of ["installed", "source-self-use"]) {
 	});
 }
 test("source-self-use manual adapter entries and install instructions use the declared runtime", () => {
-	const { root, runtime } = sourceSelfUseFixture([
-		"kimi",
-		"zcode",
-		"deepseek-harness"
-	]);
+	const { root, runtime } = sourceSelfUseFixture(["deepseek-harness"]);
 	try {
-		for (const product of [
-			"kimi",
-			"zcode",
-			"deepseek-harness"
-		]) {
-			assert.equal(doctorAdapter(product, {
-				cwd: root,
-				kimiHome: path.join(root, "fake-kimi-home")
-			}).status, "needs_manual_app_step");
-		}
-		for (const product of ["zcode", "deepseek-harness"]) {
-			const result = runAdapterCommand(["install", product], { cwd: root });
-			assert.ok("results" in result);
-			const install = result.results[0];
-			assert.equal(install.status, "needs_manual_app_step");
-			assert.equal(install.path, path.join(runtime, "adapters", product, product === "zcode" ? "marketplace" : "bundle"));
-		}
-		const forbiddenSkills = path.join(runtime, "adapters", "zcode", "marketplace", "plugins", "lumine-harness-adapter", "skills");
-		mkdirSync(forbiddenSkills, { recursive: true });
-		const invalid = doctorAdapter("zcode", { cwd: root });
-		assert.equal(invalid.status, "error");
-		assert.ok(invalid.messages.some((message) => message.includes(path.relative(root, forbiddenSkills))));
-		assert.equal(existsSync(path.join(root, "fake-kimi-home")), false);
+		assert.equal(doctorAdapter("deepseek-harness", { cwd: root }).status, "needs_manual_app_step");
+		const result = runAdapterCommand(["install", "deepseek-harness"], { cwd: root });
+		assert.ok("results" in result);
+		const install = result.results[0];
+		assert.equal(install.status, "needs_manual_app_step");
+		assert.equal(install.path, path.join(runtime, "adapters", "deepseek-harness", "bundle"));
 	} finally {
 		rmSync(root, {
 			recursive: true,

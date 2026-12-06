@@ -6,7 +6,7 @@ import { contentHash, resolveDocument, acceptanceSections } from "./documents.ts
 import { bindTask, checkTask, readTaskRecord, saveTaskRecord, taskRecordPath, type TaskMode } from "./task-contract.ts";
 import { resolveCurrentDocument, archivePlan, restorePlan, renameDocument, recoverDocumentOperation, listDocumentOperations } from "./document-operations.ts";
 import { commandLocale, formatCommandError, formatHumanIssue } from "./messages.ts";
-import type { HarnessProduct } from "./contracts.ts";
+import { isHarnessProduct } from "./products.ts";
 
 export function runTaskCommand(args: string[]): unknown {
   const option = (name: string): string | undefined => { const index = args.indexOf(name); return index < 0 ? undefined : args[index + 1]; };
@@ -27,8 +27,8 @@ export function runTaskCommand(args: string[]): unknown {
   if (command === "check") return checkTask(root, target);
   if (command === "bind") {
     const product = option("--product"); const sessionId = option("--session-id");
-    if (!product || !["codex", "qoder", "trae", "kimi", "cursor", "opencode", "zcode", "codebuddy", "deepseek-harness"].includes(product) || !sessionId) throw new Error("Binding requires a valid --product and --session-id");
-    return bindTask(root, product as HarnessProduct, sessionId, target, option("--mode") as TaskMode | undefined);
+    if (!isHarnessProduct(product) || !sessionId) throw new Error("Binding requires a valid --product and --session-id");
+    return bindTask(root, product, sessionId, target, option("--mode") as TaskMode | undefined);
   }
   throw new Error(`Unknown task command: ${command}`);
 }

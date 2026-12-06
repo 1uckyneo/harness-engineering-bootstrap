@@ -21,7 +21,8 @@
   "locale": "zh-CN",
   "topology": "library-or-cli",
   "selectedAdapters": [
-    "codex"
+    "codex",
+    "antigravity"
   ],
   "wiki": {
     "root": "docs/repo-wiki",

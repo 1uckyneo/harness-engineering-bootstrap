@@ -4,9 +4,9 @@ import { loadProjectConfig } from "../core/project-config.mjs";
 import { createProposal } from "../../../scripts/harness-manager.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/storage-version.test.ts
 test("storage version fence remains distinct from workflow version and reads do not rewrite config", () => {

@@ -12,7 +12,7 @@
 - `skills/lumine-harness/`：唯一规范 Agent Skill，包含入口指令、参考资料、模板、公共 Harness Core、四个日常 Skills 和产品 Adapter。
 - `skills/lumine-harness/src/`：Harness Runtime、Adapter、CLI 和运行测试的 TypeScript 唯一源码。
 - `skills/lumine-harness/assets/harness/**/*.mjs`、`skills/lumine-harness/assets/opencode/plugins/harness.mjs`、`skills/lumine-harness/scripts/harness-manager.mjs`：由 TypeScript 构建生成的可分发运行产物，禁止直接编辑。
-- `skills/lumine-harness/src/adapter-launchers/`：宿主内联启动器的 TypeScript 与协议模板；`assets/codex/hooks.json`、`assets/qoder/settings.json`、`assets/trae/hooks.json`、`assets/cursor/hooks.json` 由 Runtime 构建生成，禁止直接编辑。
+- `skills/lumine-harness/src/adapter-launchers/`：宿主内联启动器的 TypeScript 与协议模板；`assets/codex/hooks.json`、`assets/antigravity/hooks.json`、`assets/qoder/settings.json`、`assets/trae/hooks.json`、`assets/harness/adapters/deepseek-harness/hooks.json` 由 Runtime 构建生成，禁止直接编辑。
 - `plugins/lumine-harness/`：Codex Plugin 分发包装；其中的 `skills/lumine-harness/` 由规范 Skill 同步生成，不是第二套实现。
 - `.agents/plugins/marketplace.json`：仓库级 Codex Marketplace 目录，只声明 Plugin 的发现和安装位置，不承载 Harness 工作流。
 - `scripts/sync-plugin-wrapper.sh`：从规范 Skill 重新生成 Plugin wrapper 中的 Skill。
@@ -82,7 +82,7 @@ bash scripts/check-repo-sync.sh
 - 不修改与 Harness 采用无关的业务代码，不覆盖用户未提交修改。
 - 不自动提交、推送、修改远端、切换分支、stash、reset 或改写 Git 历史。
 - Git 目标依赖 diff 和历史回看迁移变更；Git 与非 Git 目标均通过独立迁移提案和 `.lumine-migrations/` 中的恢复日志保护覆盖操作。
-- Kimi Code 等需要用户级配置的 Adapter 必须单独获得授权，不能在普通 Adopt 中静默修改用户环境。
+- DeepSeek Harness 等需要用户级配置或外部插件安装的 Adapter 必须单独获得授权，不能在普通 Adopt 中静默修改用户环境。
 - 任何敏感信息、私有路径、Token 或客户数据都不得进入模板、示例、Wiki 文档或公开材料。
 
 ## 仓库验证

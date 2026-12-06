@@ -3,12 +3,9 @@
 //#region skills/lumine-harness/src/harness/core/continuation-delivery.ts
 const AUTOMATIC_PRODUCTS = new Set([
 	"codex",
-	"qoder",
+	"antigravity",
 	"trae",
-	"kimi",
-	"cursor",
-	"zcode",
-	"codebuddy",
+	"qoder",
 	"deepseek-harness"
 ]);
 function continuationDeliveryFor(product, decision) {

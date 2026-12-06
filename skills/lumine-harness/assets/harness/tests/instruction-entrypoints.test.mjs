@@ -3,9 +3,9 @@
 import { checkInstructionEntrypoints } from "../core/instruction-entrypoints.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/instruction-entrypoints.test.ts
 function fixture() {

@@ -17,9 +17,9 @@ import { markExpectedSkillRead, recordPromptRoute, routeHarnessPhase, suggestHar
 import { runChecks } from "../check.mjs";
 import path from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/core-v2.test.ts
 function write(root, file, text) {

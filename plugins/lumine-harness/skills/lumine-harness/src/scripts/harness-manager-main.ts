@@ -29,6 +29,7 @@ import {
 } from "../migration/legacy.ts";
 import { planKnowledgeMigration } from "../migration/knowledge.ts";
 import { resolveDesignConfig } from "../harness/core/project-config.ts";
+import { AI_WORKFLOW_SURFACES, isHarnessProduct, ROOT_ADAPTER_ENTRIES } from "../harness/core/products.ts";
 import { checkStorage } from "../harness/wiki/compaction.ts";
 import { withWikiLock } from "../harness/wiki/files.ts";
 import { convertWorkStatusSession, planWorkStatusMigration } from "../migration/work-status.ts";
@@ -37,27 +38,6 @@ const SKILL_ROOT =
   path.basename(path.dirname(here)) === "src"
     ? path.resolve(here, "../..")
     : path.resolve(here, "..");
-const PRODUCTS = [
-  "codex",
-  "qoder",
-  "trae",
-  "kimi",
-  "cursor",
-  "opencode",
-  "zcode",
-  "codebuddy",
-  "deepseek-harness",
-];
-// Only these files are installer-owned root entries; their containing directories
-// can also hold user settings and must never be retired recursively.
-const ROOT_ADAPTER_ENTRIES: Record<string, string> = {
-  codex: "codex/hooks.json",
-  trae: "trae/hooks.json",
-  qoder: "qoder/settings.json",
-  cursor: "cursor/hooks.json",
-  codebuddy: "codebuddy/settings.json",
-  opencode: "opencode/plugins/harness.mjs",
-};
 export type Locale = "zh-CN" | "en";
 type Config = Record<string, any>;
 export interface Operation {
@@ -218,13 +198,7 @@ export function inspectTarget(input: string) {
       database: backend,
       libraryOrCli: nodeProject && !frontend && !backend,
     },
-    aiWorkflowSurfaces: [
-      "AGENTS.md",
-      ".agents/skills",
-      ".lumine",
-      ".codex/hooks.json",
-      ".trae/hooks.json",
-    ].filter((f) => existsSync(path.join(root, f))),
+    aiWorkflowSurfaces: AI_WORKFLOW_SURFACES.filter((f) => existsSync(path.join(root, f))),
   };
 }
 function localized(relative: string, locale: Locale): string {
@@ -270,9 +244,9 @@ function sourceMap(locale: Locale, adapters: string[]): Map<string, string> {
   for (const name of ["AGENTS.md"])
     map.set(name, localized("root/" + name, locale));
   for (const a of adapters) {
-    const entry = ROOT_ADAPTER_ENTRIES[a];
+    const entry = isHarnessProduct(a) ? ROOT_ADAPTER_ENTRIES[a] : undefined;
     if (entry)
-      map.set("." + entry, path.join(SKILL_ROOT, "assets", entry));
+      map.set(entry.target, path.join(SKILL_ROOT, "assets", entry.asset));
   }
   return map;
 }
@@ -346,7 +320,7 @@ export function createProposal(
       : options.adapters === "none"
         ? []
         : [...new Set(options.adapters.split(",").filter(Boolean))];
-  if (adapters.some((x: string) => !PRODUCTS.includes(x)))
+  if (adapters.some((x: string) => !isHarnessProduct(x)))
     throw new Error("Unknown adapter");
   const proposalId = randomUUID();
   const project: Config = convertLegacyProject(
@@ -530,7 +504,8 @@ export function createProposal(
     });
   }
   for (const [adapter, entry] of Object.entries(ROOT_ADAPTER_ENTRIES)) {
-    const rel = "." + entry;
+    if (!entry) continue;
+    const rel = entry.target;
     if (adapters.includes(adapter) || operations.some((o) => o.path === rel))
       continue;
     const meta = previous[rel];
@@ -794,6 +769,7 @@ function applyVerifiedProposal(p: Proposal, options: { failAfter?: number; failA
   atomic(path.join(dir, "proposal.json"), Buffer.from(json(p)), 0o600);
   for (const op of p.operations) {
     if (op.action === "preserve") continue;
+    if (op.before === op.after && op.path !== ".lumine/project.json") continue;
     const file = target(p.targetRoot, op.path);
     if (!(op.path in journal.backups)) {
       journal.backups[op.path] = existsSync(file)
@@ -822,10 +798,11 @@ function applyVerifiedProposal(p: Proposal, options: { failAfter?: number; failA
     )
       throw new Error("Injected interruption after target write");
     if (!journal.applied.includes(op.path)) journal.applied.push(op.path);
-    atomic(jf, Buffer.from(json(journal)), 0o600);
     count++;
-    if (options.failAfter !== undefined && count === options.failAfter)
+    if (options.failAfter !== undefined && count === options.failAfter) {
+      atomic(jf, Buffer.from(json(journal)), 0o600);
       throw new Error("Injected migration interruption");
+    }
   }
   verifyKnowledgeInputs(p, true);
   pruneRetiredSkillDirectories(p.targetRoot);

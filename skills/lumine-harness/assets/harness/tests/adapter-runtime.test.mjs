@@ -3,18 +3,15 @@
 import { initializeSessionState } from "../core/work-status.mjs";
 import { observeRuntimeProcess } from "../core/runtime-environment.mjs";
 import { appendVerificationEvent, beginVerificationRun, verifyRuntimeEvidence } from "../core/verification.mjs";
-import { resolveHarnessRuntimeRoot } from "../core/runtime-layout.mjs";
 import { adapterStatus, formatAdapterResult } from "../adapter-manager.mjs";
+import { resolveHarnessRuntimeRoot } from "../core/runtime-layout.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/adapter-runtime.test.ts
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HARNESS = resolveHarnessRuntimeRoot(import.meta.url);
 function writeJson(file, value) {
 	mkdirSync(path.dirname(file), { recursive: true });
@@ -138,32 +135,6 @@ test("Bun observations keep the Node compatibility field separate and unverified
 		assert.equal(result.version, "1.3.0");
 		assert.equal(result.nodeCompatibilityVersion, node);
 		assert.equal(result.support, "unverified");
-	}
-});
-test("standalone installed dispatcher fixtures find the current lumine-root marker", () => {
-	const source = import.meta.url.endsWith(".ts");
-	const entries = [["kimi", "adapters/kimi/installed-dispatcher"], ["zcode", "adapters/zcode/marketplace/plugins/lumine-harness-adapter/hooks/installed-dispatcher"]];
-	for (const [product, relative] of entries) {
-		const root = fixture();
-		try {
-			const dispatch = path.join(root, ".lumine/adapters", product, "hooks/dispatch.mjs");
-			mkdirSync(path.dirname(dispatch), { recursive: true });
-			const handler = product === "kimi" ? "handleKimiHook" : "handleZCodeHook";
-			writeFileSync(dispatch, `export async function ${handler}() { return { exitCode: 0, stdout: "found-current-root" }; }\n`, "utf8");
-			const entry = path.resolve(HERE, "..", `${relative}.${source ? "ts" : "mjs"}`);
-			const result = spawnSync(process.execPath, [...source ? ["--import", "tsx"] : [], entry], {
-				cwd: source ? process.cwd() : root,
-				input: JSON.stringify({ cwd: root }),
-				encoding: "utf8"
-			});
-			assert.equal(result.status, 0, result.stderr);
-			assert.equal(result.stdout, "found-current-root");
-		} finally {
-			rmSync(root, {
-				recursive: true,
-				force: true
-			});
-		}
 	}
 });
 test("OpenCode adapter fixture preserves context hooks and records audit-only idle events", async () => {

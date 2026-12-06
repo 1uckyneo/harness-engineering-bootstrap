@@ -3,8 +3,8 @@
 import { loadProjectConfig } from "../core/project-config.mjs";
 import path from "node:path";
 import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import ignore from "../vendor/ignore.mjs";
 
 //#region skills/lumine-harness/src/harness/wiki/files.ts

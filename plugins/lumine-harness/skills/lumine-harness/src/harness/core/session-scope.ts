@@ -4,8 +4,8 @@ import { findHarnessRoot } from "./root-resolver.ts";
 import { bindTask, readTaskRecord } from "./task-contract.ts";
 import { currentRequestScope, getSessionStatePath, hashRuntimeIdentifier, initializeSessionState, readSessionState, recordUserTurn, requestScopeForBinding, writeSessionState } from "./work-status.ts";
 import type { HarnessProduct, RequestMode, SessionState } from "./contracts.ts";
+import { isHarnessProduct } from "./products.ts";
 
-const PRODUCTS: readonly string[] = ["codex", "qoder", "trae", "kimi", "cursor", "opencode", "zcode", "codebuddy", "deepseek-harness"];
 const MODES: readonly string[] = ["plan", "implement", "verify", "diagnose", "check"];
 export interface RequestOptions {
   root?: string; cwd?: string; product?: string; sessionId?: string;
@@ -16,8 +16,8 @@ function identity(options: RequestOptions): { root: string; product: HarnessProd
   if (!root) throw new Error("HARNESS_ROOT_REQUIRED: Harness root not found.");
   const product = options.product ?? process.env.HARNESS_PRODUCT;
   const sessionId = options.sessionId ?? process.env.HARNESS_SESSION_ID;
-  if (!product || !PRODUCTS.includes(product) || !sessionId || sessionId === "unknown") throw new Error("SESSION_IDENTITY_REQUIRED: pass --product and --session-id; no shared current-session pointer is used.");
-  return { root, product: product as HarnessProduct, sessionId, cwd: options.cwd ?? root };
+  if (!isHarnessProduct(product) || !sessionId || sessionId === "unknown") throw new Error("SESSION_IDENTITY_REQUIRED: pass --product and --session-id; no shared current-session pointer is used.");
+  return { root, product, sessionId, cwd: options.cwd ?? root };
 }
 export function showSessionRequest(options: RequestOptions = {}) {
   const input = identity(options);

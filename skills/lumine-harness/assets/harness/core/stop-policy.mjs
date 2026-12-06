@@ -13,7 +13,7 @@ const DEFAULT_AUTONOMY_POLICY = Object.freeze({
 	maxContinuationChain: 20,
 	noProgressThreshold: 2
 });
-const HOST_CONTINUATION_LIMITS = Object.freeze({ zcode: 3 });
+const HOST_CONTINUATION_LIMITS = Object.freeze({});
 function positiveInteger(value, fallback) {
 	const parsed = Number(value);
 	return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;

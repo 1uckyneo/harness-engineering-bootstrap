@@ -45,8 +45,8 @@ function writeSkill(root: string, name: string, description: string, body = "Fol
 
 test("public project template stays host-neutral and portable", () => {
   const template = readFileSync(path.join(SKILL_ROOT, "assets", "root", "AGENTS.md"), "utf8");
-  assert.doesNotMatch(template, /\b(?:Codex|Qoder|Trae|Kimi|Cursor|OpenCode|ZCode|CodeBuddy|DeepSeek Harness)\b/i);
-  assert.doesNotMatch(template, /\.(?:codex|qoder|trae|kimi-code|cursor|opencode|codebuddy)\//i);
+  assert.doesNotMatch(template, /\b(?:Codex|Antigravity|Qoder|Trae|OpenCode|DeepSeek Harness)\b/i);
+  assert.doesNotMatch(template, /\.(?:codex|antigravity|qoder|trae|opencode)\//i);
   assert.doesNotMatch(template, /--product\b/);
   assert.doesNotMatch(template, /\/Users\/|file:\/\/\/Users\//);
   assert.doesNotMatch(template, /\{\{target_root\}\}/);
@@ -100,8 +100,8 @@ test("README keeps the safe first-use path ahead of optional Plugin distribution
 test("product adapters never contain physical Skill projections", () => {
   const forbidden = [
     path.join(SKILL_ROOT, "assets", "qoder", "skills"),
-    path.join(SKILL_ROOT, "assets", "codebuddy", "skills"),
-    path.join(HARNESS_DIR, "adapters", "zcode", "marketplace", "plugins", "lumine-harness-adapter", "skills")
+    path.join(SKILL_ROOT, "assets", "trae", "skills"),
+    path.join(SKILL_ROOT, "assets", "antigravity", "skills")
   ];
   for (const target of forbidden) assert.equal(existsSync(target), false, target);
   assert.equal(existsSync(path.join(HARNESS_DIR, "core", "skill-projections.mjs")), false);
@@ -135,7 +135,7 @@ test("capability manifest separates implementation, setup, runtime evidence, and
       assert.match(result.evidenceLevel, /^(?:official_declared|repository_checked|runtime_observed|behavior_verified)$/);
     }
   }
-  for (const product of ["qoder", "zcode", "codebuddy"] as const) {
+  for (const product of ["qoder"] as const) {
     assert.equal(manifest.products[product].skills.mode, "adapter-routed");
     assert.equal(manifest.products[product].skills.implicitDiscovery, "best-effort");
     const limitations = (manifest.products[product].limitations ?? []).join(" ");
@@ -206,8 +206,8 @@ test("parallel sessions keep independent state and continuation is consumed per 
   const { evaluateStopPolicy } = await import("../core/stop-policy.ts");
   const root = tempHarness();
   try {
-    const alpha: HarnessSessionInput = { product: "codebuddy", sessionId: "alpha", cwd: root };
-    const beta: HarnessSessionInput = { product: "codebuddy", sessionId: "beta", cwd: root };
+    const alpha: HarnessSessionInput = { product: "qoder", sessionId: "alpha", cwd: root };
+    const beta: HarnessSessionInput = { product: "qoder", sessionId: "beta", cwd: root };
     initializeSessionState(root, alpha);
     initializeSessionState(root, beta);
     writeSessionState(root, alpha.product, alpha.sessionId, {
@@ -238,7 +238,7 @@ test("parallel sessions keep independent state and continuation is consumed per 
     const compactedState = readSessionState(root, alpha.product, alpha.sessionId);
     assert.ok(compactedState?.expectedSkills?.[0]);
     assert.equal(compactedState.expectedSkills[0].read, false);
-    assert.throws(() => initializeSessionState(root, { product: "codebuddy", sessionId: "unknown", cwd: root }), /explicit product and sessionId/i);
+    assert.throws(() => initializeSessionState(root, { product: "qoder", sessionId: "unknown", cwd: root }), /explicit product and sessionId/i);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -249,7 +249,7 @@ test("work-status CLI never guesses the active host", async () => {
   const root = tempHarness();
   try {
     assert.throws(() => setCliWorkStatus("done", { root, cwd: root }), /product/i);
-    assert.throws(() => setCliWorkStatus("done", { root, cwd: root, product: "codebuddy" }), /session-id/i);
+    assert.throws(() => setCliWorkStatus("done", { root, cwd: root, product: "qoder" }), /session-id/i);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -266,13 +266,13 @@ test("runtime probes are opt-in, redact local identity, and report evidence per 
     hash: "a".repeat(64)
   };
   try {
-    const incomplete: HarnessSessionInput = { product: "codebuddy", sessionId: "incomplete", cwd: root };
+    const incomplete: HarnessSessionInput = { product: "qoder", sessionId: "incomplete", cwd: root };
     assert.equal(appendVerificationEvent(root, { ...incomplete, event: "session_start" }), null);
     assert.equal(existsSync(path.join(root, ".lumine", "local", "runtime", "probes")), false);
-    assert.equal(verifyRuntimeEvidence(root, "codebuddy").status, "not_tested");
+    assert.equal(verifyRuntimeEvidence(root, "qoder").status, "not_tested");
 
-    beginVerificationRun(root, "codebuddy", { verificationRunId: "verified", hostVersion: "test-host-1" });
-    const verified: HarnessSessionInput = { product: "codebuddy", sessionId: "verified", cwd: root };
+    beginVerificationRun(root, "qoder", { verificationRunId: "verified", hostVersion: "test-host-1" });
+    const verified: HarnessSessionInput = { product: "qoder", sessionId: "verified", cwd: root };
     appendVerificationEvent(root, { ...verified, event: "session_start" }, { observations: ["project_instructions"] });
     appendVerificationEvent(root, { ...verified, event: "prompt_submit" });
     appendVerificationEvent(root, { ...verified, event: "tool_before" }, { observations: ["pre_mutation_gate"] });
@@ -281,7 +281,7 @@ test("runtime probes are opt-in, redact local identity, and report evidence per 
       decision: { action: "continue", disposition: "request_continuation", workStatus: "continue", workStatusRevision: 1, continuationRequestId: "request-1", shouldDeliver: true }
     });
     appendVerificationEvent(root, { ...verified, event: "assistant_response" });
-    const result = verifyRuntimeEvidence(root, "codebuddy", { verificationRunId: "verified" });
+    const result = verifyRuntimeEvidence(root, "qoder", { verificationRunId: "verified" });
     assert.equal(result.status, "runtime_observed");
     assert.equal(result.hostVersion, "test-host-1");
     assert.equal(result.hostVersionSource, "user_reported");
@@ -313,9 +313,9 @@ test("runtime verification rejects evidence outside the Harness root", async () 
   const root = tempHarness();
   const outside = mkdtempSync(path.join(os.tmpdir(), "lumine-evidence-outside-"));
   try {
-    beginVerificationRun(root, "codebuddy", { verificationRunId: "outside-root", hostVersion: "test-host-1" });
-    appendVerificationEvent(root, { product: "codebuddy", sessionId: "outside-root", cwd: outside, event: "session_start" });
-    assert.equal(verifyRuntimeEvidence(root, "codebuddy", { verificationRunId: "outside-root" }).status, "failed");
+    beginVerificationRun(root, "qoder", { verificationRunId: "outside-root", hostVersion: "test-host-1" });
+    appendVerificationEvent(root, { product: "qoder", sessionId: "outside-root", cwd: outside, event: "session_start" });
+    assert.equal(verifyRuntimeEvidence(root, "qoder", { verificationRunId: "outside-root" }).status, "failed");
   } finally {
     rmSync(root, { recursive: true, force: true });
     rmSync(outside, { recursive: true, force: true });
@@ -326,9 +326,9 @@ test("runtime verification can observe two isolated session streams in one expli
   const { appendVerificationEvent, beginVerificationRun, verifyRuntimeEvidence } = await import("../core/verification.ts");
   const root = tempHarness();
   try {
-    beginVerificationRun(root, "codebuddy", { verificationRunId: "two-sessions", hostVersion: "test-host" });
+    beginVerificationRun(root, "qoder", { verificationRunId: "two-sessions", hostVersion: "test-host" });
     for (const [sessionId, requestId] of [["session-a", "request-a"], ["session-b", "request-b"]] as const) {
-      const input: HarnessSessionInput = { product: "codebuddy", sessionId, cwd: root };
+      const input: HarnessSessionInput = { product: "qoder", sessionId, cwd: root };
       appendVerificationEvent(root, { ...input, event: "session_start" });
       appendVerificationEvent(root, { ...input, event: "stop" }, {
         decision: {
@@ -341,7 +341,7 @@ test("runtime verification can observe two isolated session streams in one expli
         }
       });
     }
-    const result = verifyRuntimeEvidence(root, "codebuddy", { verificationRunId: "two-sessions" });
+    const result = verifyRuntimeEvidence(root, "qoder", { verificationRunId: "two-sessions" });
     assert.equal(result.status, "runtime_observed");
     assert.ok(result.capabilities);
     assert.equal(result.capabilities.session_isolation.result, "passed");

@@ -8,11 +8,11 @@ import { normalizeHookInput } from "../core/hook-io.mjs";
 import { evaluateStopPolicy } from "../core/stop-policy.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/session-scope.test.ts
 function write(root, file, text) {

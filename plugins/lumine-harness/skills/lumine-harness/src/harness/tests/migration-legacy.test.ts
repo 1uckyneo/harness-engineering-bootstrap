@@ -18,10 +18,10 @@ function fixture() {
 test('legacy hook bridge executes a guarded entry and forwards stdin, arguments and exit status', () => {
   const f = fixture();
   try {
-    const relative = '.harness/adapters/codebuddy/hooks/dispatch.mjs';
+    const relative = '.harness/adapters/deepseek-harness/hooks/dispatch.mjs';
     f.write(relative, 'old hook'); f.managed({ [relative]: 'old hook' });
-    f.write('.lumine/adapters/codebuddy/hooks/dispatch.mjs', `import { readFileSync } from 'node:fs';\nimport { fileURLToPath } from 'node:url';\nif (fileURLToPath(import.meta.url) === process.argv[1]) { process.stdout.write(JSON.stringify({ body: readFileSync(0, 'utf8'), args: process.argv.slice(2) })); process.exit(7); }\n`);
-    const transition = legacyTransition(f.root, ['codebuddy']);
+    f.write('.lumine/adapters/deepseek-harness/hooks/dispatch.mjs', `import { readFileSync } from 'node:fs';\nimport { fileURLToPath } from 'node:url';\nif (fileURLToPath(import.meta.url) === process.argv[1]) { process.stdout.write(JSON.stringify({ body: readFileSync(0, 'utf8'), args: process.argv.slice(2) })); process.exit(7); }\n`);
+    const transition = legacyTransition(f.root, ['deepseek-harness']);
     f.write(relative, transition.bridges[relative]);
     const result = spawnSync(process.execPath, [path.join(f.root, relative), 'stop', 'argument with spaces'], { input: '{"session":"test"}', encoding: 'utf8' });
     assert.equal(result.status, 7);

@@ -6,7 +6,7 @@
 检查当前 Agent 的 Lumine Harness 是否已经生效。
 ```
 
-然后按结果完成一次性设置即可。日常开发不需要运行探针，也不需要逐项验证九个 Agent。
+然后按结果完成一次性设置即可。日常开发不需要运行探针，也不需要逐项验证六个 Agent。
 
 ## 维护时检查到什么程度
 
@@ -16,7 +16,7 @@
 
 自动测试覆盖不会因产品版本频繁变化的核心逻辑：
 
-- 六种 `WORK_STATUS` 的处理结果；
+- 三种 `WORK_STATUS`（`done`／`continue`／`blocked`）的处理结果；
 - 同一状态不会重复触发下一轮；
 - 不同会话不会串用状态；
 - `.agents/skills` 的目录发现和 Adapter 路由；
@@ -27,8 +27,8 @@
 ### Adapter 或配置变化时运行：静态检查
 
 ```bash
-./.harness/cli adapter doctor <product>
-./.harness/cli adapter check <product>
+./.lumine/cli adapter doctor <product>
+./.lumine/cli adapter check <product>
 ```
 
 - `doctor` 检查 Adapter 文件、Hook、Plugin 或用户级配置是否准备好；
@@ -42,14 +42,14 @@
 1. 从 Harness 根目录开启该产品的新会话；
 2. 发送“检查当前 Agent 的 Lumine Harness 是否已经生效”；
 3. 让 Agent 读取一个无副作用的项目 Skill，确认路径路由正确；
-4. 如果该产品支持结束检查或自动继续，再验证一次安全的 `continue_autonomously`；
+4. 如果该产品支持结束检查或自动继续，再验证一次安全的 `continue`；
 5. 只有遇到串任务问题时，才额外运行并行会话检查。
 
 需要保存协议事件协助排查时，可以选择使用：
 
 ```bash
-./.harness/cli adapter verify <product> --begin --host-version <version>
-./.harness/cli adapter verify <product>
+./.lumine/cli adapter verify <product> --begin --host-version <version>
+./.lumine/cli adapter verify <product>
 ```
 
 `verify` 是可选诊断工具，不是普通发布门禁，也不要求维护者长期维护一张逐能力认证表。
@@ -57,8 +57,8 @@
 ## 其他命令
 
 ```bash
-./.harness/cli adapter status current [--details] [--json]
-./.harness/cli adapter status selected [--details] [--json]
+./.lumine/cli adapter status current [--details] [--json]
+./.lumine/cli adapter status selected [--details] [--json]
 ```
 
 `status` 用于排查时查看已有信息。默认输出保持简洁；`--details` 才展开 Skill、Hook、状态转换和会话隔离等内部结果，`--json` 供脚本读取。
@@ -83,7 +83,7 @@
 ## 运行记录与隐私
 
 - 正常开发不持续记录详细验证事件；
-- 只有主动执行 `verify` 时才在 `.harness/runtime/probes/` 写入临时诊断记录；
+- 只有主动执行 `verify` 时才在 `.lumine/local/runtime/probes/` 写入临时诊断记录；
 - 不记录原始 Prompt、Token、凭据、Cookie、业务数据或完整工具输出；
 - 临时记录不得进入业务提交。
 

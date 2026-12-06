@@ -3,28 +3,23 @@
 import { requireHarnessRoot } from "../../../core/root-resolver.mjs";
 import { initializeSessionState, observeHarnessEvent } from "../../../core/work-status.mjs";
 import { appendVerificationEvent } from "../../../core/verification.mjs";
-import { normalizeHookInput } from "../../../core/hook-io.mjs";
+import { normalizeHookInput, readHookInput, writeHookOutput } from "../../../core/hook-io.mjs";
 import { buildSessionStartOutput } from "./lib/session-start-context.mjs";
-import { stderr, stdin, stdout } from "node:process";
+import { stderr } from "node:process";
 
 //#region skills/lumine-harness/src/harness/adapters/codex/hooks/session-start.main.ts
-async function readInput() {
-	let raw = "";
-	for await (const chunk of stdin) raw += chunk;
-	return raw.trim() ? JSON.parse(raw) : {};
-}
 async function runHookMain() {
 	try {
-		const raw = await readInput();
+		const raw = await readHookInput();
 		const input = normalizeHookInput("codex", "session_start", raw);
 		const root = requireHarnessRoot(input);
 		initializeSessionState(root, input);
 		observeHarnessEvent(root, input, { eventId: input.eventId });
 		appendVerificationEvent(root, input, { raw });
-		stdout.write(JSON.stringify(buildSessionStartOutput({
+		writeHookOutput(buildSessionStartOutput({
 			...raw,
 			cwd: input.cwd
-		})));
+		}));
 	} catch (error) {
 		stderr.write(`session-start hook failed: ${error instanceof Error ? error.message : String(error)}\n`);
 		process.exit(1);

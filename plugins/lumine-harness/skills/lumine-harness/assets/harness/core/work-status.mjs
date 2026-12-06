@@ -428,12 +428,7 @@ function recordWorkReport(root, input, value, options = {}) {
 }
 /** Adapter event coverage, not a claim that a real host emitted a read event. */
 function skillReadObservability(product) {
-	return [
-		"qoder",
-		"zcode",
-		"codebuddy",
-		"deepseek-harness"
-	].includes(product) ? "tool_events" : "not_observable";
+	return ["qoder", "deepseek-harness"].includes(product) ? "tool_events" : "not_observable";
 }
 function recordUsedSkill(root, input, skill) {
 	const state = readSessionState(root, input.product, input.sessionId) ?? {};

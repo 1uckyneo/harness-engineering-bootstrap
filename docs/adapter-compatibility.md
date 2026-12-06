@@ -9,16 +9,13 @@ The table describes each product's setup path and the Adapter provided by the Lu
 | Agent | How to use it after adoption | Start here | Main difference |
 | --- | --- | --- | --- |
 | Codex | Use it directly after project adoption | Start a new session from the Harness root | Discovers `.agents/skills` natively; project Hooks provide session entry, completion checks, and continuation |
-| Cursor | Use it directly after project adoption | Start a new session from the Harness root; trust the project only if Cursor explicitly marks it as restricted | Discovers `.agents/skills` natively; unfinished work continues through a new follow-up turn |
+| Antigravity | Use it directly after project adoption | Start a new session from the Harness root | Discovers `AGENTS.md` and `.agents/skills` natively; `.agents/hooks.json` provides session entry and stop checks; Hooks fail open and Stop reads the session transcript or structured status |
 | Trae | Use it after one-time setup | Enable `AGENTS.md` under Settings > Rules > Import Settings, enable the `.agents` Skill directory under Settings > Skills and Commands > Import Settings, and enable project Hooks under Settings > Hooks; then start a new session | Discovers `.agents/skills` natively after setup |
-| Kimi Code | Use it after one-time installation | Run `./.lumine/cli adapter install kimi`, reload Kimi Code, and start a new session from the Harness root | Discovers `.agents/skills` natively; Hooks fail open, so high-risk actions still need independent approval |
-| Qoder | Use it directly after project adoption | Start a new session from the Harness root; naming the Skill explicitly is more reliable for critical phases | Skills do not appear in Qoder's native list; the Adapter locates the canonical file and requires the Agent to read it |
-| CodeBuddy | Use it after approving project Hooks | Run `/hooks` in CodeBuddy, review the current project's Hook changes, and start a new session | Skills do not appear in CodeBuddy's native list; the Adapter locates the canonical file and requires the Agent to read it |
-| ZCode | Use it after enabling the local Plugin | Run `./.lumine/cli adapter install zcode`, add the returned directory as a local ZCode Marketplace, install and enable `lumine-harness-adapter`, and start a new session | Skills do not appear in ZCode's native list; automatic continuation is limited to three consecutive turns |
+| Qoder | Use it directly after project adoption | Start a new session from the Harness root; naming the Skill explicitly is more reliable for critical phases | The Adapter routes canonical `.agents/skills` files, requires the Agent to read them, and checks read events before mutation across host versions |
 | OpenCode | Use the core workflow directly | Start a new session from the Harness root | Discovers `.agents/skills` natively; there is no equivalent Stop Gate, so a person starts the next turn when more work is needed |
 | DeepSeek Harness | Try it after profile setup | Run `./.lumine/cli adapter install deepseek-harness`, authorize the profile change, run the returned `dsh plugin` command, and start a new session | Developer preview; do not use it as the only gate for high-risk actions |
 
-Every project Skill body lives only under `.agents/skills/`. Products that support this directory discover it directly. For Qoder, CodeBuddy, and ZCode, the Adapter maps an explicit Skill name or Harness phase to the canonical file, requires the Agent to read it, and checks the read event when the host exposes one. The Adapter neither copies Skill bodies nor reads them on the model's behalf.
+Every project Skill body lives only under `.agents/skills/`. Products that support this directory discover it directly. For Qoder, the Adapter maps an explicit Skill name or Harness phase to the canonical file, requires the Agent to read it, and checks the read event when the host exposes one. The Adapter neither copies Skill bodies nor reads them on the model's behalf.
 
 The public control protocol uses done/continue/blocked, with reasons and next actions in the report. Automatic follow-ups share a budget and deduplication; completed diagnosis does not require repair. Verified continuation requires a receipt tied to the same session, user turn, and continuation request. Later human input is not automatic recovery. When a host exposes no attributable receipt, continuation remains unverified: a Hook call or emitted request does not prove delivery.
 
@@ -38,8 +35,8 @@ A Stop Gate can read `WORK_STATUS`, run Harness Check, and then allow the turn t
 
 | Situation | Agent | Effect on the user |
 | --- | --- | --- |
-| Pre-stop gate whose host protocol lets the Adapter request continuation | Codex, Qoder, Trae, Cursor, CodeBuddy | Incomplete long-running work can be checked before the Adapter asks the host to continue |
-| Pre-stop gate with product-specific limits | Kimi Code, ZCode, DeepSeek Harness | Kimi Hooks fail open; ZCode allows at most three consecutive automatic continuations; DeepSeek Harness remains a developer preview |
+| Pre-stop gate whose host protocol lets the Adapter request continuation | Codex, Qoder, Trae | Incomplete long-running work can be checked before the Adapter asks the host to continue |
+| Pre-stop gate with product-specific limits | Antigravity, DeepSeek Harness | Antigravity Hooks fail open on error or timeout, and Stop reads the session transcript or structured status while skipping canceled, errored, or non-idle stops; DeepSeek Harness remains a developer preview |
 | No equivalent pre-stop gate | OpenCode | The core workflow and project assets remain usable, but premature stopping cannot be blocked; a person starts the next turn |
 
 OpenCode's `session.idle` event fires after the Agent has already become idle. The Lumine Harness OpenCode Adapter uses it only for post-turn audit; it is not a Stop Gate and cannot reliably re-enter the current task automatically.
@@ -76,13 +73,10 @@ Most users can stop here. If you maintain an Adapter or need to investigate a pr
 ## Official capability references
 
 - [Codex Skills](https://learn.chatgpt.com/docs/build-skills)
+- [Antigravity Skills](https://antigravity.google/docs/skills) and [Antigravity Hooks](https://antigravity.google/docs/hooks)
 - [Qoder Skills](https://docs.qoder.com/extensions/skills) and [Qoder Hooks](https://docs.qoder.com/extensions/hooks)
 - [Trae Skills](https://docs.trae.cn/ide_skills) and [Trae Hooks](https://docs.trae.cn/ide_automate-actions-with-hooks)
-- [Kimi Code Skills](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/skills.html) and [Kimi Code Hooks](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html)
-- [Cursor Skills](https://cursor.com/docs/skills) and [Cursor Hooks](https://cursor.com/docs/hooks)
 - [OpenCode Skills](https://opencode.ai/docs/skills/), [OpenCode Plugins](https://opencode.ai/docs/plugins/), and the [pre-stop event proposal](https://github.com/anomalyco/opencode/issues/16626)
-- [ZCode Skills](https://zcode.z.ai/en/docs/skill) and [ZCode Hooks](https://zcode.z.ai/en/docs/hooks)
-- [CodeBuddy Skills](https://www.codebuddy.ai/docs/cli/skills) and [CodeBuddy Hooks](https://www.codebuddy.ai/docs/cli/hooks)
 - [DeepSeek Harness Skills](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/skills.md) and [Codex Hook bridge](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/hooks/hooks-codex/README.md)
 
 ## Verification scope for this refactor

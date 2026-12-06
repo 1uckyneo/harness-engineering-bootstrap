@@ -1,4 +1,4 @@
-import { normalizeHookInput } from "../../../core/hook-io.ts";
+import { normalizeHookInput, readHookInput } from "../../../core/hook-io.ts";
 import { requireHarnessRoot } from "../../../core/root-resolver.ts";
 import { buildSessionStartContext } from "../../../core/session-context.ts";
 import { evaluateStopPolicy } from "../../../core/stop-policy.ts";
@@ -132,9 +132,7 @@ export async function handleDeepSeekHarnessHook(raw: UnknownRecord = {}): Promis
 }
 
 export async function runHookMain(): Promise<void> {
-  let source = "";
-  for await (const chunk of process.stdin) source += chunk;
-  const result = await handleDeepSeekHarnessHook(source.trim() ? JSON.parse(source) : {});
+  const result = await handleDeepSeekHarnessHook(await readHookInput());
   if (result.stdout) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(`${result.stderr}\n`);
   process.exitCode = result.exitCode;

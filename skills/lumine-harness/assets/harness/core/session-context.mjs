@@ -63,11 +63,7 @@ function buildSessionStartContext(input = {}) {
 		const taskId = readSessionState(root, input.product, input.sessionId)?.taskId;
 		if (taskId) lines.push(`${zh ? "- 已绑定任务" : "- Bound task"}: ${taskId}; ./.lumine/cli task show ${shellArg(taskId)}`);
 	}
-	if (input.product && [
-		"kimi",
-		"codebuddy",
-		"deepseek-harness"
-	].includes(input.product)) lines.push(`${zh ? "- 此宿主需要显式记录结束状态" : "- This host requires an explicit status record"}: ./.lumine/cli work-status <status> --product ${shellArg(input.product)} --session-id ${shellArg(input.sessionId)}.`);
+	if (input.product && ["deepseek-harness"].includes(input.product)) lines.push(`${zh ? "- 此宿主需要显式记录结束状态" : "- This host requires an explicit status record"}: ./.lumine/cli work-status <status> --product ${shellArg(input.product)} --session-id ${shellArg(input.sessionId)}.`);
 	const plans = activePlans(root);
 	if (plans.length) {
 		lines.push(zh ? "- 活跃计划（按目标选择，不自动全部加载）：" : "- Active plans (select by goal; do not load all):");

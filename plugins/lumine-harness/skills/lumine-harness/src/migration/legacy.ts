@@ -2,11 +2,10 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync } from 'node:fs';
 import path from 'node:path';
 import { getSessionStatePath } from '../harness/core/work-status.ts';
-import type { HarnessProduct } from '../harness/core/contracts.ts';
+import { isHarnessProduct } from '../harness/core/products.ts';
 
 const oldRoot = '.harness';
 const names = ['navigate', 'draft', 'generated', 'design', 'plan', 'run', 'check'];
-const products = new Set(['codex', 'qoder', 'trae', 'kimi', 'cursor', 'opencode', 'zcode', 'codebuddy', 'deepseek-harness']);
 const retiredTemplates = ['draft.md', 'component-map.md', 'handoff.md', 'handoff.design.json'];
 const protocolFiles = new Set(['.harness/project.json', '.harness/root.json', '.harness/managed.json']);
 const read = (file: string): Record<string, any> => JSON.parse(readFileSync(file, 'utf8'));
@@ -97,11 +96,11 @@ export function convertLegacySessions(root: string): Map<string, string> {
     if (!Buffer.from(original).equals(bytes)) continue; // Opaque files remain protected in the old root.
     let value: Record<string, any>;
     try { value = JSON.parse(original); } catch { archive(relative, original); continue; }
-    if (!relative.startsWith('.harness/runtime/sessions/') || !value || typeof value !== 'object' || Array.isArray(value) || !products.has(value.product) || typeof value.sessionId !== 'string' || !value.sessionId.trim() || value.sessionId === 'unknown') {
+    if (!relative.startsWith('.harness/runtime/sessions/') || !value || typeof value !== 'object' || Array.isArray(value) || !isHarnessProduct(value.product) || typeof value.sessionId !== 'string' || !value.sessionId.trim() || value.sessionId === 'unknown') {
       archive(relative, original);
       continue;
     }
-    const destination = slash(path.relative(root, getSessionStatePath(root, value.product as HarnessProduct, value.sessionId)));
+    const destination = slash(path.relative(root, getSessionStatePath(root, value.product, value.sessionId)));
     const entries = candidates.get(destination) ?? [];
     entries.push({ relative, original, value });
     candidates.set(destination, entries);

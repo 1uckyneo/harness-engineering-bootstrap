@@ -6,10 +6,10 @@ import { recoverTransactions } from "../wiki/transactions.mjs";
 import { applyCompaction, checkStorage, compactionPlanHash, inspectStorage, planCompaction, recoverCompaction } from "../wiki/compaction.mjs";
 import path from "node:path";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import { execFileSync } from "node:child_process";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/wiki-compaction.test.ts
 const json = (value) => JSON.stringify(value, null, 2) + "\n";

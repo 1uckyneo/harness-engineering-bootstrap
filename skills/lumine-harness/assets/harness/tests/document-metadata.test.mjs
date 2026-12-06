@@ -5,9 +5,9 @@ import { resolveCurrentDocument } from "../core/document-operations.mjs";
 import { checkTask } from "../core/task-contract.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/document-metadata.test.ts
 const frontmatter = (metadata, body = "# 正文\nid: body-only\n") => `---\n${metadata}\n---\n${body}`;

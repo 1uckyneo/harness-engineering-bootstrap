@@ -4,10 +4,10 @@ import { applyProposal, createProposal, finalizeProposal, rollbackProposal } fro
 import { convertKnowledgeMarkdown, planKnowledgeMigration } from "../../../migration/knowledge.mjs";
 import path from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/migration-knowledge.test.ts
 const hash = (v) => createHash("sha256").update(v).digest("hex");

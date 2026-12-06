@@ -3,9 +3,9 @@
 import { buildSessionStartOutput } from "../adapters/codex/hooks/lib/session-start-context.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/session-start.test.ts
 function tempHarness() {

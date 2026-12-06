@@ -6,9 +6,9 @@ import { applyUpdate, prepareUpdate, scanWiki } from "../wiki/engine.mjs";
 import { serveWiki } from "../wiki/server.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/wiki-reader.test.ts
 const coverage = {

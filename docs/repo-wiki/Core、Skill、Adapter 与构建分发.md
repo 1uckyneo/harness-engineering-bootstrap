@@ -57,7 +57,7 @@ title: "版本入口、构建清单与分发路径"
 body: |
   CLI、维护入口和外部 Node Hook 先在低语法薄层核对实际进程，支持时才动态导入内部实现。薄层与纯预检以 Node 18 语法生成，只为让旧环境收到版本、支持范围和升级动作，不代表继续支持 Node 18。公开函数仍从原入口导出，内部 `*-main`／`*.main` 文件不作为新的用户入口。入口身份对实际运行文件做真实路径归一，避免目录符号链接让合法 CLI 被误认为普通导入。
 
-  `runtime-artifacts.ts` 将规范 TypeScript 映射成正式 `.mjs` 和类型合同；`build-runtime.ts` 在临时目录编译、添加生成标记、改写本地 vendor 引用并检查清单覆盖，避免漏分发或无源文件残留。Kimi 与 ZCode 的安装后 dispatcher 会连同版本预检打包，复制单文件后不依赖源码仓或相邻预检模块。 Codex、Qoder、Trae、Cursor 的 Hook 配置也由协议模板与共同 TypeScript 定位器生成，内联同一预检，合格之后才读取根标记；该定位器只用于配置生成，不另作为分发命令。
+  `runtime-artifacts.ts` 将规范 TypeScript 映射成正式 `.mjs` 和类型合同；`build-runtime.ts` 在临时目录编译、添加生成标记、改写本地 vendor 引用并检查清单覆盖，避免漏分发或无源文件残留。Codex、Antigravity、Qoder、Trae、DeepSeek Harness 的 Hook 配置也由协议模板与共同 TypeScript 定位器生成，内联同一预检，合格之后才读取根标记；该定位器只用于配置生成，不另作为分发命令。
 ```
 
 YAML 与忽略规则打包成本地 vendor。Mermaid 的绘图依赖由 `build-reader.ts` 用浏览器目标打包，不由 Node 服务端导入。阅读器的动态 chunk、CSS、HTML、许可和内容指纹 manifest 一并分发；只复制主 reader.js 会导致离线打开某类图时缺 chunk。构建一致性检查比较实际内容而非只看文件存在。

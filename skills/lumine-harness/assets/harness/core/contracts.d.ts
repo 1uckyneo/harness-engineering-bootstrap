@@ -2,13 +2,10 @@
 // Source: skills/lumine-harness/src/harness/core/contracts.ts
 export type HarnessProduct =
   | "codex"
-  | "qoder"
+  | "antigravity"
   | "trae"
-  | "kimi"
-  | "cursor"
+  | "qoder"
   | "opencode"
-  | "zcode"
-  | "codebuddy"
   | "deepseek-harness";
 
 export type HarnessHookEvent =

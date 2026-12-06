@@ -12,9 +12,9 @@ import { renderKnowledgeMapMarkdown } from "../wiki/map-markdown.mjs";
 import { serveWiki } from "../wiki/server.mjs";
 import path from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/wiki-editorial.test.ts
 const projectPath = ".lumine/project.json";

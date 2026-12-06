@@ -5,9 +5,9 @@ import { prepareUpdate, scanWiki } from "../wiki/engine.mjs";
 import { syncBuiltinESMExports } from "node:module";
 import path from "node:path";
 import fs from "node:fs";
-import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/wiki-snapshot.test.ts
 function fixture() {

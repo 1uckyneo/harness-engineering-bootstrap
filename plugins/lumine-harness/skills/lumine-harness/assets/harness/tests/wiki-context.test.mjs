@@ -7,11 +7,11 @@ import { checkWiki, prepareUpdate, queryKnowledge, relatedKnowledge, showKnowled
 import { contextKnowledge, impactKnowledge } from "../wiki/context.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/wiki-context.test.ts
 function fixture() {

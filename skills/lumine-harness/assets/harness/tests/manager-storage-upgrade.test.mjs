@@ -4,10 +4,10 @@ import { applyProposal, createProposal, finalizeProposal, rollbackProposal } fro
 import { applyCompaction, checkStorage, compactionPlanHash, planCompaction, recoverCompaction } from "../wiki/compaction.mjs";
 import path from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/manager-storage-upgrade.test.ts
 const hash = (value) => createHash("sha256").update(value).digest("hex");

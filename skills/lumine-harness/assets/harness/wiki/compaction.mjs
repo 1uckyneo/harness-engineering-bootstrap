@@ -4,8 +4,8 @@ import { containedPath, hash, withWikiLock } from "./files.mjs";
 import { collectStorageReferences, decodeStorageRecord, encodeStorageRecord, validateStorageRecord } from "./storage.mjs";
 import path from "node:path";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 //#region skills/lumine-harness/src/harness/wiki/compaction.ts

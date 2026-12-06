@@ -2,7 +2,7 @@
 
 [English](README.md) · 简体中文 · [![skills.sh](https://skills.sh/b/1uckyneo/lumine-harness)](https://skills.sh/1uckyneo/lumine-harness)
 
-Lumine Harness 是**面向人和编程 Agent 的项目级工程协作框架**。你用 Codex、Trae 等工具运行 Agent，Lumine 把项目的工程约定、已确认的需求、执行进度和验证结果留在仓库里。一项功能横跨前后端仓库，或是写到一半需要换会话，接手的人和 Agent 都能查到当初为什么这样定、接下来该做什么。
+Lumine Harness 是**面向人和编程 Agent 的项目级工程协作框架**。你用 Codex、Antigravity、Trae 等工具运行 Agent，Lumine 把项目的工程约定、已确认的需求、执行进度和验证结果留在仓库里。一项功能横跨前后端仓库，或是写到一半需要换会话，接手的人和 Agent 都能查到当初为什么这样定、接下来该做什么。
 
 **Product Spec → 按需设计并回写同一份 Spec → Exec Plan → Run**
 
@@ -108,7 +108,7 @@ git clone https://gitee.com/thrulife2gether/lumine-harness.git
 
 ## 宿主、升级与维护
 
-**选择开发工具。** Codex、Trae 等宿主共用项目规范和四个日常 Skill。各宿主发现 Skill、加载 Hook 和继续任务的方式不同。配置存在、静态检查通过和真实宿主生效分别报告。Codex 用户也可以使用本仓提供的 Plugin，与独立安装任选一种。各宿主的开关、检查命令和验证边界见[接入方式与限制](docs/adapter-compatibility.zh-CN.md)。
+**选择开发工具。** Codex、Antigravity、Trae 等宿主共用项目规范和四个日常 Skill。各宿主发现 Skill、加载 Hook 和继续任务的方式不同。配置存在、静态检查通过和真实宿主生效分别报告。Codex 用户也可以使用本仓提供的 Plugin，与独立安装任选一种。各宿主的开关、检查命令和验证边界见[接入方式与限制](docs/adapter-compatibility.zh-CN.md)。
 
 如果业务项目使用旧版 Node，可以在启动 CLI 或桌面宿主的环境中，把 `LUMINE_NODE` 设为受支持的 Node 可执行文件绝对路径。默认使用各自 `PATH` 中的 Node。构建 Lumine 源码时还需满足锁定的 pnpm 和开发依赖要求。
 

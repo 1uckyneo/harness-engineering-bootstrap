@@ -210,24 +210,24 @@ test("fresh status emissions can continue repeatedly until the configured chain 
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test("ZCode host limit overrides the generic continuation limit", () => {
+test("project autonomy policy overrides the generic continuation limit", () => {
   const root = tempHarness();
   try {
-    const base = stopInput(root, "zcode-chain", "z-0", { product: "zcode" });
+    const base = stopInput(root, "bounded-chain", "b-0", { product: "antigravity" });
     initializeSessionState(root, base);
     for (let index = 1; index <= 3; index += 1) {
-      const current = { ...base, statusEmissionId: `z-${index}` };
-      assert.equal(evaluateStopPolicy(current, { root }).disposition, "request_continuation");
-      observeHarnessEvent(root, { ...current, event: "tool_after", eventId: `z-delivery-${index}`, lastAssistantMessage: null });
+      const current = { ...base, statusEmissionId: `b-${index}` };
+      assert.equal(evaluateStopPolicy(current, { root, autonomy: { maxContinuationChain: 3 } }).disposition, "request_continuation");
+      observeHarnessEvent(root, { ...current, event: "tool_after", eventId: `b-delivery-${index}`, lastAssistantMessage: null });
     }
-    assert.equal(evaluateStopPolicy({ ...base, statusEmissionId: "z-4" }, { root }).disposition, "pause_for_human");
+    assert.equal(evaluateStopPolicy({ ...base, statusEmissionId: "b-4" }, { root, autonomy: { maxContinuationChain: 3 } }).disposition, "pause_for_human");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test("two observable no-progress cycles pause while a progress event resets the count", () => {
   const root = tempHarness();
   try {
-    const base = stopInput(root, "progress", "p-1", { product: "codebuddy" });
+    const base = stopInput(root, "progress", "p-1", { product: "qoder" });
     initializeSessionState(root, base);
     setProgressObservability(root, base, true);
     assert.equal(evaluateStopPolicy(base, { root }).disposition, "request_continuation");
@@ -248,7 +248,7 @@ test("two observable no-progress cycles pause while a progress event resets the 
 test("semantic continuation and host delivery remain separate", () => {
   const request = { disposition: "request_continuation" } as const;
   const rejected = { disposition: "reject_completion" } as const;
-  assert.equal(continuationDeliveryFor("cursor", request), "automatic");
+  assert.equal(continuationDeliveryFor("antigravity", request), "automatic");
   assert.equal(continuationDeliveryFor("opencode", request), "manual_required");
   assert.equal(continuationDeliveryFor("opencode", rejected), "unsupported");
   assert.equal(continuationDeliveryFor("codex", { disposition: "pause_for_human" }), null);

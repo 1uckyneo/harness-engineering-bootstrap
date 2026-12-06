@@ -80,6 +80,15 @@ process.exitCode=${childExitCode};
     const missing = shell(command, process.execPath, absent);
     assert.equal(missing.status, 2);
     assert.match(missing.stderr, /Lumine root not found/);
+
+    // Antigravity executes hooks with CWD set to the directory containing .agents/hooks.json.
+    const agDir = path.join(workspace, ".agents");
+    mkdirSync(agDir, { recursive: true });
+    for (const agCommand of commands(JSON.parse(contents.get("antigravity/hooks.json")!))) {
+      const fromDotAgents = shell(agCommand, process.execPath, agDir);
+      assert.equal(fromDotAgents.status, 7, fromDotAgents.stderr);
+      assert.equal(JSON.parse(fromDotAgents.stdout).raw, '{"text":"保留 stdin"}');
+    }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

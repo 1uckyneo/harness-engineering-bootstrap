@@ -7,9 +7,9 @@ import { searchKnowledge } from "../wiki/search.mjs";
 import { applyUpdate, checkWiki, inspectKnowledge, mapKnowledge, outlineKnowledge, prepareUpdate, queryKnowledge, recordSemanticReview, recordUpdateDecision, recoverWiki, relatedKnowledge, scanWiki, showKnowledge, sourceFingerprint } from "../wiki/engine.mjs";
 import path from "node:path";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/wiki-agentic.test.ts
 function fixture() {

@@ -2,12 +2,9 @@ import type { ContinuationDelivery, HarnessHookDecision, HarnessProduct } from "
 
 const AUTOMATIC_PRODUCTS = new Set<HarnessProduct>([
   "codex",
-  "qoder",
+  "antigravity",
   "trae",
-  "kimi",
-  "cursor",
-  "zcode",
-  "codebuddy",
+  "qoder",
   "deepseek-harness"
 ]);
 

@@ -504,10 +504,9 @@ test("migration finalization rejects stale host receipts from before the current
 
 const ROOT_ADAPTER_FIXTURES = {
   codex: ".codex/hooks.json",
+  antigravity: ".agents/hooks.json",
   trae: ".trae/hooks.json",
   qoder: ".qoder/settings.json",
-  cursor: ".cursor/hooks.json",
-  codebuddy: ".codebuddy/settings.json",
   opencode: ".opencode/plugins/harness.mjs",
 };
 

@@ -2,11 +2,11 @@
 // Source: skills/lumine-harness/src/harness/tests/storage-cli.test.ts
 import path from "node:path";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
-import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/storage-cli.test.ts
 test("storage CLI saves an exact reviewed plan, rejects a wrong hash and offers JSON recovery", () => {

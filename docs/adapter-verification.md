@@ -16,7 +16,7 @@ Use three levels so compatibility maintenance does not become a certification pr
 
 Automated tests cover stable core behavior:
 
-- the six `WORK_STATUS` outcomes;
+- the three `WORK_STATUS` outcomes (`done`, `continue`, and `blocked`);
 - idempotent continuation for one status revision;
 - isolation between concurrent sessions;
 - `.agents/skills` catalog and Adapter routing;
@@ -27,8 +27,8 @@ State-machine and session-isolation checks are low-level safety tests. They do n
 ### When an Adapter or its setup changes: static checks
 
 ```bash
-./.harness/cli adapter doctor <product>
-./.harness/cli adapter check <product>
+./.lumine/cli adapter doctor <product>
+./.lumine/cli adapter check <product>
 ```
 
 - `doctor` checks whether Adapter files, Hooks, Plugins, or user-level configuration are ready;
@@ -42,14 +42,14 @@ Test only the affected product instead of retesting every product on every relea
 1. Start a fresh session from the Harness root.
 2. Ask whether Lumine Harness is active in the current Agent.
 3. Have the Agent read one harmless project Skill and confirm path routing.
-4. If the product supports a stop gate or automatic continuation, exercise one safe `continue_autonomously` cycle.
+4. If the product supports a stop gate or automatic continuation, exercise one safe `continue` cycle.
 5. Run parallel-session checks only when investigating cross-session state.
 
 When protocol events need to be captured for diagnosis, optionally run:
 
 ```bash
-./.harness/cli adapter verify <product> --begin --host-version <version>
-./.harness/cli adapter verify <product>
+./.lumine/cli adapter verify <product> --begin --host-version <version>
+./.lumine/cli adapter verify <product>
 ```
 
 `verify` is an optional diagnostic tool. It is not a routine release gate and does not require a permanent per-capability certification matrix.
@@ -57,8 +57,8 @@ When protocol events need to be captured for diagnosis, optionally run:
 ## Other commands
 
 ```bash
-./.harness/cli adapter status current [--details] [--json]
-./.harness/cli adapter status selected [--details] [--json]
+./.lumine/cli adapter status current [--details] [--json]
+./.lumine/cli adapter status selected [--details] [--json]
 ```
 
 `status` reads existing information for troubleshooting. Default output stays concise; `--details` expands Skill, Hook, status-conversion, and session-isolation internals, while `--json` provides stable machine output.
@@ -83,7 +83,7 @@ Repository tests therefore show that Lumine's implementation matches the current
 ## Runtime records and privacy
 
 - Normal development does not continuously record detailed verification events.
-- Only an explicit `verify` run writes temporary diagnostic records under `.harness/runtime/probes/`.
+- Only an explicit `verify` run writes temporary diagnostic records under `.lumine/local/runtime/probes/`.
 - Raw prompts, tokens, credentials, cookies, business data, and full tool output are not recorded.
 - Temporary records must not enter business commits.
 

@@ -4,7 +4,7 @@ import { requireHarnessRoot } from "../../../core/root-resolver.mjs";
 import { getSharedSkill } from "../../../core/skill-catalog.mjs";
 import { initializeSessionState, observeHarnessEvent, readSessionState, recordUsedSkill } from "../../../core/work-status.mjs";
 import { appendVerificationEvent } from "../../../core/verification.mjs";
-import { normalizeHookInput } from "../../../core/hook-io.mjs";
+import { normalizeHookInput, readHookInput } from "../../../core/hook-io.mjs";
 import { buildSessionStartContext } from "../../../core/session-context.mjs";
 import { continuationDeliveryFor } from "../../../core/continuation-delivery.mjs";
 import { evaluateStopPolicy } from "../../../core/stop-policy.mjs";
@@ -130,9 +130,7 @@ async function handleDeepSeekHarnessHook(raw = {}) {
 	return { exitCode: 0 };
 }
 async function runHookMain() {
-	let source = "";
-	for await (const chunk of process.stdin) source += chunk;
-	const result = await handleDeepSeekHarnessHook(source.trim() ? JSON.parse(source) : {});
+	const result = await handleDeepSeekHarnessHook(await readHookInput());
 	if (result.stdout) process.stdout.write(result.stdout);
 	if (result.stderr) process.stderr.write(`${result.stderr}\n`);
 	process.exitCode = result.exitCode;

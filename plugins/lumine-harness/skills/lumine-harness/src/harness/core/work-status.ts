@@ -430,7 +430,7 @@ export function recordWorkReport(root: string, input: RuntimeSessionInput, value
 
 /** Adapter event coverage, not a claim that a real host emitted a read event. */
 export function skillReadObservability(product: HarnessProduct): "tool_events" | "not_observable" {
-  return ["qoder", "zcode", "codebuddy", "deepseek-harness"].includes(product) ? "tool_events" : "not_observable";
+  return ["qoder", "deepseek-harness"].includes(product) ? "tool_events" : "not_observable";
 }
 
 export function recordUsedSkill(root: string, input: RuntimeSessionInput, skill: SharedSkill): SessionState {

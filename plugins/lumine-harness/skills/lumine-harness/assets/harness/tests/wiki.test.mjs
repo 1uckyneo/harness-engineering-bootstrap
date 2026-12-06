@@ -7,9 +7,9 @@ import { applyUpdate, checkWiki, prepareUpdate, queryKnowledge, recordSemanticRe
 import { serveWiki } from "../wiki/server.mjs";
 import path from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
+import os from "node:os";
 import { request } from "node:http";
 
 //#region skills/lumine-harness/src/harness/tests/wiki.test.ts

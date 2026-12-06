@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import type { HarnessProduct } from "./contracts.ts";
+import { isHarnessProduct } from "./products.ts";
 
 export interface RepositoryConfig { id: string; path: string; }
 export interface DesignConfig { openArtifactDir: string; [key: string]: unknown; }
@@ -18,7 +19,6 @@ export interface ProjectConfig {
   [key: string]: unknown;
 }
 
-const PRODUCTS = new Set(["codex", "qoder", "trae", "kimi", "cursor", "opencode", "zcode", "codebuddy", "deepseek-harness"]);
 function object(value: unknown, name: string): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${name} must be an object`);
   return value as Record<string, unknown>;
@@ -55,7 +55,7 @@ export function resolveDesignConfig(root: string, raw?: unknown, selectedDir?: s
   const relative = value.replace(/^\.\//, "").replace(/\/$/, "");
   const segments = relative.split("/");
   if (segments.some((part) => !part || part === "." || part === ".." ||
-      /^(?:\.git|\.lumine(?:-migrations)?|\.agents|\.codex|\.trae|node_modules)$/i.test(part)))
+      /^(?:\.git|\.lumine(?:-migrations)?|\.agents|\.codex|\.trae|\.qoder|\.opencode|node_modules)$/i.test(part)))
     throw new Error("design.openArtifactDir must be a project directory outside repository metadata");
   if (segments.some((part) => /[. ]$/.test(part) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part)))
     throw new Error("design.openArtifactDir contains a non-portable directory name");
@@ -109,7 +109,7 @@ export function loadProjectConfig(root: string): ProjectConfig {
   }
   if (new Set(validationFiles).size !== validationFiles.length) throw new Error("wiki.searchValidationFiles contains duplicates");
   const adapters = raw.selectedAdapters ?? [];
-  if (!Array.isArray(adapters) || adapters.some((item) => typeof item !== "string" || !PRODUCTS.has(item))) throw new Error("selectedAdapters contains an unsupported product");
+  if (!Array.isArray(adapters) || adapters.some((item) => !isHarnessProduct(item))) throw new Error("selectedAdapters contains an unsupported product");
   const autonomy = raw.autonomy === undefined ? {} : object(raw.autonomy, "autonomy");
   return {
     ...raw, schemaVersion: raw.schemaVersion === 4 ? 4 : raw.schemaVersion === 3 ? 3 : 2, locale, displayName: typeof raw.displayName === "string" ? raw.displayName.trim() : undefined, workflowVersion: 2, repositories,

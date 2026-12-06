@@ -3,9 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { getSessionStatePath } from "../harness/core/work-status.ts";
-import type { HarnessProduct } from "../harness/core/contracts.ts";
-
-const products = new Set<HarnessProduct>(["codex", "qoder", "trae", "kimi", "cursor", "opencode", "zcode", "codebuddy", "deepseek-harness"]);
+import { isHarnessProduct } from "../harness/core/products.ts";
 const statusMap: Record<string, { status: "done" | "continue" | "blocked"; reason?: string }> = {
   done: { status: "done" }, continue_autonomously: { status: "continue" },
   needs_user_decision: { status: "blocked", reason: "A user decision is required; preserve the existing decision context." },
@@ -21,7 +19,7 @@ export interface WorkStatusMigrationPlan { changes: WorkStatusMigrationChange[];
 export function convertWorkStatusSession(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid session object; preserve it for recovery.");
   const current = value as Record<string, any>;
-  if (!products.has(current.product) || typeof current.sessionId !== "string" || !current.sessionId || current.sessionId === "unknown") throw new Error("Session identity is missing or unsupported.");
+  if (!isHarnessProduct(current.product) || typeof current.sessionId !== "string" || !current.sessionId || current.sessionId === "unknown") throw new Error("Session identity is missing or unsupported.");
   if (current.statusProtocolVersion === 2) return current;
   if (current.statusProtocolVersion !== undefined && current.statusProtocolVersion !== 1) throw new Error("Unsupported status protocol version; preserve it for recovery.");
   const old = current.workStatus;

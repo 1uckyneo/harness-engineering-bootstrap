@@ -23,7 +23,7 @@ type: details
 id: adapter-runtime-details
 title: "运行环境和各入口的版本检查"
 body: |
-  外部 Node Hook 与 CLI 使用相同的 Node.js 下限，要求 22.18.0 或更新的正式版本。生成的 Hook 默认通过宿主的 `PATH` 找 Node，可由宿主传入 `LUMINE_NODE` 的绝对路径优先选择独立进程。薄入口在读取事件输入、查找项目根与动态加载实现之前检查实际进程。Codex Stop 的 Node 启动失败只报告诊断，不触发自动续跑；实际工作流结果继续遵循宿主协议。Codex、Qoder、Trae、Cursor 的静态配置使用共同的定位器，保留各自事件、匹配条件、超时和状态文案。
+  外部 Node Hook 与 CLI 使用相同的 Node.js 下限，要求 22.18.0 或更新的正式版本。生成的 Hook 默认通过宿主的 `PATH` 找 Node，可由宿主传入 `LUMINE_NODE` 的绝对路径优先选择独立进程。薄入口在读取事件输入、查找项目根与动态加载实现之前检查实际进程。Codex Stop 的 Node 启动失败只报告诊断，不触发自动续跑；实际工作流结果继续遵循宿主协议。Codex、Antigravity、Qoder、Trae、DeepSeek Harness 的静态配置使用共同的定位器，保留各自事件、匹配条件、超时和状态文案。
 
   OpenCode 在宿主进程中嵌入 Core，入口先区分实际 runtime：真正的 Node 遵循 Node 策略，Bun 的兼容 Node 版本不用于硬拒绝 Bun，也不用于宣称 Bun 已验证。内部插件实现放在 `.lumine/adapters/opencode/`，插件发现目录只保留薄入口；共同 Core 被导入时不全局硬拦截嵌入宿主。
 ```
@@ -56,26 +56,21 @@ flowchart LR
 
 | 宿主 | 当前实现接入点 | 继续工作的输出或行为 | 不能据此推断的事 |
 |---|---|---|---|
-| Codex | SessionStart 注入；Stop 读取结束报告 | `decision: block` 加原因，阻止本次停止 | 不证明规范 Skill 实际全文读取，也不证明新版本自动续跑已完成 |
-| Qoder | 提示提交、工具前后和 Stop | Stop 使用 `decision: block`；工具事件核对已选 Skill 读取 | Lumine 的 Wiki 不是调用 Qoder 内置 Repo Wiki，两个系统没有自动同步关系 |
-| Trae | 会话开始与 Stop | `decision: block` 加原因 | 项目文件不能替代应用内导入规则、Skill 和 Hook 设置 |
-| Cursor | 会话开始、回答后事件及 Stop | `followup_message`；明确为非 completed 的 Stop 会跳过；缺少 status 时仍处理 | 回答缓存和 transcript 回退不是自动续跑的独立证据 |
-| Kimi Code | 用户级 dispatcher 接 SessionStart／Stop | 需要继续时退出码 2，并把原因写入 stderr | Hook 失败默认放行，不能作唯一安全门禁；状态需显式记录 |
-| CodeBuddy | SessionStart、提示提交、工具前后和 Stop | Stop 的 `continue: false` 加原因，表示阻止停止 | 同名字段在别的宿主可能不同，不能全仓统一替换 JSON |
-| ZCode | 本地 Hook Plugin 提供完整事件分派 | `decision: block`；Core 限制连续最多 3 次 | 本地插件已存在不等于已加入并启用 |
+| Codex | SessionStart（`startup\|resume\|clear`）注入；Stop 读取结束报告 | `decision: block` 加原因，阻止本次停止 | 不证明规范 Skill 实际全文读取，也不证明新版本自动续跑已完成 |
+| Antigravity | `.agents/hooks.json` 接 SessionStart 与 Stop；Stop 从 `transcriptPath`（优先 `transcript_full.jsonl`）或结构化状态读取结论 | `decision: continue` 加原因；取消、错误或未完全空闲停止跳过 | Hook 失败或超时默认放行；transcript 回退与续跑输出不替代真实宿主续跑回执 |
+| Qoder | SessionStart、提示提交、工具前后和 Stop | Stop 使用 `decision: block`；工具事件核对已选 Skill 读取 | Lumine 的 Wiki 不是调用 Qoder 内置 Repo Wiki，两个系统没有自动同步关系 |
+| Trae | 会话开始与 Stop（`loop_limit: 20`） | `decision: block` 加原因 | 项目文件不能替代应用内导入规则、Skill 和 Hook 设置 |
 | DeepSeek Harness | profile Hook bridge 与原生 Skill 读取线索 | `decision: block`，工具前检查已选能力 | 仓库回归仅覆盖注明的协议版本，开发预览不等于全部发布版兼容 |
 | OpenCode | system transform、压缩上下文、工具审计、`session.idle` | 没有对等 Stop Gate；需要人发起下一轮 | idle 已发生在停止之后，不能宣称能阻止过早结束 |
 
-不同应用中的同名字段可能含义不同。例如 CodeBuddy 的 Stop 使用 `continue: false` 阻止停止，依据见[官方 Hook 参考](https://www.codebuddy.ai/docs/cli/hooks)。这张表描述协议；实际应用是否接受输出，需要对应的运行记录。
+不同应用中的同名字段和输出结构可能不同。例如 Antigravity 的 `.agents/hooks.json` 采用命名 Hook 顶层结构（如 `lumine-harness`）并由 Stop 输出 `decision: "continue"`，而 Codex、Qoder、Trae 与 DeepSeek Harness 使用 `decision: "block"` 阻止过早停止。这张表描述协议；实际应用是否接受输出，需要对应的运行记录。
 
-Qoder、CodeBuddy 和 ZCode 使用 Adapter 定位规范 Skill 文件；DeepSeek 的工具后事件还接收原生 Skill 加载线索。读取判断针对实际选择的 Skill 与当前文件内容，不能用关键词搜索结果替代已读记录。所有宿主使用相同项目资料，不生成各自可编辑的 Skill 副本。
+Qoder 使用 Adapter 定位规范 Skill 文件并在各版本间保持修改前已读检查；DeepSeek Harness 的工具后事件还接收原生 Skill 加载线索。读取判断针对实际选择的 Skill 与当前文件内容，不能用关键词搜索结果替代已读记录。所有宿主使用相同项目资料，不生成各自可编辑的 Skill 副本。
 
 <a id="adapters-setup"></a>
 ## 设置就绪和能力证据怎样分别看
 
-Adapter 诊断先看项目是否选择了该宿主、所需资产是否存在、产品设置是否仍待完成。Trae 的应用内导入、Cursor 的工程信任、CodeBuddy 的 `/hooks` 审核、ZCode 的插件启用和 DeepSeek 的 profile 安装都属于宿主设置，不是新的任务完成状态。
-
-Kimi 需要用户级配置：安装器先构造临时 TOML、调用可用校验、保留原文件备份，再写入受管块与 dispatcher；无关配置保留。此操作需要单独授权，不能把普通项目采用扩展为静默更改用户环境。卸载同样只退出自己的受管部分，并先校验候选配置。
+Adapter 诊断先看项目是否选择了该宿主、所需资产是否存在、产品设置是否仍待完成。Trae 的应用内导入与 DeepSeek Harness 的 profile 插件安装都属于宿主设置，不是新的任务完成状态。需要用户级 profile 或插件安装的 Adapter 必须单独获得授权，不能把普通项目采用扩展为静默更改用户环境。
 
 `adapter status`、`doctor` 和 `verify` 回答不同问题：能否开始使用、配置或设置哪里有缺口、真实记录证明了哪些能力。输出中 `repository_checked` 只表示仓库实现检查；`runtime_observed` 才表示在具体会话中观察到事件；`behavior_verified` 需要适用行为证据。`not_tested`、`not_observable` 和 `not_applicable` 不应显示成通过。
 
@@ -124,7 +119,7 @@ sequenceDiagram
 
 没有上下文时先核对根与设置，再看宿主是否调用入口；读取门禁异常时先看当前选中的规范 Skill 及其内容版本；停止后没有继续时，再区分 Core 已暂停、预算耗尽、重复事件被去重，还是宿主没有接受输出。不要从“没有下一条消息”直接推断模型不遵守规则。
 
-Cursor 的回答后事件保存最后文本，Stop 可从会话缓存或 transcript 回退。恢复时要注意文本来自哪一轮；这条回退并不提供用户轮次或续跑关联的完整证明。OpenCode 的 idle 审计同样只能说明空闲事件发生，不能恢复已经结束的本轮动作。
+Antigravity 的 Stop 从 `transcriptPath`（优先读取同目录完整的 `transcript_full.jsonl`）按最新 `USER_INPUT` 边界提取本轮最终回复，并可回退到结构化 `work-status`。恢复时要注意文本来自哪一轮，同时 transcript 读取本身不提供续跑送达的独立证明。OpenCode 的 idle 审计同样只能说明空闲事件发生，不能恢复已经结束的本轮动作。
 
 Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入身份、错误和状态，再修正当前层。可以刷新或重新开启宿主会话加载新入口，但不能把刷新本身当作自动续跑验收。社区 Adapter 没有在本机安装时，报告协议和分发回归即可，不要求为了普通业务任务安装所有应用。
 
@@ -141,12 +136,9 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
     "Adapter",
     "宿主兼容",
     "Codex",
+    "Antigravity",
     "Qoder",
     "Trae",
-    "Cursor",
-    "Kimi",
-    "CodeBuddy",
-    "ZCode",
     "DeepSeek",
     "OpenCode",
     "hooks",
@@ -156,12 +148,9 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
     "Adapter",
     "宿主兼容",
     "Codex",
+    "Antigravity",
     "Qoder",
     "Trae",
-    "Cursor",
-    "Kimi",
-    "CodeBuddy",
-    "ZCode",
     "DeepSeek",
     "OpenCode",
     "hooks",
@@ -172,11 +161,19 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
   ],
   "sources": [
     {
+      "id": "products-registry",
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/core/products.ts",
+      "startLine": 1,
+      "endLine": 42,
+      "kind": "source"
+    },
+    {
       "id": "normalization",
       "repoId": "project",
       "path": "skills/lumine-harness/src/harness/core/hook-io.ts",
       "startLine": 42,
-      "endLine": 70,
+      "endLine": 71,
       "kind": "source"
     },
     {
@@ -184,7 +181,7 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
       "repoId": "project",
       "path": "skills/lumine-harness/src/harness/core/session-context.ts",
       "startLine": 20,
-      "endLine": 58,
+      "endLine": 62,
       "kind": "source"
     },
     {
@@ -192,15 +189,15 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
       "repoId": "project",
       "path": "skills/lumine-harness/src/harness/core/continuation-delivery.ts",
       "startLine": 3,
-      "endLine": 23,
+      "endLine": 20,
       "kind": "source"
     },
     {
       "id": "codex-start",
       "repoId": "project",
       "path": "skills/lumine-harness/src/harness/adapters/codex/hooks/session-start.main.ts",
-      "startLine": 14,
-      "endLine": 27,
+      "startLine": 1,
+      "endLine": 21,
       "kind": "source"
     },
     {
@@ -212,11 +209,35 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
       "kind": "source"
     },
     {
+      "id": "antigravity-start",
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/adapters/antigravity/hooks/session-start.main.ts",
+      "startLine": 1,
+      "endLine": 33,
+      "kind": "source"
+    },
+    {
+      "id": "antigravity-stop",
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/adapters/antigravity/hooks/stop.main.ts",
+      "startLine": 1,
+      "endLine": 86,
+      "kind": "source"
+    },
+    {
+      "id": "qoder-start",
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/adapters/qoder/hooks/session-start.main.ts",
+      "startLine": 1,
+      "endLine": 25,
+      "kind": "source"
+    },
+    {
       "id": "qoder-prompt",
       "repoId": "project",
       "path": "skills/lumine-harness/src/harness/adapters/qoder/hooks/prompt-submit.main.ts",
       "startLine": 8,
-      "endLine": 29,
+      "endLine": 32,
       "kind": "source"
     },
     {
@@ -236,59 +257,11 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
       "kind": "source"
     },
     {
-      "id": "cursor-response",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/cursor/hooks/after-agent-response.main.ts",
-      "startLine": 5,
-      "endLine": 19,
-      "kind": "source"
-    },
-    {
-      "id": "cursor-stop",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/cursor/hooks/stop.main.ts",
-      "startLine": 9,
-      "endLine": 42,
-      "kind": "source"
-    },
-    {
-      "id": "kimi-dispatch",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/kimi/hooks/dispatch.main.ts",
-      "startLine": 12,
-      "endLine": 32,
-      "kind": "source"
-    },
-    {
-      "id": "kimi-install",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapter-manager.ts",
-      "startLine": 887,
-      "endLine": 955,
-      "kind": "source"
-    },
-    {
-      "id": "codebuddy-dispatch",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/codebuddy/hooks/dispatch.main.ts",
-      "startLine": 51,
-      "endLine": 132,
-      "kind": "source"
-    },
-    {
-      "id": "zcode-dispatch",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/zcode/hooks/dispatch.main.ts",
-      "startLine": 45,
-      "endLine": 145,
-      "kind": "source"
-    },
-    {
       "id": "deepseek-dispatch",
       "repoId": "project",
       "path": "skills/lumine-harness/src/harness/adapters/deepseek-harness/hooks/dispatch.main.ts",
       "startLine": 45,
-      "endLine": 131,
+      "endLine": 139,
       "kind": "source"
     },
     {
@@ -296,15 +269,15 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
       "repoId": "project",
       "path": "skills/lumine-harness/src/harness/adapters/opencode/plugin-main.ts",
       "startLine": 13,
-      "endLine": 44,
+      "endLine": 47,
       "kind": "source"
     },
     {
       "id": "setup-diagnostics",
       "repoId": "project",
       "path": "skills/lumine-harness/src/harness/adapter-manager.ts",
-      "startLine": 418,
-      "endLine": 515,
+      "startLine": 366,
+      "endLine": 435,
       "kind": "source"
     },
     {
@@ -357,6 +330,30 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
       "kind": "source"
     },
     {
+      "id": "antigravity-start-entry",
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/adapters/antigravity/hooks/session-start.ts",
+      "startLine": 1,
+      "endLine": 6,
+      "kind": "source"
+    },
+    {
+      "id": "antigravity-stop-entry",
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/adapters/antigravity/hooks/stop.ts",
+      "startLine": 1,
+      "endLine": 6,
+      "kind": "source"
+    },
+    {
+      "id": "qoder-start-entry",
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/adapters/qoder/hooks/session-start.ts",
+      "startLine": 1,
+      "endLine": 6,
+      "kind": "source"
+    },
+    {
       "id": "qoder-prompt-entry",
       "repoId": "project",
       "path": "skills/lumine-harness/src/harness/adapters/qoder/hooks/prompt-submit.ts",
@@ -378,46 +375,6 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
       "path": "skills/lumine-harness/src/harness/adapters/trae/hooks/stop.ts",
       "startLine": 1,
       "endLine": 6,
-      "kind": "source"
-    },
-    {
-      "id": "cursor-response-entry",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/cursor/hooks/after-agent-response.ts",
-      "startLine": 1,
-      "endLine": 6,
-      "kind": "source"
-    },
-    {
-      "id": "cursor-stop-entry",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/cursor/hooks/stop.ts",
-      "startLine": 1,
-      "endLine": 6,
-      "kind": "source"
-    },
-    {
-      "id": "kimi-dispatch-entry",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/kimi/hooks/dispatch.ts",
-      "startLine": 1,
-      "endLine": 19,
-      "kind": "source"
-    },
-    {
-      "id": "codebuddy-dispatch-entry",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/codebuddy/hooks/dispatch.ts",
-      "startLine": 1,
-      "endLine": 19,
-      "kind": "source"
-    },
-    {
-      "id": "zcode-dispatch-entry",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/zcode/hooks/dispatch.ts",
-      "startLine": 1,
-      "endLine": 19,
       "kind": "source"
     },
     {
@@ -448,8 +405,8 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
       "id": "runtime-status",
       "repoId": "project",
       "path": "skills/lumine-harness/src/harness/adapter-manager.ts",
-      "startLine": 636,
-      "endLine": 685,
+      "startLine": 545,
+      "endLine": 595,
       "kind": "source"
     },
     {
@@ -461,27 +418,11 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
       "kind": "source"
     },
     {
-      "id": "kimi-installed",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/kimi/installed-dispatcher.ts",
-      "startLine": 1,
-      "endLine": 35,
-      "kind": "source"
-    },
-    {
-      "id": "zcode-installed",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/zcode/marketplace/plugins/lumine-harness-adapter/hooks/installed-dispatcher.ts",
-      "startLine": 1,
-      "endLine": 35,
-      "kind": "source"
-    },
-    {
       "id": "hook-config-build",
       "repoId": "project",
       "path": "scripts/build-hook-configs.ts",
       "startLine": 1,
-      "endLine": 53,
+      "endLine": 57,
       "kind": "source"
     },
     {
@@ -498,6 +439,14 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
       "path": "skills/lumine-harness/src/adapter-launchers/codex-hooks.json",
       "startLine": 1,
       "endLine": 27,
+      "kind": "source"
+    },
+    {
+      "id": "antigravity-config",
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/adapter-launchers/antigravity-hooks.json",
+      "startLine": 1,
+      "endLine": 18,
       "kind": "source"
     }
   ],
@@ -537,7 +486,7 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
         "normalization",
         "context",
         "codex-stop",
-        "codebuddy-dispatch",
+        "antigravity-stop",
         "delivery"
       ]
     },
@@ -555,6 +504,7 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
     {
       "id": "adapters-answer",
       "sources": [
+        "products-registry",
         "normalization",
         "context"
       ]
@@ -572,14 +522,12 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
       "sources": [
         "codex-start",
         "codex-stop",
+        "antigravity-start",
+        "antigravity-stop",
+        "qoder-start",
         "qoder-prompt",
         "qoder-stop",
         "trae-stop",
-        "cursor-response",
-        "cursor-stop",
-        "kimi-dispatch",
-        "codebuddy-dispatch",
-        "zcode-dispatch",
         "deepseek-dispatch",
         "opencode-plugin"
       ]
@@ -588,7 +536,6 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
       "id": "adapters-setup",
       "sources": [
         "setup-diagnostics",
-        "kimi-install",
         "skill-observability"
       ]
     },
@@ -602,7 +549,7 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
     {
       "id": "adapters-failure",
       "sources": [
-        "cursor-stop",
+        "antigravity-stop",
         "opencode-plugin",
         "setup-diagnostics"
       ]
@@ -617,6 +564,10 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
     }
   ],
   "watchScopes": [
+    {
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/core/products.ts"
+    },
     {
       "repoId": "project",
       "path": "skills/lumine-harness/src/harness/core/hook-io.ts"
@@ -639,6 +590,30 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
     },
     {
       "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/adapters/antigravity/hooks/session-start.ts"
+    },
+    {
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/adapters/antigravity/hooks/session-start.main.ts"
+    },
+    {
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/adapters/antigravity/hooks/stop.ts"
+    },
+    {
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/adapters/antigravity/hooks/stop.main.ts"
+    },
+    {
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/adapters/qoder/hooks/session-start.ts"
+    },
+    {
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/harness/adapters/qoder/hooks/session-start.main.ts"
+    },
+    {
+      "repoId": "project",
       "path": "skills/lumine-harness/src/harness/adapters/qoder/hooks/prompt-submit.ts"
     },
     {
@@ -651,27 +626,7 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
     },
     {
       "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/cursor/hooks/after-agent-response.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/cursor/hooks/stop.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/kimi/hooks/dispatch.ts"
-    },
-    {
-      "repoId": "project",
       "path": "skills/lumine-harness/src/harness/adapter-manager.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/codebuddy/hooks/dispatch.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/zcode/hooks/dispatch.ts"
     },
     {
       "repoId": "project",
@@ -711,26 +666,6 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
     },
     {
       "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/cursor/hooks/after-agent-response.main.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/cursor/hooks/stop.main.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/kimi/hooks/dispatch.main.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/codebuddy/hooks/dispatch.main.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/zcode/hooks/dispatch.main.ts"
-    },
-    {
-      "repoId": "project",
       "path": "skills/lumine-harness/src/harness/adapters/deepseek-harness/hooks/dispatch.main.ts"
     },
     {
@@ -755,14 +690,6 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
     },
     {
       "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/kimi/installed-dispatcher.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/adapters/zcode/marketplace/plugins/lumine-harness-adapter/hooks/installed-dispatcher.ts"
-    },
-    {
-      "repoId": "project",
       "path": "scripts/build-hook-configs.ts"
     },
     {
@@ -772,6 +699,10 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
     {
       "repoId": "project",
       "path": "skills/lumine-harness/src/adapter-launchers/codex-hooks.json"
+    },
+    {
+      "repoId": "project",
+      "path": "skills/lumine-harness/src/adapter-launchers/antigravity-hooks.json"
     }
   ]
 }

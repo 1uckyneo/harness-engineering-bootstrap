@@ -9,16 +9,13 @@
 | Agent | 接入后的使用方式 | 第一次要做什么 | 使用时的主要差异 |
 | --- | --- | --- | --- |
 | Codex | 项目接入后直接使用 | 从 Harness 根目录开启新会话 | 原生发现 `.agents/skills`；项目 Hook 负责会话入口、结束检查和继续处理 |
-| Cursor | 项目接入后直接使用 | 从 Harness 根目录开启新会话；只有 Cursor 明确提示工程受限时才按提示信任工程 | 原生发现 `.agents/skills`；未完成任务通过新一轮消息继续 |
+| Antigravity | 项目接入后直接使用 | 从 Harness 根目录开启新会话 | 原生发现 `AGENTS.md` 与 `.agents/skills`；项目 `.agents/hooks.json` 提供会话入口与结束检查；Hook 失败时默认放行，结束检查从会话 transcript 或结构化状态读取结论 |
 | Trae | 完成一次设置后使用 | 在“设置 > 规则 > 导入设置”启用 `AGENTS.md`，在“设置 > 技能与命令 > 导入设置”启用 `.agents` 技能目录，并在“设置 > Hooks”启用项目 Hook，然后开启新会话 | 设置完成后原生发现 `.agents/skills` |
-| Kimi Code | 安装一次后使用 | 运行 `./.lumine/cli adapter install kimi`，重新加载 Kimi Code，再从 Harness 根目录开启新会话 | 原生发现 `.agents/skills`；Hook 失败时默认放行，高风险操作仍需独立确认 |
-| Qoder | 项目接入后直接使用 | 从 Harness 根目录开启新会话；明确说出所需能力或 Skill 名称可帮助定位 | Skill 不进入 Qoder 原生列表；Adapter 定位真实文件并要求 Agent 读取 |
-| CodeBuddy | 确认项目 Hook 后使用 | 在 CodeBuddy 对话中运行 `/hooks`，审核当前项目的 Hook 变更，再开启新会话 | Skill 不进入 CodeBuddy 原生列表；Adapter 定位真实文件并要求 Agent 读取 |
-| ZCode | 启用本地 Plugin 后使用 | 运行 `./.lumine/cli adapter install zcode`，把返回目录加入 ZCode 本地 Marketplace，安装并启用 `lumine-harness-adapter`，再开启新会话 | Skill 不进入 ZCode 原生列表；最多连续自动继续 3 次 |
+| Qoder | 项目接入后直接使用 | 从 Harness 根目录开启新会话；明确说出所需能力或 Skill 名称可帮助定位 | Adapter 负责定位规范 `.agents/skills` 文件并要求 Agent 读取，兼容各版本并在修改前检查已读状态 |
 | OpenCode | 核心流程可以直接使用 | 从 Harness 根目录开启新会话 | 原生发现 `.agents/skills`；没有对等 Stop Gate，任务需要继续时由人发起下一轮 |
 | DeepSeek Harness | 完成配置后试用 | 运行 `./.lumine/cli adapter install deepseek-harness`，授权修改用户 profile，执行命令返回的 `dsh plugin` 安装指令，再开启新会话 | 当前属于开发预览，不应作为高风险操作的唯一门禁 |
 
-所有项目 Skill 的正文只保存在 `.agents/skills/`。支持该目录的产品会直接发现它；Qoder、CodeBuddy 和 ZCode 的 Adapter 会根据明确的 Skill 名称或所需能力定位真实文件，要求 Agent 读取，并在宿主提供相应事件时检查是否已经读取。Adapter 不会复制 Skill 正文，也不会代替模型阅读文件。
+所有项目 Skill 的正文只保存在 `.agents/skills/`。支持该目录的产品会直接发现它；Qoder 的 Adapter 会根据明确的 Skill 名称或所需能力定位真实文件，要求 Agent 读取，并在宿主提供相应事件时检查是否已经读取。Adapter 不会复制 Skill 正文，也不会代替模型阅读文件。
 
 公共控制协议使用 done／continue／blocked，原因和下一步作为说明。自动跟进共用预算和去重；诊断完成不要求修复。续跑实测必须关联同一会话、用户轮次及 continuation request 的回执，后续人工输入不算自动恢复。宿主未提供可核对回执时，能力保持未验证，不能把 Hook 调用或请求发出当成交付成功。
 
@@ -38,8 +35,8 @@ Stop Gate 在本轮真正结束前执行。它可以读取 `WORK_STATUS`、检�
 
 | 情况 | Agent | 对使用者的影响 |
 | --- | --- | --- |
-| 有停止前门禁，宿主协议允许 Adapter 请求继续 | Codex、Qoder、Trae、Cursor、CodeBuddy | 未完成的长任务可以先检查，再继续推进 |
-| 有停止前门禁，但存在产品限制 | Kimi Code、ZCode、DeepSeek Harness | Kimi Hook 失败时默认放行；ZCode 最多连续自动继续 3 次；DeepSeek Harness 仍是开发预览 |
+| 有停止前门禁，宿主协议允许 Adapter 请求继续 | Codex、Qoder、Trae | 未完成的长任务可以先检查，再继续推进 |
+| 有停止前门禁，但存在产品限制 | Antigravity、DeepSeek Harness | Antigravity Hook 失败或超时默认放行，Stop 从会话 transcript 或结构化状态读取报告并跳过取消／错误／未完全空闲停止；DeepSeek Harness 仍是开发预览 |
 | 没有对等的停止前门禁 | OpenCode | 可以读取工程资产并执行核心流程，但不能在停止前阻止过早结束；任务未完成时需要人发起下一轮 |
 
 OpenCode 的 `session.idle` 发生在 Agent 已经进入空闲状态以后。Lumine Harness 的 OpenCode Adapter 只把它用于结束后审计；它不能当作 Stop Gate，也不能可靠地自动重新进入本轮任务。
@@ -76,13 +73,10 @@ Skill 发现方式和 Hook 能力改变自动化方式，不改变 Spec、Plan�
 ## 官方能力参考
 
 - [Codex Skills](https://learn.chatgpt.com/docs/build-skills)
+- [Antigravity Skills](https://antigravity.google/docs/skills) 与 [Antigravity Hooks](https://antigravity.google/docs/hooks)
 - [Qoder Skills](https://docs.qoder.com/extensions/skills) 与 [Qoder Hooks](https://docs.qoder.com/extensions/hooks)
 - [Trae Skills](https://docs.trae.cn/ide_skills) 与 [Trae Hooks](https://docs.trae.cn/ide_automate-actions-with-hooks)
-- [Kimi Code Skills](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/skills.html) 与 [Kimi Code Hooks](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html)
-- [Cursor Skills](https://cursor.com/docs/skills) 与 [Cursor Hooks](https://cursor.com/docs/hooks)
 - [OpenCode Skills](https://opencode.ai/docs/skills/)、[OpenCode Plugins](https://opencode.ai/docs/plugins/) 与 [停止前事件提案](https://github.com/anomalyco/opencode/issues/16626)
-- [ZCode Skills](https://zcode.z.ai/en/docs/skill) 与 [ZCode Hooks](https://zcode.z.ai/en/docs/hooks)
-- [CodeBuddy Skills](https://www.codebuddy.ai/docs/cli/skills) 与 [CodeBuddy Hooks](https://www.codebuddy.ai/docs/cli/hooks)
 - [DeepSeek Harness Skills](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/skills.md) 与 [Codex Hook bridge](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/hooks/hooks-codex/README.md)
 
 ## 本次验证范围

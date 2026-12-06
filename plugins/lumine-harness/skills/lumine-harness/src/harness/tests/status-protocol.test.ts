@@ -118,9 +118,9 @@ test("automatic continuation evidence needs the matching receipt in the same ses
   for (const mode of ['unrelated', 'new-user-turn', 'wrong-request', 'confirmed'] as const) {
     const f = fixture();
     try {
-      const stop = { ...f.input, product: 'codebuddy' as const, userTurnId: 'user-1', lastAssistantMessage: 'WORK_STATUS: continue' };
+      const stop = { ...f.input, product: 'qoder' as const, userTurnId: 'user-1', lastAssistantMessage: 'WORK_STATUS: continue' };
       initializeSessionState(f.root, stop); recordUserTurn(f.root, stop);
-      beginVerificationRun(f.root, 'codebuddy', { verificationRunId: mode, hostVersion: 'fixture-1' });
+      beginVerificationRun(f.root, 'qoder', { verificationRunId: mode, hostVersion: 'fixture-1' });
       const result = evaluateStopPolicy(stop, { root: f.root });
       appendVerificationEvent(f.root, stop, { decision: result });
       const next: HarnessHookInput = { ...stop, event: 'assistant_response', eventId: 'delivery', userTurnId: null, lastAssistantMessage: null,
@@ -128,7 +128,7 @@ test("automatic continuation evidence needs the matching receipt in the same ses
         userInitiated: mode === 'new-user-turn' };
       observeHarnessEvent(f.root, next);
       appendVerificationEvent(f.root, next, { observations: ['automatic_continuation'] });
-      const observed = verifyRuntimeEvidence(f.root, 'codebuddy', { verificationRunId: mode });
+      const observed = verifyRuntimeEvidence(f.root, 'qoder', { verificationRunId: mode });
       assert.equal(observed.capabilities?.automatic_continuation.result, mode === 'confirmed' ? 'passed' : 'not_tested', mode);
     } finally { f.clean(); }
   }
