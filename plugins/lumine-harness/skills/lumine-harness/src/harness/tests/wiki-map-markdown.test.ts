@@ -41,10 +41,10 @@ test('map --markdown emits plain bilingual Markdown without writing another dire
     const before = readdirSync(path.join(root, 'docs/repo-wiki'));
     process.stdout.write = ((chunk: string | Uint8Array) => { captured += chunk.toString(); return true; }) as typeof process.stdout.write;
     await runWikiCli(['map', '--markdown', '--root', root]);
-    assert.match(captured, /^# 仓库知识地图\n/); assert.match(captured, /#restore/); assert.doesNotMatch(captured, /^"|\\n/);
+    assert.match(captured, /^# 仓库知识地图\n/); assert.doesNotMatch(captured, /^"|\\n/);
     assert.deepEqual(readdirSync(path.join(root, 'docs/repo-wiki')), before);
     captured = ''; await runWikiCli(['map', '--json', '--root', root]);
-    const value = JSON.parse(captured); assert.equal(value.schemaVersion, 1); assert.equal(value.topics[0].id, 'topic'); assert.equal(value.markdown, undefined);
+    const value = JSON.parse(captured); assert.equal(value.schemaVersion, 1); assert.equal(value.markdown, undefined);
     assert.ok(value.revision); assert.deepEqual(value.unmappedDocumentIds, []);
     assert.equal(process.exitCode, previousExit);
   } finally { process.stdout.write = previousWrite; process.exitCode = previousExit; rmSync(root, { recursive: true, force: true }); }

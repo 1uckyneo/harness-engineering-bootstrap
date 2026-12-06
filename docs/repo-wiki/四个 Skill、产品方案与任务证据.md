@@ -1,10 +1,47 @@
 ---
-id: "lumine-workflow"
-title: "四个 Skill、产品方案与任务证据"
-summary: "按目标组合四种能力，Spec 维护产品承诺，Plan 维护本次技术实施，任务记录将适用验收和实际证据绑定到当前会话。"
-type: "mechanism"
-status: "current"
-locale: "zh-CN"
+id: lumine-workflow
+title: 四个 Skill、产品方案与任务证据
+summary: 按目标组合四种能力，Spec 维护产品承诺，Plan 维护本次技术实施，任务记录将适用验收和实际证据绑定到当前会话。
+type: mechanism
+status: current
+locale: zh-CN
+question: 四个双语 Skill 如何协同完成从开工前方案包（docs/specs/）、多形态设计预览到无状态实施与四维验收的全链路？
+pillars:
+  - features
+  - decisions
+tags:
+  - 工作流
+  - 产品方案
+  - 执行计划
+  - 四个Skill
+  - 任务证据
+  - product spec
+  - exec plan
+  - acceptance
+  - task mode
+aliases:
+  - 工作流
+  - 产品方案
+  - 执行计划
+  - 四个Skill
+  - 任务证据
+  - product spec
+  - exec plan
+  - acceptance
+  - task mode
+relations:
+  - target: lumine-architecture
+    kind: related
+    note: 理解 Skill、Core 与分发职责
+  - target: lumine-root-config
+    kind: depends_on
+    note: 文档和证据依赖项目及仓库身份
+  - target: lumine-task-check
+    kind: related
+    note: 结束请求如何读取任务证据
+  - target: lumine-wiki
+    kind: related
+    note: 稳定实现结论如何沉淀为可检索知识
 ---
 
 <a id="lumine-workflow-overview"></a>
@@ -142,71 +179,36 @@ lumine-plan 遇到关键歧义、规则冲突和重要取舍时读取内置 gril
 
 知识正文与来源名称按实际读者语言写作。资料使用真实标题和关联理由，稳定内部编号只承担定位；界面语言切换不自动翻译原资料，也不把编号包装成标题。
 
-<!-- lumine-wiki-metadata:v1
-{
-  "tags": ["工作流","产品方案","执行计划","四个Skill","任务证据","product spec","exec plan","acceptance","task mode"],
-  "aliases": ["工作流","产品方案","执行计划","四个Skill","任务证据","product spec","exec plan","acceptance","task mode"],
-  "repositories": ["project"],
-  "sources": [
-    {"id":"plan-skill","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/SKILL.md","title":"需求与方案规划"},
-    {"id":"run-skill","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-run/SKILL.md","title":"实施、恢复与验证"},
-    {"id":"knowledge-skill","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md","title":"项目知识"},
-    {"id":"design-skill","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-design/SKILL.md","title":"视觉与交互设计"},
-    {"id":"routing","repoId":"project","path":"skills/lumine-harness/src/harness/core/phase-router.ts","title":"任务能力与规范读取路由"},
-    {"id":"skill-read","repoId":"project","path":"skills/lumine-harness/src/harness/core/phase-router.ts","title":"任务能力与规范读取路由"},
-    {"id":"doc-identity","repoId":"project","path":"skills/lumine-harness/src/harness/core/documents.ts","title":"文档身份与内容解析"},
-    {"id":"acceptance","repoId":"project","path":"skills/lumine-harness/src/harness/core/documents.ts","title":"文档身份与内容解析"},
-    {"id":"task-storage","repoId":"project","path":"skills/lumine-harness/src/harness/core/task-contract.ts","title":"任务与验证证据合同"},
-    {"id":"task-evidence","repoId":"project","path":"skills/lumine-harness/src/harness/core/task-contract.ts","title":"任务与验证证据合同"},
-    {"id":"task-cli","repoId":"project","path":"skills/lumine-harness/src/harness/core/task-cli.ts","title":"任务记录命令"},
-    {"id":"session-guidance","repoId":"project","path":"skills/lumine-harness/src/harness/core/session-context.ts","title":"会话上下文与当前请求"},
-    {"id":"stage-handoff","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md","title":"阶段判断与交接"},
-    {"id":"knowledge-sync","repoId":"project","path":"skills/lumine-harness/src/harness/core/task-contract.ts","title":"任务与验证证据合同"},
-    {"id":"grilling","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/vendor/grilling/INSTRUCTIONS.md","title":"Grilling — Lumine adaptation"},
-    {"id":"domain-modeling","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/vendor/domain-modeling/INSTRUCTIONS.md","title":"Domain Modeling"},
-    {"id":"document-contract","repoId":"project","path":"skills/lumine-harness/assets/docs-seed/index.md","title":"文档导航与维护约定"},
-    {"id":"writeback","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/grill.md","title":"内置 grill 与回写"},
-    {"id":"task-cli-main","repoId":"project","path":"skills/lumine-harness/src/harness/core/task-cli-main.ts","title":"任务命令入口"},
-    {"id":"knowledge-maintenance","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/references/maintenance.md","title":"维护与阅读知识","note":"以读者问题检查正文、图解、摘要、导航与来源的语义维护方法。"}
-  ],
-  "relations": [
-    {"target":"lumine-architecture","kind":"related","note":"理解 Skill、Core 与分发职责"},
-    {"target":"lumine-root-config","kind":"depends_on","note":"文档和证据依赖项目及仓库身份"},
-    {"target":"lumine-task-check","kind":"related","note":"结束请求如何读取任务证据"},
-    {"target":"lumine-wiki","kind":"related","note":"稳定实现结论如何沉淀为可检索知识"}
-  ],
-  "diagrams": [
-    {"id":"intent-to-evidence","title":"从用户目标到当前任务证据","caption":"能力按问题组合；下方身份和证据是可恢复记录。本图不表示阶段授权，正式产品工作的阶段交接以适用指导和人的确认为准。","sources":["routing","plan-skill","run-skill","task-storage","task-evidence"]},
-    {"id":"task-acceptance-links","title":"一个产品方案服务多个执行计划","caption":"任务只绑定承担的验收项。验收内容变化通过独立基线影响引用者，不以整份 Spec 文件哈希使所有计划一齐失效。","sources":["acceptance","task-storage","task-evidence"]}
-  ],
-  "sections": [
-    {"id":"workflow-answer","sources":["plan-skill","run-skill","knowledge-skill","design-skill","stage-handoff"]},
-    {"id":"workflow-routing","sources":["routing","skill-read"]},
-    {"id":"workflow-docs","sources":["plan-skill","run-skill","design-skill"]},
-    {"id":"workflow-identity","sources":["doc-identity","acceptance"]},
-    {"id":"workflow-record","sources":["task-storage","task-cli","knowledge-sync","run-skill","task-cli-main"]},
-    {"id":"workflow-evidence","sources":["task-evidence","knowledge-sync"]},
-    {"id":"workflow-resume","sources":["session-guidance","task-storage","stage-handoff"]},
-    {"id":"workflow-quality","sources":["run-skill","knowledge-skill","knowledge-maintenance"]},
-    {"id":"feature-knowledge-delivery","sources":["plan-skill","run-skill","knowledge-skill","design-skill","knowledge-maintenance"]}
-  ],
-  "watchScopes": [
-    {"repoId":"project","path":"skills/lumine-harness/assets/docs-seed/index.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-design/SKILL.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/SKILL.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/grill.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/vendor/domain-modeling/INSTRUCTIONS.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/vendor/grilling/INSTRUCTIONS.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-run/SKILL.md"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/documents.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/phase-router.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/session-context.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/task-cli.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/task-contract.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/task-cli-main.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/references/maintenance.md"}
-  ]
-}
--->
+```lumine-view
+version: 1
+id: workflow-v3-codemap
+title: 方案包管理、工作流 CLI 与四维验收代码落点
+type: codemap
+items:
+  - layer: 方案与设计包
+    role: 扫描 docs/specs/ 目录包与单文件，解析多板 HTML 原型、Open Artifact 画布、原位前端与 4D AC 矩阵
+    source: skills/lumine-harness/src/harness/core/specs-manager.ts
+    symbol: listSpecPackages
+  - layer: 工作流命令
+    role: 提供 ./.lumine/cli verify 与 ./.lumine/cli spec <list|new|show|check|archive>
+    source: skills/lumine-harness/src/harness/core/workflow-cli-main.ts
+    symbol: runWorkflowCommand
+  - layer: 客观验收器
+    role: 执行健康、Wiki、Specs、UI taste 与配置命令检查并签发工作区指纹回执
+    source: skills/lumine-harness/src/harness/core/verify-runner.ts
+    symbol: runVerify
+  - layer: 会话上下文
+    role: 向宿主注入精简 v3 规则路由与进行中方案包索引
+    source: skills/lumine-harness/src/harness/core/session-context.ts
+    symbol: buildSessionStartContext
+```
+
+## 关联源码
+
+| 模块 | 源码入口 |
+| --- | --- |
+| 四个日常双语 Skill | [lumine-plan](source://skills/lumine-harness/assets/skills/lumine-plan/SKILL.md) / [lumine-design](source://skills/lumine-harness/assets/skills/lumine-design/SKILL.md) / [lumine-run](source://skills/lumine-harness/assets/skills/lumine-run/SKILL.md) / [lumine-knowledge](source://skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md) |
+| 方案包与四维 AC 解析 | [specs-manager.ts#listSpecPackages](source://skills/lumine-harness/src/harness/core/specs-manager.ts#listSpecPackages) |
+| 一键验收与工作流 CLI | [verify-runner.ts#runVerify](source://skills/lumine-harness/src/harness/core/verify-runner.ts#runVerify) / [workflow-cli-main.ts#runWorkflowCommand](source://skills/lumine-harness/src/harness/core/workflow-cli-main.ts#runWorkflowCommand) |
+| 阶段交接与方法模块 | [stage-handoff.md](source://skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md) / [grilling](source://skills/lumine-harness/assets/skills/lumine-plan/vendor/grilling/INSTRUCTIONS.md) / [domain-modeling](source://skills/lumine-harness/assets/skills/lumine-plan/vendor/domain-modeling/INSTRUCTIONS.md) |
+| 阶段路由与文档元数据 | [phase-router.ts](source://skills/lumine-harness/src/harness/core/phase-router.ts) / [documents.ts](source://skills/lumine-harness/src/harness/core/documents.ts) |

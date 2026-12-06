@@ -3,9 +3,9 @@
 import { resolveHarnessRuntimeRoot, resolveSkillPackageRoot } from "../core/runtime-layout.mjs";
 import path from "node:path";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
-import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/architecture-contracts.test.ts
 const HARNESS_DIR = resolveHarnessRuntimeRoot(import.meta.url);
@@ -31,13 +31,8 @@ test("public project template stays host-neutral and portable", () => {
 	assert.doesNotMatch(template, /\/Users\/|file:\/\/\/Users\//);
 	assert.doesNotMatch(template, /\{\{target_root\}\}/);
 	assert.match(template, /\.agents\/skills/);
-	for (const status of [
-		"done",
-		"continue",
-		"blocked"
-	]) {
-		assert.match(template, new RegExp(`\\b${status}\\b`));
-	}
+	assert.match(template, /cli verify/);
+	assert.match(template, /docs\/specs\//);
 });
 test("public README files avoid fixed model subjects and local absolute paths", () => {
 	for (const name of ["README.md", "README.zh-CN.md"]) {
@@ -239,17 +234,13 @@ test("parallel sessions keep independent state and continuation is consumed per 
 		const first = recordWorkStatus(root, alpha, "continue");
 		recordWorkStatus(root, beta, "blocked");
 		assert.equal(first.workStatusRevision, 1);
-		assert.equal(evaluateStopPolicy(alpha, { root }).action, "continue");
-		const repeated = evaluateStopPolicy(alpha, { root });
-		assert.equal(repeated.action, "continue");
-		assert.equal(repeated.shouldDeliver, false);
-		assert.equal(evaluateStopPolicy(beta, { root }).action, "pause");
+		assert.equal(evaluateStopPolicy(alpha, { root }).action, "allow");
+		assert.equal(evaluateStopPolicy(beta, { root }).action, "allow");
 		const betaState = readSessionState(root, beta.product, beta.sessionId);
 		assert.ok(betaState);
-		assert.equal(betaState.continuationConsumedRevision, null);
+		assert.equal(betaState.workStatus, "blocked");
 		const second = recordWorkStatus(root, alpha, "continue");
 		assert.equal(second.workStatusRevision, 2);
-		assert.equal(evaluateStopPolicy(alpha, { root }).action, "continue");
 		initializeSessionState(root, {
 			...alpha,
 			sessionMode: "resume"

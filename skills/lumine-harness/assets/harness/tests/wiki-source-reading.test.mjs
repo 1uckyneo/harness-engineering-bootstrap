@@ -4,9 +4,9 @@ import { formatWikiDocument, parseDocument } from "../wiki/documents.mjs";
 import { serveWiki } from "../wiki/server.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
-import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/wiki-source-reading.test.ts
 test("readable source titles survive parsing and lossless format conversion", () => {

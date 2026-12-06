@@ -1,10 +1,52 @@
 ---
-id: "lumine-adapters"
-title: "Adapter 公共协议与各宿主差异"
-summary: "各宿主共用根、Skill、任务和停止策略，Adapter 仅转换事件与输出；设置就绪、协议回归、真实调用和自动续跑分别留证。"
-type: "mechanism"
-status: "current"
-locale: "zh-CN"
+id: lumine-adapters
+title: Adapter 公共协议与各宿主差异
+summary: 各宿主共用根、Skill、任务和停止策略，Adapter 仅转换事件与输出；设置就绪、协议回归、真实调用和自动续跑分别留证。
+type: mechanism
+status: current
+locale: zh-CN
+question: Lumine 公共 Core 如何通过薄 Adapter 适配 6 大宿主协议，且避免把宿主能力不对称转嫁成用户负担？
+pillars:
+  - interfaces
+  - architecture
+tags:
+  - Adapter
+  - 宿主兼容
+  - Codex
+  - Antigravity
+  - Qoder
+  - Trae
+  - DeepSeek
+  - OpenCode
+  - hooks
+  - host protocol
+aliases:
+  - Adapter
+  - 宿主兼容
+  - Codex
+  - Antigravity
+  - Qoder
+  - Trae
+  - DeepSeek
+  - OpenCode
+  - hooks
+  - host protocol
+relations:
+  - target: lumine-architecture
+    kind: related
+    note: 回到 Core、Skill、Adapter 的整体职责
+  - target: lumine-root-config
+    kind: depends_on
+    note: Hook 与 CLI 共用项目根解析
+  - target: lumine-workflow
+    kind: related
+    note: 实际选择与读取规范 Skill
+  - target: lumine-task-check
+    kind: depends_on
+    note: 所有宿主共用三态停止策略
+  - target: lumine-adoption
+    kind: related
+    note: 设置、升级和恢复入口
 ---
 
 <a id="lumine-adapters-overview"></a>
@@ -130,105 +172,13 @@ Hook 执行失败、路径错误或残留锁属于不同失败；先保留输入
 
 源码与正式分发都要执行协议回归；真实宿主测试另行记录应用版本、事件、适用范围和未观察能力。扩大公开支持声明前核对官方协议及当前宿主版本。这里的机制与差异由源码和注明的官方资料支持；关于设计收益的解释属于工程推断，不是所有宿主均已成功运行的结论。
 
-<!-- lumine-wiki-metadata:v1
-{
-  "tags": ["Adapter","宿主兼容","Codex","Antigravity","Qoder","Trae","DeepSeek","OpenCode","hooks","host protocol"],
-  "aliases": ["Adapter","宿主兼容","Codex","Antigravity","Qoder","Trae","DeepSeek","OpenCode","hooks","host protocol"],
-  "repositories": ["project"],
-  "sources": [
-    {"id":"products-registry","repoId":"project","path":"skills/lumine-harness/src/harness/core/products.ts","startLine":1,"endLine":42},
-    {"id":"normalization","repoId":"project","path":"skills/lumine-harness/src/harness/core/hook-io.ts","startLine":42,"endLine":71},
-    {"id":"context","repoId":"project","path":"skills/lumine-harness/src/harness/core/session-context.ts","startLine":20,"endLine":62},
-    {"id":"delivery","repoId":"project","path":"skills/lumine-harness/src/harness/core/continuation-delivery.ts","startLine":3,"endLine":20},
-    {"id":"codex-start","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/codex/hooks/session-start.main.ts","startLine":1,"endLine":21},
-    {"id":"codex-stop","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/codex/hooks/lib/stop-gate.ts","startLine":10,"endLine":25},
-    {"id":"antigravity-start","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/antigravity/hooks/session-start.main.ts","startLine":1,"endLine":33},
-    {"id":"antigravity-stop","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/antigravity/hooks/stop.main.ts","startLine":1,"endLine":86},
-    {"id":"qoder-start","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/qoder/hooks/session-start.main.ts","startLine":1,"endLine":25},
-    {"id":"qoder-prompt","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/qoder/hooks/prompt-submit.main.ts","startLine":8,"endLine":32},
-    {"id":"qoder-stop","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/qoder/hooks/stop.main.ts","startLine":7,"endLine":24},
-    {"id":"trae-stop","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/trae/hooks/stop.main.ts","startLine":7,"endLine":24},
-    {"id":"deepseek-dispatch","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/deepseek-harness/hooks/dispatch.main.ts","startLine":45,"endLine":139},
-    {"id":"opencode-plugin","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/opencode/plugin-main.ts","startLine":13,"endLine":47},
-    {"id":"setup-diagnostics","repoId":"project","path":"skills/lumine-harness/src/harness/adapter-manager.ts","startLine":366,"endLine":435},
-    {"id":"probe-evidence","repoId":"project","path":"skills/lumine-harness/src/harness/core/verification.ts","startLine":219,"endLine":412},
-    {"id":"host-history","repoId":"project","path":"docs/validation/lumine-refactor/2026-09-29/README.md","startLine":20,"endLine":28,"note":"历史验收范围；不是当前协议的自动续跑证明"},
-    {"id":"skill-observability","repoId":"project","path":"skills/lumine-harness/src/harness/core/work-status.ts","startLine":378,"endLine":393},
-    {"id":"node-policy","repoId":"project","path":"skills/lumine-harness/src/harness/core/node-runtime.ts","startLine":1,"endLine":59},
-    {"id":"node-bootstrap","repoId":"project","path":"skills/lumine-harness/src/harness/core/node-bootstrap.ts","startLine":1,"endLine":56},
-    {"id":"codex-start-entry","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/codex/hooks/session-start.ts","startLine":1,"endLine":6},
-    {"id":"antigravity-start-entry","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/antigravity/hooks/session-start.ts","startLine":1,"endLine":6},
-    {"id":"antigravity-stop-entry","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/antigravity/hooks/stop.ts","startLine":1,"endLine":6},
-    {"id":"qoder-start-entry","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/qoder/hooks/session-start.ts","startLine":1,"endLine":6},
-    {"id":"qoder-prompt-entry","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/qoder/hooks/prompt-submit.ts","startLine":1,"endLine":6},
-    {"id":"qoder-stop-entry","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/qoder/hooks/stop.ts","startLine":1,"endLine":6},
-    {"id":"trae-stop-entry","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/trae/hooks/stop.ts","startLine":1,"endLine":6},
-    {"id":"deepseek-dispatch-entry","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/deepseek-harness/hooks/dispatch.ts","startLine":1,"endLine":19},
-    {"id":"opencode-entry","repoId":"project","path":"skills/lumine-harness/src/opencode/plugins/harness.ts","startLine":1,"endLine":11},
-    {"id":"runtime-process","repoId":"project","path":"skills/lumine-harness/src/harness/core/runtime-environment.ts","startLine":1,"endLine":42},
-    {"id":"runtime-status","repoId":"project","path":"skills/lumine-harness/src/harness/adapter-manager.ts","startLine":545,"endLine":595},
-    {"id":"hook-bootstrap","repoId":"project","path":"skills/lumine-harness/src/harness/adapters/hook-bootstrap.ts","startLine":1,"endLine":12},
-    {"id":"hook-config-build","repoId":"project","path":"scripts/build-hook-configs.ts","startLine":1,"endLine":57},
-    {"id":"hook-root-dispatch","repoId":"project","path":"skills/lumine-harness/src/adapter-launchers/root-dispatcher.ts","startLine":1,"endLine":29},
-    {"id":"hook-config-template","repoId":"project","path":"skills/lumine-harness/src/adapter-launchers/codex-hooks.json","startLine":1,"endLine":27},
-    {"id":"antigravity-config","repoId":"project","path":"skills/lumine-harness/src/adapter-launchers/antigravity-hooks.json","startLine":1,"endLine":18}
-  ],
-  "relations": [
-    {"target":"lumine-architecture","kind":"related","note":"回到 Core、Skill、Adapter 的整体职责"},
-    {"target":"lumine-root-config","kind":"depends_on","note":"Hook 与 CLI 共用项目根解析"},
-    {"target":"lumine-workflow","kind":"related","note":"实际选择与读取规范 Skill"},
-    {"target":"lumine-task-check","kind":"depends_on","note":"所有宿主共用三态停止策略"},
-    {"target":"lumine-adoption","kind":"related","note":"设置、升级和恢复入口"}
-  ],
-  "diagrams": [
-    {"id":"adapter-lifecycle","title":"统一 Core 与宿主协议之间的边界","caption":"不同宿主提供不同事件，虚线表示有些宿主没有该观察点。所有继续请求先通过 Core，输出本身不证明宿主已经执行。","sources":["normalization","context","codex-stop","antigravity-stop","delivery"]},
-    {"id":"continuation-proof","title":"怎样证明一次自动续跑","caption":"只有后续事件带回与当前会话和用户轮次一致的请求回执，才能把“请求继续”提升为“观察到继续”；手动新轮次不算。","sources":["probe-evidence","delivery"]}
-  ],
-  "sections": [
-    {"id":"adapters-answer","sources":["products-registry","normalization","context"]},
-    {"id":"adapters-lifecycle","sources":["normalization","context","delivery"]},
-    {"id":"adapters-hosts","sources":["codex-start","codex-stop","antigravity-start","antigravity-stop","qoder-start","qoder-prompt","qoder-stop","trae-stop","deepseek-dispatch","opencode-plugin"]},
-    {"id":"adapters-setup","sources":["setup-diagnostics","skill-observability"]},
-    {"id":"adapters-evidence","sources":["probe-evidence","host-history"]},
-    {"id":"adapters-failure","sources":["antigravity-stop","opencode-plugin","setup-diagnostics"]},
-    {"id":"adapters-change","sources":["normalization","delivery","probe-evidence"]}
-  ],
-  "watchScopes": [
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/products.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/hook-io.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/session-context.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/continuation-delivery.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/codex/hooks/session-start.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/codex/hooks/lib/stop-gate.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/antigravity/hooks/session-start.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/antigravity/hooks/session-start.main.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/antigravity/hooks/stop.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/antigravity/hooks/stop.main.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/qoder/hooks/session-start.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/qoder/hooks/session-start.main.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/qoder/hooks/prompt-submit.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/qoder/hooks/stop.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/trae/hooks/stop.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapter-manager.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/deepseek-harness/hooks/dispatch.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/opencode/plugins/harness.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/verification.ts"},
-    {"repoId":"project","path":"docs/validation/lumine-refactor/2026-09-29/README.md"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/work-status.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/codex/hooks/session-start.main.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/qoder/hooks/prompt-submit.main.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/qoder/hooks/stop.main.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/trae/hooks/stop.main.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/deepseek-harness/hooks/dispatch.main.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/opencode/plugin-main.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/node-runtime.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/node-bootstrap.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/runtime-environment.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/adapters/hook-bootstrap.ts"},
-    {"repoId":"project","path":"scripts/build-hook-configs.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/adapter-launchers/root-dispatcher.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/adapter-launchers/codex-hooks.json"},
-    {"repoId":"project","path":"skills/lumine-harness/src/adapter-launchers/antigravity-hooks.json"}
-  ]
-}
--->
+## 关联源码
+
+| 模块 | 源码入口 |
+| --- | --- |
+| 产品清单与 Hook I/O | [products.ts](source://skills/lumine-harness/src/harness/core/products.ts#L1-L42) / [hook-io.ts](source://skills/lumine-harness/src/harness/core/hook-io.ts#L42-L71) |
+| 会话上下文与续跑投递 | [session-context.ts](source://skills/lumine-harness/src/harness/core/session-context.ts#L1-L42) / [continuation-delivery.ts](source://skills/lumine-harness/src/harness/core/continuation-delivery.ts#L3-L20) |
+| Codex / Antigravity Hooks | [codex stop-gate](source://skills/lumine-harness/src/harness/adapters/codex/hooks/lib/stop-gate.ts#L10-L25) / [antigravity stop](source://skills/lumine-harness/src/harness/adapters/antigravity/hooks/stop.main.ts#L1-L86) |
+| Qoder / Trae / DeepSeek / OpenCode | [qoder stop](source://skills/lumine-harness/src/harness/adapters/qoder/hooks/stop.main.ts#L7-L24) / [trae stop](source://skills/lumine-harness/src/harness/adapters/trae/hooks/stop.main.ts#L7-L24) / [deepseek](source://skills/lumine-harness/src/harness/adapters/deepseek-harness/hooks/dispatch.main.ts#L45-L139) / [opencode](source://skills/lumine-harness/src/harness/adapters/opencode/plugin-main.ts#L13-L47) |
+| Adapter 管理与宿主配置生成 | [adapter-manager.ts](source://skills/lumine-harness/src/harness/adapter-manager.ts#L366-L435) / [build-hook-configs.ts](source://scripts/build-hook-configs.ts#L1-L57) |
+| Node 预检与分发器 | [node-runtime.ts](source://skills/lumine-harness/src/harness/core/node-runtime.ts#L1-L59) / [root-dispatcher.ts](source://skills/lumine-harness/src/adapter-launchers/root-dispatcher.ts#L1-L29) |

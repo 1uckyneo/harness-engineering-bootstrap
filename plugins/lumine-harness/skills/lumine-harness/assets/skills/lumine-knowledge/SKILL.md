@@ -1,34 +1,63 @@
 ---
 name: lumine-knowledge
-description: 定位实现、查询和维护 Repo Wiki，或打开、启动、重启、停止本地 Wiki 阅读器；知识以 Markdown、Mermaid 文本和来源证据维护，不生成卡片图片。
+description: 构建与维护面向人类深度理解的高表现力 Repo Wiki，支持极简 Frontmatter、行内源码符号链接、默认展开的 lumine-html 交互画布、左图右步分栏、单一锁文件 wiki.lock.json 与三核 HTML 工作台。
 ---
 
-# 项目知识
+# lumine-knowledge：高表现力 Repo Wiki 与三核工作台
 
-<!-- LH-KNOWLEDGE-01 -->
-先读 `AGENTS.md` 的基础约束与规范入口，使用已确认 Harness 根和 `.lumine/project.json` 配置。Wiki 默认在 `docs/repo-wiki/`，以配置为准；不能把最近 Git 根当多仓 Harness 根。检索不会替代必须读取的项目规则。
+## 核心目标
 
-<!-- LH-KNOWLEDGE-02 -->
-围绕当前问题自主选择目录、章节检索、直接读 Markdown 或源码；不要求先查 Wiki，不按调用次数判断合规。需要项目背景时可用 `wiki context` 准备问题相关章节、完整规范入口及上下游，再用 `wiki map / query / show / related` 沿需要调查。变化后可用 `wiki impact` 定位影响候选；命令结果不替代语义判断。结果最多六条并受上下文预算限制；检查范围、来源和时效，必要时重述中英文或代码标识符查询。详见[调查与检索](references/investigation.md)。
+Repo Wiki 不是给机器消费的 JSON 账本，而是让人类开发者在 5 分钟内看懂 AI 改过或维护中的项目现状、随时一键跳到真实源码符号的可视化工程知识库。
 
-<!-- LH-KNOWLEDGE-03 -->
-首次建库或全面体检先运行 `./.lumine/cli wiki blueprint --json` 获取确定性技术栈、模块清单与 9 大自适应知识支柱缺口，再读取[理解项目与建库](references/building.md)。采用／升级同时读取[采用交付与验收](references/delivery.md)，服务扩展按需读取[服务指导](references/services.md)。日常维护读取[知识维护](references/maintenance.md)与[写作与编排](references/写作与编排.md)；直接编辑已有 Markdown 后可用 `./.lumine/cli wiki sync` 单步校验并同步基线，修订完成后必跑 `./.lumine/cli wiki audit` 检查支柱缺口、符号失效与文字墙，定期用 `wiki storage prune` 收口历史收据，团队分享可用 `wiki export --out <dir>` 导出零服务端静态 HTML 站点。
+## 9 大知识支柱（按项目适配）
 
-按要求检查或更新拉取、合并或补丁影响的知识时，读取[同步代码后按需维护知识](references/maintenance.md#同步代码后按需维护知识)。
+先运行 `./.lumine/cli wiki blueprint` 扫描项目拓扑、技术栈与覆盖缺口，确保核心支柱有高质量页面覆盖：
+1. 系统全景与目录拓扑（`overview`）
+2. 架构分层与依赖关系（`architecture`）
+3. 核心产品功能与业务流程（`business` / `domain`）
+4. 数据模型与状态持久化（`data`）
+5. 接口协议与对外契约（`api`）
+6. 关键技术选型与架构决策 ADR（`decisions`）
+7. 开发运行、构建测试与部署（`development`）
+8. 安全边界、鉴权与风险面（`security`）
+9. 工程规范与代码约定（`conventions`）
 
-<!-- LH-KNOWLEDGE-04 -->
-正文、摘要、Mermaid 文本和来源是人／Agent 共用的一份内容。按支柱页型使用 `lumine-view` 声明块（`codemap` 分层代码落点、`decision` 技术选型 ADR、`callout` 不变量边界、`steps`、`comparison`、`term`、`code`、`details`、`explainer`），大文件来源（>300 行）须填 `symbol` 或精确 `startLine` 与可读 `title`，格式见[阅读表达](references/阅读表达.md)。知识扫描、生成、更新、查询和审阅只接收文本，不生成图片或把渲染 SVG 送入模型。
+## 极简正文格式（零尾部 JSON）
 
-<!-- LH-KNOWLEDGE-05 -->
-语义审阅须核对实际来源和重要关系。Product Spec 描述产品方案、目标、范围、场景、规则与验收，Exec Plan 承接 Spec／AC 的技术方案、取舍、执行安排、进度及记录；Wiki 区分已知实现、已确认领域语言与长期决定、使用指南、AGENTS 授权规范及讲解示例。确认的语言不证明实现已落地，拟议方案不能写成现状。普通知识同步不得据遗留代码放宽规范或授权；规范变化复核相关内容。设计理由缺乏记录时标为推断，源码不能证明部署与运行结果。
+每篇 `docs/repo-wiki/*.md` 只保留纯净、人类可读的 Markdown：
 
-<!-- LH-KNOWLEDGE-06 -->
-按问题组织“回答→机制与图解→取舍和限制→来源”。稳定章节支持具体机制和约束的检索，不把整页简介当成全部知识。目录、页面、章节和卡片共用正文与知识地图；复杂主题拆页。核实缺口、过期或矛盾后，在授权范围内把可复用结论写回相关知识；明确只读时只报告。没有知识增量可以零更新，不为每次查询留日志。保护人工修改、有效候选和冲突。
+- **极简 Frontmatter**：仅需 `title`、`summary`、`question`（本页回答的核心问题）、`pillars`（关联支柱）、可选 `relations` 与 `watch`（目录监听路径）。**严禁再写尾部 `lumine-wiki-metadata:v1` JSON 块**。
+- **行内源码符号锚点**：在正文或列表里直接写 `[handleLogin](source://src/auth/login.ts#handleLogin)`，系统自动提取来源并在工作台一键弹出对应符号高亮源码；所有文件与符号指纹统一保存在 `.lumine/wiki.lock.json`（同文件无关改动自动免疫误报）。
 
-<!-- LH-KNOWLEDGE-08 -->
-把人类理解放在首位。首页从项目用途直达业务功能或核心能力，后续能走到模块的角色、入口、状态、例外和跨模块场景，再按需核实来源。重要规范（尤其安全）从开发与运行进入，AGENTS 保留其权威路由。Knowledge 负责日常纠正结构：按[维护阅读路径](references/maintenance.md#维护阅读路径)从本次读者问题和实际变化出发，一起核对目录、摘要、图、术语、正文及来源，必要时拆合、改名、重排、归档和补图，再从入口重新回答原问题。结构检查通过不表示解释准确；避免只有正文变新、旧图和入口仍误导。只读请求仅报告，局部维护不自动重写全库。
+## 富视觉表现力组件（优先使用）
 
-<!-- LH-KNOWLEDGE-07 -->
-用户要求打开知识库或启动、重启、停止阅读器时，读取[阅读器管理](references/reader.md)。优先复用属于当前项目的服务，停止前核实进程归属；直接阅读 Markdown 和 Agent 检索不需要启动服务。
+让复杂机制一目了然，拒绝大段枯燥文字：
+1. **默认展开的交互式 HTML 画布（```` ```lumine-html ````）**：
+   ````markdown
+   ```lumine-html title="门禁状态模拟器" height="440"
+   <style>/* 使用 --paper / --accent 等工作台暖色变量 */</style>
+   <div id="sim">...</div>
+   <script>/* 零外部 CDN 依赖的交互脚本 */</script>
+   ```
+   ````
+   无需注册任何 `registry.json`，打开页面直接默认渲染，自带 `100% / 768px / 390px` 视口切换与全屏按钮。
+2. **左图右步交互分栏**：紧邻放置 `mermaid` 图与引用该图 `diagram` ID 的 `lumine-view`（`type: steps`），宽屏自动呈现左侧粘性固定架构图 + 右侧分步讲解点击高亮节点。
+3. **结构化 `lumine-view` 卡片**：
+   - `codemap`：按分层泳道自动归组，直达符号源码。
+   - `decision`：ADR 架构与技术选型决策卡（`choice` / `alternatives` / `rationale` / `tradeoffs`）。
+   - `tabs`：多角色/多方案标签页切换。
+   - `metrics`：关键规模与健康指标卡网格。
+   - `design-showcase`：多原型 / Open Artifact / 原位前端展示卡。
+   - `callout`（`invariant` / `boundary` / `warning` / `note`）与 `comparison`。
 
-开始及收尾时按[当前请求作用域](../lumine-run/references/request-scope.md)核对本轮范围。新请求不自动替换长期任务或重启产品流程。
+## 常用维护命令
+
+```bash
+./.lumine/cli wiki blueprint          # 扫描项目结构、技术栈与 9 大支柱覆盖缺口
+./.lumine/cli wiki sync --all         # 重建 .lumine/wiki.lock.json 符号级指纹基线
+./.lumine/cli wiki audit              # 深度审计结构、符号锚点、图解、ADR 与视觉可读性
+./.lumine/cli wiki lens               # 变更透视：追踪当前改动到源码符号与 Wiki 的影响
+./.lumine/cli wiki migrate            # 将旧版尾部 JSON 文档无损迁移为极简 Frontmatter + wiki.lock.json
+./.lumine/cli wiki serve              # 启动三核 HTML 工作台（项目知识 | 方案与设计 | 变更透视）
+./.lumine/cli wiki export --out dist  # 导出零依赖离线静态 HTML 站点
+```

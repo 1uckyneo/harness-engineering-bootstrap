@@ -85,7 +85,7 @@ Skill 发现方式和 Hook 能力改变自动化方式，不改变 Spec、Plan�
 
 ## 当前请求的识别
 
-可靠宿主 userTurnId 用于识别新请求；缺少时由 Agent 调用公共 session begin/show，以稳定 request-id 声明模式及可选原任务。自动续跑／Hook 重试沿用作用域，各会话独立。本机作用域不复制 Spec／Plan；阶段确认仍按实际受影响范围处理。未知范围不能静默通过，实施仍校验绑定及证据。同一作用域禁止以诊断降级绕过。社区宿主的协议测试不等于真实宿主运行，专项证据见[验证记录](validation/Lumine状态瘦身与请求上下文验证.md)。
+Lumine v3 在全部宿主上统一采用无状态工作区指纹门禁：纯问答、规划或无新增代码改动的轮次静默放行，不再要求 `WORK_STATUS` 行或 `session begin` 仪式；一旦改动源码文件，门禁核验与当前工作区指纹匹配的 `./.lumine/cli verify` 回执，未验证时仅给出一次性提醒并在同指纹下自动熔断交由人类决策。社区宿主的协议测试不等于真实宿主运行，专项证据见 [v3 四维验收矩阵](specs/archive/lumine-workbench-v3/validation.md)。
 
 ## 新版知识编排
 

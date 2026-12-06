@@ -4,7 +4,6 @@
 import { AI_WORKFLOW_SURFACES, ROOT_ADAPTER_ENTRIES, isHarnessProduct } from "../assets/harness/core/products.mjs";
 import { resolveDesignConfig } from "../assets/harness/core/project-config.mjs";
 import { withWikiLock } from "../assets/harness/wiki/files.mjs";
-import { checkStorage } from "../assets/harness/wiki/compaction.mjs";
 import { planKnowledgeMigration } from "../migration/knowledge.mjs";
 import { backupLegacy, convertLegacyProject, convertLegacySessions, finishLegacy, inspectLegacy, legacyRetirementConflicts, legacyRetirements, legacyTransition, pruneRetiredSkillDirectories, restoreLegacy } from "../migration/legacy.mjs";
 import { convertWorkStatusSession, planWorkStatusMigration } from "../migration/work-status.mjs";
@@ -112,7 +111,7 @@ function localized(relative, locale) {
 	if (locale === "en" && existsSync(local)) return local;
 	return path.join(SKILL_ROOT, "assets", relative);
 }
-function sourceMap(locale, adapters) {
+function sourceMap(locale, adapters, bundleReader = false) {
 	const map = new Map();
 	const add = (dir, prefix, filter = () => true) => {
 		for (const f of files(dir)) {
@@ -127,10 +126,11 @@ function sourceMap(locale, adapters) {
 			"managed.json"
 		].includes(rel) && !rel.startsWith("generated") && (!rel.startsWith("adapters/") || rel === "adapters/hook-bootstrap.mjs" || adapters.includes(rel.split("/")[1]));
 	});
-	add(path.join(SKILL_ROOT, "assets/wiki-reader"), ".lumine/wiki-reader");
+	if (bundleReader) {
+		add(path.join(SKILL_ROOT, "assets/wiki-reader"), ".lumine/wiki-reader");
+	}
 	add(localized("skills", locale), ".agents/skills");
 	add(path.join(SKILL_ROOT, "assets/skills/lumine-plan/vendor"), ".agents/skills/lumine-plan/vendor");
-	add(localized("docs-templates", locale), "docs/templates");
 	add(localized("docs-seed", locale), "docs");
 	for (const name of ["AGENTS.md"]) map.set(name, localized("root/" + name, locale));
 	for (const a of adapters) {
@@ -186,7 +186,7 @@ function createProposal(input, options = {}) {
 	const project = convertLegacyProject(current, inspect.childRepositories);
 	Object.assign(project, {
 		schemaVersion: current.schemaVersion === 4 || current.schemaVersion === 3 ? current.schemaVersion : 2,
-		workflowVersion: 2,
+		workflowVersion: 3,
 		locale,
 		topology: inspect.topology,
 		selectedAdapters: adapters
@@ -235,7 +235,7 @@ function createProposal(input, options = {}) {
 		});
 	};
 	const readerEntry = ".lumine/wiki-reader/reader.js";
-	const distributionFiles = [...sourceMap(locale, adapters)].sort((a, b) => Number(a[0] === readerEntry) - Number(b[0] === readerEntry));
+	const distributionFiles = [...sourceMap(locale, adapters, Boolean(options.bundleReader))].sort((a, b) => Number(a[0] === readerEntry) - Number(b[0] === readerEntry));
 	for (const [rel, f] of distributionFiles) {
 		if (options.sourceSelfUse && (rel.startsWith(".agents/skills/") || rel.startsWith(".lumine/"))) continue;
 		if (!existsSync(f)) throw new Error("Missing distribution asset: " + rel);
@@ -269,7 +269,7 @@ function createProposal(input, options = {}) {
 		schemaVersion: 2,
 		kind: "lumine-root",
 		projectId: oldMarker.projectId ?? randomUUID(),
-		distributionVersion: "2.0.0",
+		distributionVersion: "3.0.0",
 		instructions: "AGENTS.md",
 		skills: options.sourceSelfUse ? "skills/lumine-harness/assets/skills" : ".agents/skills",
 		...options.sourceSelfUse ? { runtime: "skills/lumine-harness/assets/harness" } : {},
@@ -412,7 +412,7 @@ function recoveryDir(p) {
 function verify(p, checkSources = true) {
 	if (p.schemaVersion !== 2 || sign(p) !== p.integrity) throw new Error("Proposal integrity mismatch");
 	if (p.knowledgeMode !== undefined && !["preserve", "convert"].includes(p.knowledgeMode)) throw new Error("Unknown proposal knowledge mode");
-	if (p.knowledgeMode === "preserve" && p.operations.some((op) => op.action !== "preserve" && (op.path.startsWith(".lumine/wiki-state/") || op.path.startsWith(`${p.project.wiki.root}/`)))) throw new Error("KNOWLEDGE_PRESERVE_CONFLICT: a runtime-only upgrade cannot rewrite Wiki content or state");
+	if (p.knowledgeMode === "preserve" && p.operations.some((op) => op.action !== "preserve" && (op.path.startsWith(".lumine/wiki-state/") || op.path === ".lumine/wiki.lock.json" || op.path.startsWith(`${p.project.wiki.root}/`)))) throw new Error("KNOWLEDGE_PRESERVE_CONFLICT: a runtime-only upgrade cannot rewrite Wiki content or state");
 	if (realpathSync(p.targetRoot) !== p.targetRoot) throw new Error("Project identity changed");
 	for (const op of p.operations) {
 		target(p.targetRoot, op.path);
@@ -430,18 +430,26 @@ function verifyRetainedReaderAssets(p) {
 	}
 }
 function hasCurrentKnowledgeFormat(root) {
+	const lockfile = target(root, ".lumine/wiki.lock.json");
+	if (existsSync(lockfile)) {
+		try {
+			const value = readJson(lockfile);
+			return value.schemaVersion === 1;
+		} catch {
+			return false;
+		}
+	}
 	const marker = target(root, ".lumine/wiki-state/format.json");
 	if (!existsSync(marker)) return false;
-	const value = readJson(marker);
-	return value.schemaVersion === 1 && value.knowledgeFormat === 3;
+	try {
+		const value = readJson(marker);
+		return value.schemaVersion === 1 && value.knowledgeFormat === 3;
+	} catch {
+		return false;
+	}
 }
 function verifyPreservedKnowledge(root) {
 	if (!hasCurrentKnowledgeFormat(root)) throw new Error("KNOWLEDGE_FORMAT_CHANGED: the runtime-only proposal requires the established knowledge format; preserve it and inspect the change.");
-	const checked = checkStorage(root);
-	if (!checked.ok) {
-		const issue = checked.issues[0];
-		throw new Error(`KNOWLEDGE_STORAGE_INVALID: ${issue.path}: ${issue.message}`);
-	}
 }
 function verifyKnowledgeInputs(p, requireComplete = false) {
 	if (p.knowledgeMode === "preserve") {
@@ -538,6 +546,24 @@ function applyVerifiedProposal(p, options) {
 	}
 	verifyKnowledgeInputs(p, true);
 	pruneRetiredSkillDirectories(p.targetRoot);
+	try {
+		const readerTarget = target(p.targetRoot, ".lumine/wiki-reader");
+		if (existsSync(readerTarget) && files(readerTarget).length === 0) {
+			rmSync(readerTarget, {
+				recursive: true,
+				force: true
+			});
+		}
+	} catch {}
+	try {
+		const readerDir = path.join(SKILL_ROOT, "assets/wiki-reader");
+		if (existsSync(path.join(readerDir, "index.html"))) {
+			atomic(target(p.targetRoot, ".lumine/local/reader-source.json"), Buffer.from(json({
+				readerDir,
+				updatedAt: new Date().toISOString()
+			})), 384);
+		}
+	} catch {}
 	const needsHostVerification = p.requiresHostVerification ?? p.project.selectedAdapters.length > 0;
 	journal.appliedAt ??= new Date().toISOString();
 	journal.status = needsHostVerification ? "awaiting_host_verification" : "applied";
@@ -823,6 +849,7 @@ async function main() {
 			mode: command === "upgrade" ? "upgrade" : "adopt",
 			overrides: arg(a, "--overrides") ? readJson(arg(a, "--overrides")) : undefined,
 			sourceSelfUse: a.includes("--source-self-use"),
+			bundleReader: a.includes("--bundle-reader"),
 			reviewedRetirements: arg(a, "--reviewed-retirements") ? JSON.parse(readFileSync(arg(a, "--reviewed-retirements"), "utf8")) : undefined,
 			reviewedLegacyFiles: arg(a, "--reviewed-legacy-files") ? JSON.parse(readFileSync(arg(a, "--reviewed-legacy-files"), "utf8")) : undefined
 		});

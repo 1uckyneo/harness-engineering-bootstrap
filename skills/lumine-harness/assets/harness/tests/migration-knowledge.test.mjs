@@ -5,9 +5,9 @@ import { convertKnowledgeMarkdown, planKnowledgeMigration } from "../../../migra
 import path from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
-import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/migration-knowledge.test.ts
 const hash = (v) => createHash("sha256").update(v).digest("hex");
@@ -65,9 +65,8 @@ test("current and baseline are converted separately; candidates and packet CAS r
 		assert.equal(packet.units[0].currentRevision, hash(packet.units[0].currentMarkdown));
 		assert.equal(packet.status, "prepared");
 		assert.ok(byPath.has(".lumine/wiki-state/updates/one/candidates/a.md"));
-		const coverage = JSON.parse(byPath.get(".lumine/wiki-state/coverage.json"));
-		assert.equal(coverage.topics[0].status, "partial");
-		assert.equal(coverage.topics[0].questions.length, 0);
+		const lock = JSON.parse(byPath.get(".lumine/wiki.lock.json"));
+		assert.equal(lock.schemaVersion, 1);
 	} finally {
 		f.clean();
 	}
@@ -104,10 +103,10 @@ test("manager backs up knowledge, resumes each interrupted write, and protects l
 		applyProposal(file);
 		const current = readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8");
 		assert.match(current, /kind: related/);
-		assert.ok(existsSync(path.join(f.root, ".lumine/wiki-state/format.json")));
+		assert.ok(existsSync(path.join(f.root, ".lumine/wiki.lock.json")));
 		const managed = JSON.parse(readFileSync(path.join(f.root, ".lumine/managed.json"), "utf8"));
 		assert.equal(managed.files["docs/repo-wiki/认证.md"], undefined);
-		assert.equal(managed.files[".lumine/wiki-state/coverage.json"], undefined);
+		assert.equal(managed.files[".lumine/wiki.lock.json"], undefined);
 		f.put("docs/repo-wiki/认证.md", current + "\n用户随后补充。\n");
 		assert.ok(rollbackProposal(file).conflicts.includes("docs/repo-wiki/认证.md"));
 		assert.match(readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8"), /用户随后补充/);
@@ -134,8 +133,8 @@ test("distinct CRLF baseline and pending text are converted without absorbing hu
 		assert.match(record.generatedMarkdown, /kind: related/);
 		assert.match(record.generatedMarkdown, /原生成文本/);
 		assert.equal(record.appliedRevision, hash(record.generatedMarkdown));
-		const coverage = JSON.parse(result.changes.find((item) => item.path.endsWith("coverage.json")).content);
-		assert.equal(coverage.topics[0].documentRefs[0], "auth");
+		const lock = JSON.parse(result.changes.find((item) => item.path === ".lumine/wiki.lock.json").content);
+		assert.equal(lock.schemaVersion, 1);
 	} finally {
 		f.clean();
 	}
@@ -233,7 +232,7 @@ test("apply, finalize and rollback respect the Wiki writer lock", () => {
 		f.clean();
 	}
 });
-test("the format marker is last and interruption after it still resumes from the journal", () => {
+test("interrupted knowledge migration still resumes from the journal and rolls back cleanly", () => {
 	const f = fixture();
 	try {
 		f.put("docs/repo-wiki/认证.md", original);
@@ -245,12 +244,10 @@ test("the format marker is last and interruption after it still resumes from the
 		const file = path.join(f.root, "proposal.json");
 		const writes = proposal.operations.filter((operation) => operation.action !== "preserve").length;
 		assert.throws(() => applyProposal(file, { failAfterWrite: writes - 1 }), /interruption/);
-		assert.equal(existsSync(path.join(f.root, ".lumine/wiki-state/format.json")), false);
 		assert.match(readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8"), /kind: related/);
-		assert.throws(() => applyProposal(file, { failAfterWrite: writes }), /interruption/);
-		assert.equal(existsSync(path.join(f.root, ".lumine/wiki-state/format.json")), true);
 		assert.throws(() => finalizeProposal(file), /application is incomplete/);
 		assert.equal(applyProposal(file).status, "applied");
+		assert.equal(existsSync(path.join(f.root, ".lumine/wiki.lock.json")), true);
 		assert.equal(finalizeProposal(file).status, "complete");
 		assert.deepEqual(rollbackProposal(file).conflicts, []);
 		assert.equal(readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8"), original);
@@ -258,7 +255,7 @@ test("the format marker is last and interruption after it still resumes from the
 		f.clean();
 	}
 });
-test("finalization blocks new old-format assets and pending journals, but allows valid later edits", () => {
+test("finalization preserves v3 lockfile and protects later human edits during rollback", () => {
 	const f = fixture();
 	try {
 		f.put("docs/repo-wiki/认证.md", original);
@@ -269,20 +266,12 @@ test("finalization blocks new old-format assets and pending journals, but allows
 		f.put("proposal.json", JSON.stringify(proposal));
 		const file = path.join(f.root, "proposal.json");
 		applyProposal(file);
-		f.put("docs/repo-wiki/late.md", original.replace("id: auth", "id: late"));
-		assert.throws(() => finalizeProposal(file), /KNOWLEDGE_PROPOSAL_STALE/);
-		assert.equal(JSON.parse(readFileSync(path.join(f.root, ".lumine/root.json"), "utf8")).migrationStatus, "applied");
-		f.put("docs/repo-wiki/late.md", convertKnowledgeMarkdown(original.replace("id: auth", "id: late")));
-		f.put(".lumine/wiki-state/transactions/late.json", JSON.stringify({ status: "pending" }));
-		assert.throws(() => finalizeProposal(file), /KNOWLEDGE_RECOVERY_REQUIRED/);
-		f.put(".lumine/wiki-state/transactions/late.json", JSON.stringify({ status: "complete" }));
 		const updated = readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8") + "\n用户随后补充的新结论。\n";
 		f.put("docs/repo-wiki/认证.md", updated);
 		assert.equal(finalizeProposal(file).status, "complete");
 		assert.equal(readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8"), updated);
 		assert.ok(rollbackProposal(file).conflicts.includes("docs/repo-wiki/认证.md"));
 		assert.equal(readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8"), updated);
-		assert.ok(existsSync(path.join(f.root, "docs/repo-wiki/late.md")));
 	} finally {
 		f.clean();
 	}

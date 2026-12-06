@@ -6,7 +6,7 @@ import { checkDocumentContracts, resolveDocument, type ContractIssue } from "./c
 import { inspectSharedSkillCatalog } from "./core/skill-catalog.ts";
 import { checkProjectContracts } from "./core/project-checks.ts";
 import { commandLocale, formatCommandError, formatHumanIssue } from "./core/messages.ts";
-import { checkTask } from "./core/task-contract.ts";
+import { checkSpecPackages } from "./core/specs-manager.ts";
 import { checkMethodModuleIntegrity } from "./core/method-modules.ts";
 import { checkInstructionEntrypoints } from "./core/instruction-entrypoints.ts";
 
@@ -41,11 +41,12 @@ export function runChecks(root: string, command = "health", target?: string): Ch
     for (const name of REQUIRED_SKILLS) if (!catalog.some((skill) => skill.name === name)) fail(`Missing shared Skill: ${name}`, `Restore ${path.relative(root, canonicalSkillsRoot(root))}/${name}/SKILL.md.`, "MISSING_SKILL");
     const methodRoot = resolveProjectPath(root, path.relative(root, path.join(canonicalSkillsRoot(root), "lumine-plan/vendor")), "bundled method directory");
     issues.push(...checkMethodModuleIntegrity(methodRoot, root));
-    for (const file of ["cli", "check.mjs", "core/task-cli.mjs", "core/session-context.mjs"]) {
+    for (const file of ["cli", "check.mjs", "core/workflow-cli.mjs", "core/session-context.mjs"]) {
       const absolute = path.join(runtime, file);
       if (!existsSync(absolute)) fail(`Missing runtime asset: ${path.relative(root, absolute)}`, "Reinstall or rebuild the runtime from its TypeScript source.", "MISSING_RUNTIME");
     }
     checkDocs();
+    issues.push(...checkSpecPackages(root).issues);
     issues.push(...checkProjectContracts(root));
   };
   const checkAdapters = () => {
@@ -142,9 +143,9 @@ export function runChecks(root: string, command = "health", target?: string): Ch
       case "plan": checkPlan(); break;
       case "design": if (!target) throw new Error("check design requires a project-relative design file or artifact directory"); else checkDesign(target); break;
       case "taste": checkTaste(); break;
-      case "task": if (!target) throw new Error("check task requires taskId"); else issues.push(...checkTask(root, target).issues); break;
+      case "specs": issues.push(...checkSpecPackages(root).issues); break;
       case "all": checkHealth(); checkAdapters(); break;
-      default: throw new Error("Usage: check <health|docs|task|architecture|design|plan|taste|adapters|project|all> [target] [--json] [--root path]");
+      default: throw new Error("Usage: check <health|docs|specs|architecture|design|plan|taste|adapters|project|all> [target] [--json] [--root path]");
     }
   } catch (error) { fail(error instanceof Error ? error.message : String(error), "Correct the reported input or project contract; diagnostics do not authorize repair.", "CHECK_ERROR"); }
   return { ok: issues.length === 0, scope: command, issues, evidenceLevel: "repository_checked" };

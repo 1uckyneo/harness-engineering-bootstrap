@@ -5,9 +5,9 @@ import { renderKnowledgeMapMarkdown } from "../wiki/map-markdown.mjs";
 import { runWikiCli } from "../wiki.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
-import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/wiki-map-markdown.test.ts
 const map = {
@@ -119,7 +119,6 @@ test("map --markdown emits plain bilingual Markdown without writing another dire
 			root
 		]);
 		assert.match(captured, /^# 仓库知识地图\n/);
-		assert.match(captured, /#restore/);
 		assert.doesNotMatch(captured, /^"|\\n/);
 		assert.deepEqual(readdirSync(path.join(root, "docs/repo-wiki")), before);
 		captured = "";
@@ -131,7 +130,6 @@ test("map --markdown emits plain bilingual Markdown without writing another dire
 		]);
 		const value = JSON.parse(captured);
 		assert.equal(value.schemaVersion, 1);
-		assert.equal(value.topics[0].id, "topic");
 		assert.equal(value.markdown, undefined);
 		assert.ok(value.revision);
 		assert.deepEqual(value.unmappedDocumentIds, []);

@@ -1,9 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync, openSync, closeSync, unlinkSync, readdirSync, statSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import ignore, { type Ignore } from 'ignore';
 import { loadProjectConfig } from '../core/project-config.ts';
+import { resolveHarnessRuntimeRoot } from '../core/runtime-layout.ts';
 import type { SourceRef, SourceSnapshot, WatchScope, WikiConfig } from './types.ts';
 
 export const hash = (value: string | Buffer): string => createHash('sha256').update(value).digest('hex');
@@ -174,7 +176,10 @@ export function sourcePath(root: string, config: WikiConfig, repoId: string, rel
   const repoRoot = repositoryRoot(root, config, repoId), rules = new SourceIgnoreRules(repoRoot);
   return checkedSourceLocation(sourceLocation(root, config, repoId, relative, repoRoot, rules), rules);
 }
-export interface SymbolLocation { startLine: number; endLine: number; symbolLine: number }
+export interface SymbolLocation { startLine: number; endLine: number; symbolLine: number; symbolHash: string }
+function sliceSymbolHash(lines: string[], startIndex: number, endIndex: number): string {
+  return hash(lines.slice(startIndex, endIndex + 1).map((line) => line.trimEnd()).join('\n'));
+}
 function escapeRegExp(value: string): string { return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 function leadingCommentStart(lines: string[], symbolIndex: number): number {
   let start = symbolIndex;
@@ -249,7 +254,7 @@ export function locateSourceSymbol(content: string, filePath: string, symbol: st
     ]);
     if (idx < 0) return null;
     const end = findMarkdownSectionEnd(lines, idx);
-    return { startLine: idx + 1, endLine: end + 1, symbolLine: idx + 1 };
+    return { startLine: idx + 1, endLine: end + 1, symbolLine: idx + 1, symbolHash: sliceSymbolHash(lines, idx, end) };
   }
 
   let scanFrom = 0, scanTo = lines.length - 1;
@@ -274,7 +279,7 @@ export function locateSourceSymbol(content: string, filePath: string, symbol: st
     if (matchIndex < 0) return null;
     const start = leadingCommentStart(lines, matchIndex);
     const end = findBraceBlockEnd(lines, matchIndex);
-    return { startLine: start + 1, endLine: Math.max(start + 1, end + 1), symbolLine: matchIndex + 1 };
+    return { startLine: start + 1, endLine: Math.max(start + 1, end + 1), symbolLine: matchIndex + 1, symbolHash: sliceSymbolHash(lines, start, Math.max(start, end)) };
   }
 
   if (ext === '.py') {
@@ -291,7 +296,7 @@ export function locateSourceSymbol(content: string, filePath: string, symbol: st
     if (matchIndex < 0) return null;
     const start = leadingCommentStart(lines, matchIndex);
     const end = findIndentBlockEnd(lines, matchIndex);
-    return { startLine: start + 1, endLine: Math.max(start + 1, end + 1), symbolLine: matchIndex + 1 };
+    return { startLine: start + 1, endLine: Math.max(start + 1, end + 1), symbolLine: matchIndex + 1, symbolHash: sliceSymbolHash(lines, start, Math.max(start, end)) };
   }
 
   if (ext === '.rs') {
@@ -308,7 +313,7 @@ export function locateSourceSymbol(content: string, filePath: string, symbol: st
     if (matchIndex < 0) return null;
     const start = leadingCommentStart(lines, matchIndex);
     const end = findBraceBlockEnd(lines, matchIndex);
-    return { startLine: start + 1, endLine: Math.max(start + 1, end + 1), symbolLine: matchIndex + 1 };
+    return { startLine: start + 1, endLine: Math.max(start + 1, end + 1), symbolLine: matchIndex + 1, symbolHash: sliceSymbolHash(lines, start, Math.max(start, end)) };
   }
 
   if (['.java', '.kt', '.kts', '.cs'].includes(ext)) {
@@ -324,7 +329,7 @@ export function locateSourceSymbol(content: string, filePath: string, symbol: st
     if (matchIndex < 0) return null;
     const start = leadingCommentStart(lines, matchIndex);
     const end = findBraceBlockEnd(lines, matchIndex);
-    return { startLine: start + 1, endLine: Math.max(start + 1, end + 1), symbolLine: matchIndex + 1 };
+    return { startLine: start + 1, endLine: Math.max(start + 1, end + 1), symbolLine: matchIndex + 1, symbolHash: sliceSymbolHash(lines, start, Math.max(start, end)) };
   }
 
   // TS / JS / TSX / JSX / Vue / Svelte / Generic fallback
@@ -348,7 +353,7 @@ export function locateSourceSymbol(content: string, filePath: string, symbol: st
   if (matchIndex < 0) return null;
   const start = leadingCommentStart(lines, matchIndex);
   const end = findBraceBlockEnd(lines, matchIndex);
-  return { startLine: start + 1, endLine: Math.max(start + 1, end + 1), symbolLine: matchIndex + 1 };
+  return { startLine: start + 1, endLine: Math.max(start + 1, end + 1), symbolLine: matchIndex + 1, symbolHash: sliceSymbolHash(lines, start, Math.max(start, end)) };
 }
 
 export function readSource(root: string, config: WikiConfig, source: SourceRef): { text: string; fingerprint: string; startLine: number; endLine: number; totalLines: number; resolvedSymbol?: string; resolvedSymbolLine?: number; symbolMissing?: boolean } {
@@ -540,4 +545,39 @@ export function withWikiLock<T>(root: string, callback: () => T): T {
   catch { throw new Error('WIKI_WRITE_LOCKED: inspect the owning process before removing .lumine/local/wiki/write.lock'); }
   writeFileSync(descriptor, JSON.stringify({ pid: process.pid, createdAt: new Date().toISOString() }));
   try { return callback(); } finally { closeSync(descriptor); unlinkSync(file); }
+}
+
+/** Resolves the static HTML workbench assets directory, supporting externalized Skill/Plugin sharing so business repos stay <1 MB. */
+export function resolveWikiReaderDir(root: string, runtimeUrl?: string): string {
+  const candidates: string[] = [path.join(root, '.lumine/wiki-reader')];
+  if (process.env.LUMINE_READER_DIR?.trim()) candidates.push(path.resolve(process.env.LUMINE_READER_DIR.trim()));
+  try {
+    const hintPath = path.join(root, '.lumine/local/reader-source.json');
+    if (existsSync(hintPath)) {
+      const hint = JSON.parse(readFileSync(hintPath, 'utf8')) as { readerDir?: unknown; path?: unknown };
+      const hintDir = typeof hint.readerDir === 'string' && hint.readerDir.trim()
+        ? hint.readerDir.trim()
+        : typeof hint.path === 'string' && hint.path.trim()
+          ? hint.path.trim()
+          : '';
+      if (hintDir) candidates.push(path.resolve(hintDir));
+    }
+  } catch { /* ignore unreadable local hint */ }
+  if (runtimeUrl) {
+    try {
+      const runtime = resolveHarnessRuntimeRoot(runtimeUrl);
+      candidates.push(path.join(runtime, 'wiki-reader'), path.join(runtime, '..', 'wiki-reader'));
+    } catch { /* ignore */ }
+  }
+  const home = os.homedir();
+  candidates.push(
+    path.join(home, '.agents/skills/lumine-harness/assets/wiki-reader'),
+    path.join(home, '.gemini/antigravity/skills/lumine-harness/assets/wiki-reader'),
+    path.join(home, '.codex/skills/lumine-harness/assets/wiki-reader'),
+    path.join(home, '.codex/plugins/lumine-harness/skills/lumine-harness/assets/wiki-reader')
+  );
+  for (const dir of candidates) {
+    if (existsSync(path.join(dir, 'index.html'))) return dir;
+  }
+  throw new Error('WIKI_READER_ASSETS_MISSING');
 }

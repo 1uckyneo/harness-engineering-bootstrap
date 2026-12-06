@@ -1,13 +1,14 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { loadProjectConfig } from '../core/project-config.ts';
-import { resolveHarnessRuntimeRoot } from '../core/runtime-layout.ts';
+import { loadProjectConfig, resolveProjectPath } from '../core/project-config.ts';
+import { listSpecPackages } from '../core/specs-manager.ts';
 import { auditKnowledge, inspectKnowledge, mapKnowledge, relatedKnowledge } from './engine.ts';
-import { readExplainer } from './explainers.ts';
-import { hash, inside, readSource, slash, wikiConfig } from './files.ts';
+import { analyzeChangeLens } from './change-lens.ts';
+import { readExplainer, wrapHtmlFragment } from './explainers.ts';
+import { hash, inside, readSource, resolveWikiReaderDir, slash, wikiConfig } from './files.ts';
 import { highlightCode, sourceLanguage } from './highlight.ts';
-import { baselineFor, parseDocument } from './documents.ts';
-import { visibleJson } from './transactions.ts';
+import { parseDocument, parseSourceSpecifier, readDocumentAliases } from './documents.ts';
+import { lockSourceKey, readWikiLock } from './lockfile.ts';
 import { registeredValidationDocuments } from './validation-documents.ts';
 import { parseViewBlock, viewFences, viewMarkdownText } from './view-blocks.ts';
 import type { KnowledgeDocument, SourceRef } from './types.ts';
@@ -25,16 +26,8 @@ export interface WikiExportResult {
   documents: number;
   sources: number;
   explainers: number;
+  specs: number;
   totalBytes: number;
-}
-
-function locateReaderAssets(override?: string): string {
-  if (override && existsSync(path.join(override, 'index.html'))) return override;
-  const runtime = resolveHarnessRuntimeRoot(import.meta.url);
-  const candidates = [path.join(runtime, 'wiki-reader'), path.join(runtime, '..', 'wiki-reader')];
-  const found = candidates.find((directory) => existsSync(path.join(directory, 'index.html')));
-  if (!found) throw new Error('WIKI_READER_ASSETS_MISSING');
-  return found;
 }
 
 function copyTree(from: string, to: string, skip = new Set<string>()): void {
@@ -76,11 +69,12 @@ export async function exportWikiSite(root: string, outDir: string, options: Wiki
   if (resolvedOut === resolvedRoot || inside(path.join(resolvedRoot, '.git'), resolvedOut) || inside(path.join(resolvedRoot, '.lumine'), resolvedOut)) {
     throw new Error('PATH_OUTSIDE_ROOT');
   }
-  const assets = locateReaderAssets(options.assetsRoot);
+  const assets = options.assetsRoot ?? resolveWikiReaderDir(root, import.meta.url);
   const config = wikiConfig(root);
   const project = loadProjectConfig(root);
   const includeSources = options.includeSources !== false;
   const includeHistory = options.includeHistory === true;
+  const lock = readWikiLock(root);
 
   const markerPath = path.join(root, '.lumine/root.json');
   const marker = existsSync(markerPath) ? JSON.parse(readFileSync(markerPath, 'utf8')) as { projectId?: unknown } : {};
@@ -91,21 +85,21 @@ export async function exportWikiSite(root: string, outDir: string, options: Wiki
   const allDocs = [...primary.documents, ...validation.documents];
   const map = mapKnowledge(root);
   const audit = auditKnowledge(root);
-  const aliases = visibleJson<Record<string, string>>(root, '.lumine/wiki-state/document-aliases.json', {});
+  const aliases = readDocumentAliases(root);
+  const lens = analyzeChangeLens(root);
+  const specs = listSpecPackages(root, { includeArchived: true, includeLegacy: true });
 
   const exportedAt = new Date().toISOString();
   const snapshotId = hash(JSON.stringify(allDocs.map((d) => [d.id, d.revision, d.freshness]))).slice(0, 12);
 
-  // Prepare clean export directory
   if (existsSync(resolvedOut)) {
-    for (const sub of ['data', 'explainers', 'chunks', 'fonts']) {
+    for (const sub of ['data', 'explainers', 'previews', 'chunks', 'fonts']) {
       const target = path.join(resolvedOut, sub);
       if (existsSync(target)) rmSync(target, { recursive: true, force: true });
     }
   }
   mkdirSync(resolvedOut, { recursive: true });
 
-  // Copy live reader assets (excluding manifest.json; index.html rewritten for static relative paths)
   copyTree(assets, resolvedOut, new Set(['index.html', 'manifest.json']));
   const rawIndex = readFileSync(path.join(assets, 'index.html'), 'utf8');
   writeFileSync(path.join(resolvedOut, 'index.html'), buildStaticHtml(rawIndex, config.locale), 'utf8');
@@ -121,6 +115,7 @@ export async function exportWikiSite(root: string, outDir: string, options: Wiki
 
   let exportedSources = 0;
   let exportedExplainers = 0;
+  const defaultRepoId = config.repositories[0]?.id ?? 'project';
 
   for (const doc of allDocs) {
     const docHash = hash(doc.id).slice(0, 20);
@@ -129,11 +124,25 @@ export async function exportWikiSite(root: string, outDir: string, options: Wiki
 
     let related: { id: string; relations: unknown[]; placement?: unknown } = { id: doc.id, relations: [] };
     if (doc.collection !== 'validation') {
-      try { related = relatedKnowledge(root, doc.id); } catch { /* Optional relation snapshot. */ }
+      try { related = relatedKnowledge(root, doc.id); } catch { /* optional */ }
     }
 
     const sourceFiles: Record<string, string> = {};
     const codemapSymbols: { sourceId: string; symbol: string }[] = [];
+
+    // Export zero-ceremony inline ```lumine-html blocks
+    for (const inline of (doc as KnowledgeDocument).inlineHtmlBlocks ?? []) {
+      try {
+        const { html } = readExplainer(root, doc.id, `inline:${inline.id}`, doc as KnowledgeDocument);
+        const rel = `explainers/${docHash}/${inline.id}.html`;
+        const dst = path.join(resolvedOut, rel);
+        mkdirSync(path.dirname(dst), { recursive: true });
+        writeFileSync(dst, html, 'utf8');
+        explainerFiles[`${doc.id}:inline:${inline.id}`] = rel;
+        explainerFiles[`${doc.id}:${inline.id}`] = rel;
+        exportedExplainers++;
+      } catch { /* ignore */ }
+    }
 
     for (const fence of viewFences(doc.body)) {
       try {
@@ -142,25 +151,28 @@ export async function exportWikiSite(root: string, outDir: string, options: Wiki
           for (const item of block.items) if (item.symbol) codemapSymbols.push({ sourceId: item.source, symbol: item.symbol });
         } else if (block.type === 'explainer') {
           try {
-            const { html } = readExplainer(root, doc.id, block.asset);
-            const rel = `explainers/${docHash}/${block.asset}.html`;
+            const { html } = readExplainer(root, doc.id, block.asset, doc as KnowledgeDocument);
+            const safeName = block.asset.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/\.html$/i, '');
+            const rel = `explainers/${docHash}/${safeName}.html`;
             const dst = path.join(resolvedOut, rel);
             mkdirSync(path.dirname(dst), { recursive: true });
             writeFileSync(dst, html, 'utf8');
             explainerFiles[`${doc.id}:${block.asset}`] = rel;
             exportedExplainers++;
-          } catch { /* Missing or invalid explainer gracefully falls back to inline text. */ }
+          } catch { /* ignore */ }
         }
-      } catch { /* Invalid view block retains raw text in reader. */ }
+      } catch { /* ignore */ }
     }
 
     if (includeSources && doc.sources.length) {
-      const baseline = doc.collection === 'wiki' ? baselineFor(root, doc.id) : null;
+      const lockedDoc = doc.collection === 'wiki' ? lock.documents[doc.id] : undefined;
       const requests: { key: string; source: SourceRef }[] = doc.sources.map((source) => ({ key: source.id, source }));
       for (const item of codemapSymbols) {
-        const baseSource = doc.sources.find((s) => s.id === item.sourceId);
+        const parsedSpec = parseSourceSpecifier(item.sourceId, defaultRepoId, item.symbol);
+        const baseSource = doc.sources.find((s) => s.id === item.sourceId)
+          ?? (parsedSpec ? doc.sources.find((s) => s.repoId === parsedSpec.repoId && s.path === parsedSpec.path) : undefined);
         if (!baseSource) continue;
-        const key = `${item.sourceId}#${item.symbol}`;
+        const key = `${baseSource.id}#${item.symbol}`;
         if (!requests.some((r) => r.key === key)) {
           requests.push({ key, source: { ...baseSource, symbol: item.symbol } });
         }
@@ -174,12 +186,12 @@ export async function exportWikiSite(root: string, outDir: string, options: Wiki
           const completeMarkdown = /\.md$/i.test(req.source.path) && excerpt.startLine === 1 && excerpt.endLine === excerpt.totalLines;
           let parsed: ReturnType<typeof parseDocument> | null = null;
           if (completeMarkdown) {
-            try { parsed = parseDocument(excerpt.text, sourceRelative, 'validation'); } catch { /* Keep raw excerpt readable. */ }
+            try { parsed = parseDocument(excerpt.text, sourceRelative, 'validation'); } catch { /* ignore */ }
           }
           const title = req.source.title ?? parsed?.title;
           let highlighted: Awaited<ReturnType<typeof highlightCode>> | undefined;
           if (!completeMarkdown && excerpt.text.length <= 100_000) {
-            try { highlighted = await highlightCode(excerpt.text, sourceLanguage(req.source.path)); } catch { /* Highlighting is optional. */ }
+            try { highlighted = await highlightCode(excerpt.text, sourceLanguage(req.source.path)); } catch { /* ignore */ }
           }
           const srcHash = hash(req.key).slice(0, 16);
           const srcRel = `data/sources/${docHash}-${srcHash}.json`;
@@ -189,7 +201,7 @@ export async function exportWikiSite(root: string, outDir: string, options: Wiki
             title,
             highlighted,
             ...(parsed ? { markdown: { body: parsed.body, sections: parsed.sections, title: parsed.title, path: sourceRelative, referenceFrom: `${doc.id}#source:${req.source.id}` } } : {}),
-            baselineFingerprint: baseline?.sources.fingerprints[`${req.source.repoId}:${req.source.path}`] ?? null,
+            baselineFingerprint: lockedDoc?.sources[lockSourceKey(req.source)]?.fileHash ?? lockedDoc?.sources[`${req.source.repoId}:${req.source.path}`]?.fileHash ?? null,
             observedAt: doc.checkedAt,
             readAt: exportedAt
           });
@@ -231,6 +243,29 @@ export async function exportWikiSite(root: string, outDir: string, options: Wiki
     });
   }
 
+  // Export Specs & Design HTML prototypes / Open Artifact artboards into static previews
+  const exportedSpecs = specs.map((pkg) => {
+    const specHash = hash(pkg.id).slice(0, 14);
+    const boards = pkg.designBoards.map((board) => {
+      if ((board.kind === 'html-prototype' || board.kind === 'open-artifact-board') && board.filePath) {
+        try {
+          const abs = resolveProjectPath(root, board.filePath, 'spec preview');
+          if (existsSync(abs) && statSync(abs).isFile() && statSync(abs).size <= 1_000_000) {
+            const rel = `previews/${specHash}/${board.id}.html`;
+            const dst = path.join(resolvedOut, rel);
+            mkdirSync(path.dirname(dst), { recursive: true });
+            writeFileSync(dst, wrapHtmlFragment(readFileSync(abs, 'utf8'), board.label, board.id), 'utf8');
+            return { ...board, staticUrl: `./${rel}` };
+          }
+        } catch { /* skip unreadable board */ }
+      }
+      return board;
+    });
+    return { ...pkg, designBoards: boards };
+  });
+
+  writeJsonFile(path.join(resolvedOut, 'data/specs.json'), { specs: exportedSpecs });
+  writeJsonFile(path.join(resolvedOut, 'data/lens.json'), lens);
   writeJsonFile(path.join(resolvedOut, 'data/search-index.json'), searchIndex);
   writeJsonFile(path.join(resolvedOut, 'data/bootstrap.json'), {
     mode: 'static',
@@ -262,11 +297,15 @@ export async function exportWikiSite(root: string, outDir: string, options: Wiki
       summary: audit.blueprint.summary
     },
     auditSummary: audit.summary,
+    specsCount: exportedSpecs.filter((s) => !s.archived).length,
+    lensSummary: lens.summary,
     documentFiles,
     aliases,
     explainerFiles
   });
-  writeJsonFile(path.join(resolvedOut, '.lumine-static-export.json'), { schemaVersion: 1, exportedAt, snapshotId, documents: allDocs.length, sources: exportedSources, explainers: exportedExplainers });
+  writeJsonFile(path.join(resolvedOut, '.lumine-static-export.json'), {
+    schemaVersion: 1, exportedAt, snapshotId, documents: allDocs.length, sources: exportedSources, explainers: exportedExplainers, specs: exportedSpecs.length
+  });
 
   return {
     outDir: resolvedOut,
@@ -275,6 +314,7 @@ export async function exportWikiSite(root: string, outDir: string, options: Wiki
     documents: allDocs.length,
     sources: exportedSources,
     explainers: exportedExplainers,
+    specs: exportedSpecs.length,
     totalBytes: directoryBytes(resolvedOut)
   };
 }

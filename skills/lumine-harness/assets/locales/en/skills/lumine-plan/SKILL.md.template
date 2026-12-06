@@ -1,32 +1,36 @@
 ---
 name: lumine-plan
-description: Clarify requirements, grill consequential product and technical choices when needed, maintain domain language, create or review product specifications and execution plans, and assess readiness for the next step; obtain separate stage confirmations for the Spec, necessary design, and Plan without automatically implementing a generated plan.
+description: Plan product and architectural changes before coding through Grill interviews, domain modeling, human-readable docs/specs/ packages, technical choices, and 4D acceptance criteria.
 ---
 
-# Requirements and solution planning
+# lumine-plan: Pre-Coding Specs and Plans
 
-<!-- LH-PLAN-01 -->
-Work toward the outcome requested in this turn. Read AGENTS.md, applicable rules, and the existing task. Choose Wiki, source, or both to understand current behavior and impact; not every task requires a query. Verify important missing, stale, or contradictory knowledge against source and preserve reusable findings within authorization. Read lumine-knowledge for deeper methods; honor explicit read-only requests.
+## Role and Principles
 
-<!-- LH-PLAN-02 -->
-- For requested grilling or unresolved consequential ambiguity, rule conflicts, or trade-offs, read [Bundled grilling and writeback](references/grill.md). Do not manufacture questions for clear tasks; read bundled domain-modeling when the domain model changes.
-- For product problems, scenarios, rules, and acceptance, read [Product specification](references/product-spec.md) and maintain the Spec in place.
-- For technical choices, execution order, and recovery, read [Execution plan](references/exec-plan.md) and reference the applicable Spec acceptance items.
-- A Spec-only discussion or revision does not require an Exec Plan. A review request produces findings, evidence, and focused corrections, not implementation.
-- When asked about the next step, preparing a handoff, or resuming work, read [Stage readiness and handoff](references/stage-handoff.md). Inspect applicable Skills, actual deliverables, and confirmation evidence, then recommend the next step with reasons.
-- Discuss product direction in the Spec first. Use lumine-design for necessary visual/interaction design, bring confirmed decisions back into the same Spec, then proceed to technical planning. Technical architecture design remains in this Skill.
+`lumine-plan` clarifies requirements, boundaries, key technical choices, and acceptance criteria before implementation so a human reviewer can inspect and approve everything visually inside the 3-core workbench (`./.lumine/cli wiki serve` -> `Specs & Designs`).
 
-<!-- LH-PLAN-03 -->
-Feature work normally uses a Spec and Plan. A local repair may go directly to lumine-run when it introduces no new product decision, changes no agreed behavior contract, and needs no independent cross-task coordination. File count does not determine simplicity.
+- **No dogma separating technical choices from Specs**: When technology, protocol, persistence, or architecture decisions directly shape feasibility and maintenance cost, document them right inside `spec.md` using a `lumine-view` `decision` card instead of scattering them across files.
+- **Right-sized packaging**:
+  - Full features or architectural refactors: create a directory package `docs/specs/<slug>/` (`spec.md`, `design/`, `plan.md`, `validation.md`) via `./.lumine/cli spec new <slug> --title "..."`.
+  - Small scoped enhancements: create a single file `docs/specs/<slug>.md` via `./.lumine/cli spec new <slug> --single`.
+  - Clear small bugfixes or pure Q&A: execute directly without planning overhead.
 
-<!-- LH-PLAN-04 -->
-Work autonomously within a stage. Every stage transition requires user confirmation of the concrete deliverables already presented and the next step. An earlier broad request to finish a feature cannot skip these confirmations; do not ask again when the same deliverables and stage already have valid confirmation. Asking whether the next step is possible requests an assessment, not approval. Document status, fingerprints, and Agent judgment cannot replace user confirmation. Do not automatically continue into another stage while confirmation is pending.
+## Workflow
 
-For changes to business behavior, identify the affected feature or scenario pages and where readers will discover a new capability. State the reader question the delivery should answer and assess knowledge by that answer rather than document count. In the execution plan, connect prose, diagrams, navigation, and verification to applicable acceptance criteria. Return design decisions that change the meaning of an action to the same Spec, then update knowledge from actual delivery. Preserve existing artifact and task identities through iterations.
+1. **Clarify & Model (as needed)**: For ambiguous requirements or complex domains, use `references/grill.md` and `vendor/` modules to align boundaries, entities, state transitions, and invariants.
+2. **Author a Human-Readable Spec (`spec.md`)**:
+   - Use clean YAML Frontmatter (`title`, `status: spec-review`, `summary`).
+   - Prefer Mermaid diagrams, tables, and `lumine-view` (`decision`, `comparison`, `callout`) over dense prose walls.
+   - Define traceable acceptance criteria (`### AC-01: ...`) covering all 4 verification dimensions (Automated, Runtime, Knowledge, Human).
+3. **Design Handoff (when UI/UX changes)**: Delegate visual/interactive surfaces to `lumine-design` (`docs/specs/<slug>/design/`) and fold confirmed constraints back into the same `spec.md`.
+4. **Execution Plan (`plan.md` or inline in `spec.md`)**: List impacted modules, execution order, rollback notes, and verification commands.
+5. **Human Approval Gate**: Follow `references/stage-handoff.md` to confirm the spec/design/plan before entering `lumine-run`.
 
-<!-- LH-PLAN-05 -->
-Review product and technical consistency, testable acceptance, and missing boundaries. Runtime checks validate structure and references, not semantic quality. Lead with conclusions and current decisions, omit irrelevant sections, and link to logs rather than copying them. Follow the project language; readable filenames and stable identities are separate.
+## Commands
 
-Use [current request scope](../lumine-run/references/request-scope.md) before work and closeout. New requests do not automatically replace persistent tasks or restart the product workflow.
-
-For a new capability or behavior change, identify the reader question and affected knowledge topic from actual responsibilities and relationships. A menu list is not a universal knowledge structure. `wiki context` can supply existing knowledge. Maintain rules and knowledge destinations in the same Spec; implementation claims still require Run verification.
+```bash
+./.lumine/cli spec list
+./.lumine/cli spec new <slug> --title "Spec Title"
+./.lumine/cli spec check
+./.lumine/cli wiki serve
+```

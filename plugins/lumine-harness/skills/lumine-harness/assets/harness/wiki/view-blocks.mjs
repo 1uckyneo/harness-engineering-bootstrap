@@ -20,8 +20,31 @@ function id(value, label) {
 	if (!/^[a-zA-Z][a-zA-Z0-9_.-]*$/.test(result)) throw new Error(`${label}: expected a stable identifier`);
 	return result;
 }
-function array(value, label, max) {
-	if (!Array.isArray(value) || !value.length || value.length > max) throw new Error(`${label}: expected 1–${max} items`);
+/** Accepts either a stable source ID or a direct relative source path (optionally with repoId: prefix and #symbol / #L10-L30 anchor). */
+function sourceRef(value, label) {
+	const result = text(value, label, 400).trim();
+	if (/[\r\n\x00-\x1f\\]/.test(result) || result.startsWith("/") || result.split("/").includes("..")) {
+		throw new Error(`${label}: invalid source reference`);
+	}
+	return result;
+}
+function assetRef(value, label) {
+	const result = text(value, label, 300).trim();
+	if (/[\r\n\x00-\x1f\\]/.test(result) || result.startsWith("/") || result.split("/").includes("..")) {
+		throw new Error(`${label}: invalid asset reference`);
+	}
+	if (/^[a-z][a-z0-9+.-]*:/i.test(result) && !result.startsWith("inline:")) {
+		throw new Error(`${label}: URL assets are not allowed`);
+	}
+	return result;
+}
+function symbolText(value, label) {
+	const sym = text(value, label, 200);
+	if (/[\r\n\x00-\x1f]/.test(sym)) throw new Error(`${label}: invalid characters`);
+	return sym.trim();
+}
+function array(value, label, max, min = 1) {
+	if (!Array.isArray(value) || value.length < min || value.length > max) throw new Error(`${label}: expected ${min}–${max} items`);
 	return value;
 }
 function unique(ids, label) {
@@ -41,7 +64,7 @@ function code(value) {
 	};
 	if (!/^[a-zA-Z0-9_+-]+$/.test(result.language)) throw new Error("language: unsupported identifier");
 	if (row.caption !== undefined) result.caption = text(row.caption, "caption", 500);
-	if (row.source !== undefined) result.source = id(row.source, "source");
+	if (row.source !== undefined) result.source = sourceRef(row.source, "source");
 	return result;
 }
 function parseViewBlock(yaml) {
@@ -88,7 +111,7 @@ function parseViewBlock(yaml) {
 					body: text(item.body, "step.body")
 				};
 				if (item.nodes !== undefined) result.nodes = array(item.nodes, "nodes", 20).map((node) => id(node, "node"));
-				if (item.source !== undefined) result.source = id(item.source, "source");
+				if (item.source !== undefined) result.source = sourceRef(item.source, "source");
 				if (item.code !== undefined) result.code = code(item.code);
 				return result;
 			});
@@ -106,7 +129,7 @@ function parseViewBlock(yaml) {
 				"columns",
 				"rows"
 			], "comparison");
-			const columns = array(row.columns, "columns", 4).map((value) => {
+			const columns = array(row.columns, "columns", 6).map((value) => {
 				const column = object(value, "column");
 				keys(column, ["id", "title"], "column");
 				return {
@@ -118,7 +141,7 @@ function parseViewBlock(yaml) {
 			const rows = array(row.rows, "rows", 30).map((value) => {
 				const entry = object(value, "row");
 				keys(entry, ["label", "values"], "row");
-				const values = array(entry.values, "values", 4).map((value) => text(value, "value", 5e3));
+				const values = array(entry.values, "values", 6).map((value) => text(value, "value", 5e3));
 				if (values.length !== columns.length) throw new Error("row: values must correspond to every column");
 				return {
 					label: text(entry.label, "row.label", 160),
@@ -186,11 +209,11 @@ function parseViewBlock(yaml) {
 			const result = {
 				...base,
 				type: "explainer",
-				asset: id(row.asset, "asset"),
+				asset: assetRef(row.asset, "asset"),
 				text: text(row.text, "text")
 			};
 			if (row.height !== undefined) {
-				if (!Number.isInteger(row.height) || Number(row.height) < 180 || Number(row.height) > 900) throw new Error("height: expected 180–900");
+				if (!Number.isInteger(row.height) || Number(row.height) < 180 || Number(row.height) > 1200) throw new Error("height: expected 180–1200");
 				result.height = Number(row.height);
 			}
 			if (row.input !== undefined) {
@@ -218,13 +241,9 @@ function parseViewBlock(yaml) {
 				const item = {
 					layer: text(entry.layer, "codemap.layer", 80),
 					role: text(entry.role, "codemap.role", 500),
-					source: id(entry.source, "codemap.source")
+					source: sourceRef(entry.source, "codemap.source")
 				};
-				if (entry.symbol !== undefined) {
-					const sym = text(entry.symbol, "codemap.symbol", 200);
-					if (/[\r\n\x00-\x1f]/.test(sym)) throw new Error("codemap.symbol: invalid characters");
-					item.symbol = sym.trim();
-				}
+				if (entry.symbol !== undefined) item.symbol = symbolText(entry.symbol, "codemap.symbol");
 				if (entry.note !== undefined) item.note = text(entry.note, "codemap.note", 500);
 				return item;
 			});
@@ -258,7 +277,7 @@ function parseViewBlock(yaml) {
 				if (row.basis !== "documented" && row.basis !== "inferred") throw new Error("decision.basis: expected documented or inferred");
 				result.basis = row.basis;
 			}
-			if (row.source !== undefined) result.source = id(row.source, "decision.source");
+			if (row.source !== undefined) result.source = sourceRef(row.source, "decision.source");
 			return result;
 		}
 		case "callout": {
@@ -276,8 +295,103 @@ function parseViewBlock(yaml) {
 				tone,
 				body: text(row.body, "callout.body", 12e3)
 			};
-			if (row.source !== undefined) result.source = id(row.source, "callout.source");
+			if (row.source !== undefined) result.source = sourceRef(row.source, "callout.source");
 			return result;
+		}
+		case "tabs": {
+			keys(row, [...common, "tabs"], "tabs");
+			const tabs = array(row.tabs, "tabs", 12, 2).map((value) => {
+				const entry = object(value, "tabs.tab");
+				keys(entry, [
+					"id",
+					"label",
+					"badge",
+					"body",
+					"code",
+					"source",
+					"symbol"
+				], "tabs.tab");
+				const tab = {
+					id: id(entry.id, "tabs.tab.id"),
+					label: text(entry.label, "tabs.tab.label", 80),
+					body: text(entry.body, "tabs.tab.body", 16e3)
+				};
+				if (entry.badge !== undefined) tab.badge = text(entry.badge, "tabs.tab.badge", 40);
+				if (entry.code !== undefined) tab.code = code(entry.code);
+				if (entry.source !== undefined) tab.source = sourceRef(entry.source, "tabs.tab.source");
+				if (entry.symbol !== undefined) tab.symbol = symbolText(entry.symbol, "tabs.tab.symbol");
+				return tab;
+			});
+			unique(tabs.map((tab) => tab.id), "tabs");
+			return {
+				...base,
+				type: "tabs",
+				tabs
+			};
+		}
+		case "metrics": {
+			keys(row, [...common, "items"], "metrics");
+			const items = array(row.items, "items", 12).map((value) => {
+				const entry = object(value, "metrics.item");
+				keys(entry, [
+					"label",
+					"value",
+					"hint",
+					"tone",
+					"source"
+				], "metrics.item");
+				const item = {
+					label: text(entry.label, "metrics.label", 100),
+					value: text(String(entry.value ?? ""), "metrics.value", 100)
+				};
+				if (entry.hint !== undefined) item.hint = text(entry.hint, "metrics.hint", 300);
+				if (entry.tone !== undefined) {
+					if (entry.tone !== "default" && entry.tone !== "good" && entry.tone !== "warn") throw new Error("metrics.tone: expected default, good or warn");
+					item.tone = entry.tone;
+				}
+				if (entry.source !== undefined) item.source = sourceRef(entry.source, "metrics.source");
+				return item;
+			});
+			return {
+				...base,
+				type: "metrics",
+				items
+			};
+		}
+		case "design-showcase": {
+			keys(row, [
+				...common,
+				"kind",
+				"items"
+			], "design-showcase");
+			const kind = row.kind;
+			if (kind !== "html-prototypes" && kind !== "open-artifact" && kind !== "in-place") {
+				throw new Error("design-showcase.kind: expected html-prototypes, open-artifact or in-place");
+			}
+			const items = array(row.items, "items", 24).map((value) => {
+				const entry = object(value, "design-showcase.item");
+				keys(entry, [
+					"label",
+					"path",
+					"routeUrl",
+					"componentPath",
+					"states",
+					"note"
+				], "design-showcase.item");
+				const item = { label: text(entry.label, "design-showcase.label", 120) };
+				if (entry.path !== undefined) item.path = assetRef(entry.path, "design-showcase.path");
+				if (entry.routeUrl !== undefined) item.routeUrl = text(entry.routeUrl, "design-showcase.routeUrl", 400);
+				if (entry.componentPath !== undefined) item.componentPath = sourceRef(entry.componentPath, "design-showcase.componentPath");
+				if (entry.states !== undefined) item.states = array(entry.states, "design-showcase.states", 12).map((s) => text(s, "design-showcase.state", 60));
+				if (entry.note !== undefined) item.note = text(entry.note, "design-showcase.note", 500);
+				return item;
+			});
+			return {
+				...base,
+				type: "design-showcase",
+				kind,
+				items
+			};
 		}
 		default: throw new Error("view: unsupported type");
 	}
@@ -295,6 +409,9 @@ function viewBlockText(block) {
 		case "codemap": return title + block.items.map((item) => `[${item.layer}] ${item.role}${item.symbol ? ` (${item.symbol})` : ""}${item.note ? ` — ${item.note}` : ""}`).join("\n");
 		case "decision": return `${title}选定方案：${block.choice}\n${block.alternatives?.length ? `备选方案：${block.alternatives.join("；")}\n` : ""}选型依据：${block.rationale}${block.tradeoffs ? `\n取舍与边界：${block.tradeoffs}` : ""}`;
 		case "callout": return `${title}[${block.tone}] ${block.body}`;
+		case "tabs": return title + block.tabs.map((tab) => `[${tab.label}] ${tab.body}${tab.code ? `\n${tab.code.code}` : ""}`).join("\n\n");
+		case "metrics": return title + block.items.map((item) => `${item.label}: ${item.value}${item.hint ? ` (${item.hint})` : ""}`).join("\n");
+		case "design-showcase": return title + block.items.map((item) => `${item.label}${item.path ? ` [${item.path}]` : ""}${item.componentPath ? ` (${item.componentPath})` : ""}${item.routeUrl ? ` ${item.routeUrl}` : ""}${item.note ? ` — ${item.note}` : ""}`).join("\n");
 	}
 }
 function viewFences(markdown) {
@@ -322,16 +439,90 @@ function viewFences(markdown) {
 	}
 	return result;
 }
+function stripHtmlToText(html) {
+	return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&amp;/gi, "&").replace(/&quot;/gi, "\"").replace(/\s+/g, " ").trim();
+}
+function parseHtmlFenceAttrs(info, fallbackIndex) {
+	const attrs = {};
+	const rest = info.replace(/^lumine-html\b/i, "").trim();
+	for (const match of rest.matchAll(/([a-zA-Z_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s]+))/g)) {
+		attrs[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? "";
+	}
+	const blockId = attrs.id && /^[a-zA-Z][a-zA-Z0-9_.-]*$/.test(attrs.id) ? attrs.id : `html-${fallbackIndex}`;
+	const title = attrs.title?.trim() || `Interactive HTML ${fallbackIndex}`;
+	const rawHeight = attrs.height ? Number(attrs.height) : undefined;
+	const height = rawHeight !== undefined && Number.isInteger(rawHeight) && rawHeight >= 180 && rawHeight <= 1200 ? rawHeight : undefined;
+	const src = attrs.src?.trim() || undefined;
+	return {
+		id: blockId,
+		title,
+		...height ? { height } : {},
+		...src ? { src } : {}
+	};
+}
+/** Extracts zero-ceremony ```lumine-html interactive HTML blocks directly from Markdown. */
+function htmlFences(markdown) {
+	const lines = markdown.split("\n");
+	const result = [];
+	let fence = null;
+	for (let index = 0; index < lines.length; index++) {
+		if (!fence) {
+			const open = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/.exec(lines[index]);
+			if (open) {
+				const info = open[2].trim();
+				fence = {
+					char: open[1][0],
+					size: open[1].length,
+					start: index,
+					info,
+					isHtml: /^lumine-html(?:\s|$)/i.test(info)
+				};
+			}
+		} else {
+			const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(lines[index]);
+			if (!close || close[1][0] !== fence.char || close[1].length < fence.size) continue;
+			if (fence.isHtml) {
+				const html = lines.slice(fence.start + 1, index).join("\n").trim();
+				const meta = parseHtmlFenceAttrs(fence.info, result.length + 1);
+				result.push({
+					...meta,
+					html,
+					text: stripHtmlToText(html) || meta.title,
+					line: fence.start + 1,
+					endLine: index + 1
+				});
+			}
+			fence = null;
+		}
+	}
+	return result;
+}
 /** Derived search text; never write this projection back over the Markdown source. */
 function viewMarkdownText(markdown) {
 	const lines = markdown.split("\n");
-	for (const fence of viewFences(markdown).reverse()) {
+	const replacements = [];
+	for (const fence of viewFences(markdown)) {
 		try {
-			lines.splice(fence.line - 1, fence.endLine - fence.line + 1, viewBlockText(parseViewBlock(fence.value)));
+			replacements.push({
+				line: fence.line,
+				endLine: fence.endLine,
+				text: viewBlockText(parseViewBlock(fence.value))
+			});
 		} catch {}
+	}
+	for (const fence of htmlFences(markdown)) {
+		replacements.push({
+			line: fence.line,
+			endLine: fence.endLine,
+			text: `${fence.title}\n${fence.text}`
+		});
+	}
+	replacements.sort((a, b) => b.line - a.line);
+	for (const item of replacements) {
+		lines.splice(item.line - 1, item.endLine - item.line + 1, item.text);
 	}
 	return lines.join("\n");
 }
 
 //#endregion
-export { parseViewBlock, viewBlockText, viewFences, viewMarkdownText };
+export { htmlFences, parseHtmlFenceAttrs, parseViewBlock, stripHtmlToText, viewBlockText, viewFences, viewMarkdownText };

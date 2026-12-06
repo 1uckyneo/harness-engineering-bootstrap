@@ -3,7 +3,7 @@ set -euo pipefail
 skill_root="$(cd "$(dirname "$0")/.." && pwd)"
 node --input-type=module - "$skill_root" <<'JS'
 import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {pathToFileURL} from 'node:url';
-const root=process.argv[2];const required=['SKILL.md','assets/root/AGENTS.md','assets/harness/cli','assets/harness/root.json','assets/harness/project.json','assets/harness/check.mjs','assets/harness/wiki.mjs','assets/harness/core/task-cli.mjs','assets/harness/core/method-modules.mjs','assets/harness/adapter-capabilities.json','assets/wiki-reader/index.html','assets/wiki-reader/reader.js','assets/wiki-reader/manifest.json','scripts/harness-manager.mjs','migration/legacy.mjs'];
+const root=process.argv[2];const required=['SKILL.md','assets/root/AGENTS.md','assets/harness/cli','assets/harness/root.json','assets/harness/project.json','assets/harness/check.mjs','assets/harness/wiki.mjs','assets/harness/core/workflow-cli.mjs','assets/harness/core/method-modules.mjs','assets/harness/adapter-capabilities.json','assets/wiki-reader/index.html','assets/wiki-reader/reader.js','assets/wiki-reader/manifest.json','scripts/harness-manager.mjs','migration/legacy.mjs'];
 for(const f of required)assert.ok(fs.existsSync(path.join(root,f)),'Missing '+f);
 const names=['lumine-design','lumine-knowledge','lumine-plan','lumine-run'];assert.deepEqual(fs.readdirSync(path.join(root,'assets/skills')).filter(n=>!n.startsWith('.')).sort(),names);
 function files(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):e.isFile()?[path.join(dir,e.name)]:[]);}

@@ -6,9 +6,8 @@ import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
 import { contextKnowledge, impactKnowledge } from '../wiki/context.ts';
-import { checkWiki, prepareUpdate, queryKnowledge, relatedKnowledge, showKnowledge } from '../wiki/engine.ts';
+import { checkWiki, mapKnowledge, queryKnowledge, relatedKnowledge, showKnowledge } from '../wiki/engine.ts';
 import { parseDocument } from '../wiki/documents.ts';
-import { applyTransaction, recoverTransactions, visibleText, withWikiReadScope } from '../wiki/transactions.ts';
 import { hash } from '../wiki/files.ts';
 
 function fixture() {
@@ -39,7 +38,6 @@ test('context grounds a task in explanations, relations and full rule references
     assert.ok(auth.matches.some(match => /仅当.*且未过期.*即使缓存命中也不能/.test(match.excerpt)));
     assert.ok(result.requiredReading.some(rule => rule.id === 'security' && rule.readFull));
     assert.equal(result.ruleRouting.instructions, 'AGENTS.md');
-    assert.ok(result.topics.some(topic => topic.id === 'authentication'));
     assert.ok(result.cards.some(card => card.id === 'session') || result.related.some(related => related.id === 'session'));
     assert.ok(!result.cards.some(card => card.id === 'history'));
     assert.equal(showKnowledge(f.root, 'security#behavior').body.includes('不得采用默认密钥'), true);
@@ -75,19 +73,8 @@ test('impact links changed and deleted sources to scoped pages, rules and one-ho
   } finally { f.close(); }
 });
 
-test('prepared work exposes reader intent, affected positions and human preservation explicitly', () => {
+test('reading intent metadata validates strictly', () => {
   const f = fixture(); try {
-    const briefing = { question: '如何读懂认证边界？', audience: '新同事', purpose: '解释条件与例外', preserve: ['保留不得采用默认密钥的约束'] };
-    const packet = prepareUpdate(f.root, [], { schemaVersion: 1, changes: [{ kind: 'update', id: 'auth' }], briefing });
-    assert.deepEqual(packet.briefing, briefing);
-    const unit = packet.units[0];
-    assert.equal(unit.briefing?.humanEdits, true, 'without a generated baseline the current text remains protected');
-    assert.equal(unit.briefing?.intent?.audience, '新同事');
-    assert.ok(unit.briefing?.questions.includes('令牌如何验证？'));
-    assert.ok(unit.briefing?.related.includes('session'));
-    assert.ok(unit.briefing?.sections.includes('auth#behavior'));
-    assert.match(unit.currentMarkdown!, /即使缓存命中也不能跳过/);
-    assert.throws(() => prepareUpdate(f.root, [], { schemaVersion: 1, changes: [{ kind: 'update', id: 'auth' }], briefing: { question: '' } }), /BRIEFING_INVALID/);
     assert.throws(() => parseDocument(f.make('x', '无效', '', { reading: { question: [] } }), 'docs/repo-wiki/x.md'), /READING_INTENT_INVALID/);
   } finally { f.close(); }
 });
@@ -104,78 +91,9 @@ test('read caches follow external text, aliases and navigation; response mutatio
     f.put('.lumine/wiki-state/document-aliases.json', { old: 'session#behavior' });
     assert.equal(showKnowledge(f.root, 'old').id, 'session');
     const nav = JSON.parse(f.read('.lumine/wiki-state/navigation.json')); nav.groups[0].sections[0].title = '理解机制'; f.put('.lumine/wiki-state/navigation.json', nav);
-    assert.equal(relatedKnowledge(f.root, 'auth').placement?.title, '理解机制');
+    assert.equal(mapKnowledge(f.root).navigation.groups[0].sections[0].title, '理解机制');
     f.put('docs/repo-wiki/cli.md', f.make('cli', '命令行参数', '输出。', { sources: [], relations: [{ target: 'auth#behavior', kind: 'depends_on' }] }));
     assert.ok(relatedKnowledge(f.root, 'auth').relations.some(relation => relation.target === 'cli'));
-  } finally { f.close(); }
-});
-
-test('interrupted writes stay invisible to a warmed reader; recovery exposes the whole completed group', () => {
-  const f = fixture(); try {
-    const before = f.read('docs/repo-wiki/auth.md'), after = before.replace('令牌认证', '已恢复认证');
-    showKnowledge(f.root, 'auth');
-    assert.throws(() => applyTransaction(f.root, { schemaVersion: 1, id: 'interrupted', status: 'pending', mutations: [{ path: 'docs/repo-wiki/auth.md', before, after }] }, 1), /INJECTED_INTERRUPTION/);
-    assert.equal(showKnowledge(f.root, 'auth').title, '令牌认证');
-    recoverTransactions(f.root);
-    assert.equal(showKnowledge(f.root, 'auth').title, '已恢复认证');
-    const transactionBytes = f.read('.lumine/wiki-state/transactions/interrupted.json');
-    for (let i = 0; i < 100; i++) { recoverTransactions(f.root); relatedKnowledge(f.root, 'auth'); }
-    assert.equal(f.read('.lumine/wiki-state/transactions/interrupted.json'), transactionBytes);
-  } finally { f.close(); }
-});
-
-test('ordinary reading does not resolve historical full-text references or write derived shared state', () => {
-  const f = fixture(); try {
-    for (let i = 0; i < 500; i++) f.put(`.lumine/wiki-state/transactions/old-${i}.json`, { schemaVersion: 3, kind: 'lumine-wiki-state', value: { schemaVersion: 1, id: `old-${i}`, status: 'complete', mutations: [{ path: 'docs/repo-wiki/auth.md', before: { $lumineObject: 'f'.repeat(64), bytes: 8, kind: 'text' }, after: null }] } });
-    const before = hash(f.read('docs/repo-wiki/auth.md'));
-    for (let i = 0; i < 3; i++) assert.ok(relatedKnowledge(f.root, 'auth').relations.some(relation => relation.target === 'session'));
-    assert.equal(showKnowledge(f.root, 'auth').title, '令牌认证');
-    assert.equal(hash(f.read('docs/repo-wiki/auth.md')), before);
-  } finally { f.close(); }
-});
-
-test('known legacy completed receipts remain readable and never replay; malformed or unknown journals fail', () => {
-  const f = fixture(); try {
-    const old = { id: 'legacy', status: 'complete', path: 'docs/repo-wiki/auth.md', content: 'old generated text', baseline: { schemaVersion: 2 }, previousRevision: hash('older') };
-    const receipt = '.lumine/wiki-state/transactions/legacy.json';
-    const current = f.read('docs/repo-wiki/auth.md');
-    for (const value of [old, { schemaVersion: 3, kind: 'lumine-wiki-state', value: old }]) {
-      f.put(receipt, value); const bytes = f.read(receipt);
-      assert.equal(showKnowledge(f.root, 'auth').title, '令牌认证');
-      assert.ok(relatedKnowledge(f.root, 'auth').relations.some(relation => relation.target === 'session'));
-      assert.deepEqual(recoverTransactions(f.root), []);
-      assert.equal(f.read('docs/repo-wiki/auth.md'), current);
-      assert.equal(f.read(receipt), bytes);
-    }
-    for (const value of [
-      { ...old, content: null }, { ...old, path: undefined },
-      { ...old, baseline: { schemaVersion: 99 } }, { ...old, id: 'different-file' },
-      { ...old, schemaVersion: 99 }, { ...old, status: 'pending' },
-      { schemaVersion: 1, status: 'complete', mutations: [] },
-      { schemaVersion: 4, kind: 'lumine-wiki-state', value: old }
-    ]) {
-      f.put(receipt, value);
-      assert.throws(() => showKnowledge(f.root, 'auth'), /TRANSACTION_RECORD_INVALID|STORAGE_RECORD_UNKNOWN|STORAGE_RECORD_INVALID/);
-    }
-  } finally { f.close(); }
-});
-
-test('same-size journal replacement preserving mtime invalidates the reader transaction view', () => {
-  const f = fixture(); try {
-    const original = f.read('docs/repo-wiki/auth.md');
-    const alternate = original.replaceAll('令牌认证', '会话机制');
-    const relative = '.lumine/wiki-state/transactions/replace.json';
-    const file = path.join(f.root, relative), temporary = `${file}.tmp`;
-    const journal = (before: string) => ({ schemaVersion: 1, id: 'replace', status: 'pending', mutations: [{ path: 'docs/repo-wiki/auth.md', before, after: original }] });
-    f.put(relative, journal(original)); utimesSync(file, 1000000000, 1000000000);
-    const first = statSync(file, { bigint: true });
-    assert.equal(showKnowledge(f.root, 'auth').title, '令牌认证');
-    writeFileSync(temporary, JSON.stringify(journal(alternate))); utimesSync(temporary, 1000000000, 1000000000);
-    renameSync(temporary, file);
-    const second = statSync(file, { bigint: true });
-    assert.equal(second.size, first.size); assert.equal(second.mtimeNs, first.mtimeNs);
-    assert.notEqual(second.ino, first.ino);
-    assert.equal(showKnowledge(f.root, 'auth').title, '会话机制');
   } finally { f.close(); }
 });
 
@@ -186,7 +104,7 @@ test('CLI exposes localized task context, JSON impact and the exact public help'
     const run = (...args: string[]) => spawnSync(process.execPath, [...loader, cli, ...args, '--root', f.root], { encoding: 'utf8' });
     const context = run('context', '令牌认证', '--reference', 'auth', '--json');
     assert.equal(context.status, 0, context.stderr); assert.equal(JSON.parse(context.stdout).question, '令牌认证');
-    const prose = run('context', '令牌认证'); assert.equal(prose.status, 0, prose.stderr); assert.match(prose.stdout, /任务背景/); assert.match(prose.stdout, /完整读取/);
+    const prose = run('context', '令牌认证'); assert.equal(prose.status, 0, prose.stderr); assert.match(prose.stdout, /任务背景/);
     const impact = run('impact', 'library:src/auth.ts', '--json'); assert.equal(impact.status, 0, impact.stderr); assert.ok(JSON.parse(impact.stdout).candidateOnly);
     const help = run('--help', '--json'); assert.equal(help.status, 0); assert.ok(JSON.parse(help.stdout).commands.some((command: string) => command.startsWith('wiki context')));
     const invalid = run('impact', 'src/auth.ts', '--json'); assert.equal(invalid.status, 1); assert.equal(JSON.parse(invalid.stderr).code, 'IMPACT_PATH_INVALID');
@@ -234,66 +152,4 @@ test('required rules are collected before related suggestions and budgets are tr
     assert.equal(limited.omitted.related, 13 - limited.related.length);
     assert.deepEqual(limited.requiredReading, full.requiredReading);
   } finally { f.close(); }
-});
-
-function concurrentWrite(root: string, transaction: unknown, writes: Record<string, string>) {
-  const script = `const fs=require('node:fs'),path=require('node:path');const [root,transaction,writes]=process.argv.slice(1);const tx=JSON.parse(transaction);fs.mkdirSync(path.join(root,'.lumine/wiki-state/transactions'),{recursive:true});fs.writeFileSync(path.join(root,'.lumine/wiki-state/transactions/concurrent.json'),JSON.stringify(tx));for(const [file,text] of Object.entries(JSON.parse(writes)))fs.writeFileSync(path.join(root,file),text);`;
-  const child = spawnSync(process.execPath, ['-e', script, root, JSON.stringify(transaction), JSON.stringify(writes)], { encoding: 'utf8' });
-  assert.equal(child.status, 0, child.stderr);
-}
-
-test('a concurrent pending group retries the whole read, including transient read failures', () => {
-  for (const transientError of [false, true]) {
-    const f = fixture(); try {
-      f.put('docs/repo-wiki/a.md', 'A0'); f.put('docs/repo-wiki/b.md', 'B0');
-      mkdirSync(path.join(f.root, '.lumine/wiki-state/transactions'), { recursive: true });
-      const transaction = { schemaVersion: 1, id: 'concurrent', status: 'pending', mutations: [{ path: 'docs/repo-wiki/a.md', before: 'A0', after: 'A1' }, { path: 'docs/repo-wiki/b.md', before: 'B0', after: 'B1' }] };
-      let calls = 0;
-      const result = withWikiReadScope(f.root, () => {
-        calls++; const a = visibleText(f.root, 'docs/repo-wiki/a.md');
-        if (calls === 1) { concurrentWrite(f.root, transaction, { 'docs/repo-wiki/b.md': 'B1' }); if (transientError) throw new SyntaxError('transient parse during concurrent write'); }
-        return { a, b: visibleText(f.root, 'docs/repo-wiki/b.md') };
-      });
-      assert.deepEqual(result, { a: 'A0', b: 'B0' }); assert.equal(calls, 2);
-      assert.equal(visibleText(f.root, 'docs/repo-wiki/b.md'), 'B0');
-    } finally { f.close(); }
-  }
-});
-
-test('completion during a read exposes one complete group and persistent contention fails explicitly', () => {
-  const f = fixture(); try {
-    f.put('docs/repo-wiki/a.md', 'A1'); f.put('docs/repo-wiki/b.md', 'B0');
-    const transaction = { schemaVersion: 1, id: 'concurrent', status: 'pending', mutations: [{ path: 'docs/repo-wiki/a.md', before: 'A0', after: 'A1' }, { path: 'docs/repo-wiki/b.md', before: 'B0', after: 'B1' }] };
-    f.put('.lumine/wiki-state/transactions/concurrent.json', transaction);
-    let calls = 0;
-    const result = withWikiReadScope(f.root, () => {
-      calls++; const a = visibleText(f.root, 'docs/repo-wiki/a.md');
-      if (calls === 1) concurrentWrite(f.root, { ...transaction, status: 'complete' }, { 'docs/repo-wiki/b.md': 'B1' });
-      return { a, b: visibleText(f.root, 'docs/repo-wiki/b.md') };
-    });
-    assert.deepEqual(result, { a: 'A1', b: 'B1' }); assert.equal(calls, 2);
-    calls = 0;
-    assert.throws(() => withWikiReadScope(f.root, () => {
-      calls++; visibleText(f.root, 'docs/repo-wiki/a.md');
-      concurrentWrite(f.root, { ...transaction, status: 'complete', error: `revision-${calls}` }, {});
-      return 'must not return this partial observation';
-    }), /WIKI_READ_CONCURRENT_MODIFICATION/);
-    assert.equal(calls, 3);
-    assert.throws(() => withWikiReadScope(f.root, () => applyTransaction(f.root, { schemaVersion: 1, id: 'invalid-read-write', status: 'pending', mutations: [] })), /WIKI_READ_SCOPE_WRITE_FORBIDDEN/);
-    assert.throws(() => withWikiReadScope(f.root, () => { throw new Error('stable failure'); }), /stable failure/);
-  } finally { f.close(); }
-});
-
-test('interrupted rename keeps the old document enumerable until the complete group is recovered', () => {
-  for (const failAfter of [1, 2]) {
-    const f = fixture(); try {
-      const oldPath = 'docs/repo-wiki/auth.md', nextPath = 'docs/repo-wiki/认证机制.md', before = f.read(oldPath);
-      assert.throws(() => applyTransaction(f.root, { schemaVersion: 1, id: 'rename', status: 'pending', mutations: [{ path: oldPath, before, after: null }, { path: nextPath, before: null, after: before }] }, failAfter), /INJECTED_INTERRUPTION/);
-      assert.equal(showKnowledge(f.root, 'auth').path, oldPath);
-      assert.equal(queryKnowledge(f.root, '令牌认证').cards.filter(card => card.id === 'auth').length, 1);
-      assert.deepEqual(recoverTransactions(f.root), ['rename']);
-      assert.equal(showKnowledge(f.root, 'auth').path, nextPath);
-      assert.equal(queryKnowledge(f.root, '令牌认证').cards.filter(card => card.id === 'auth').length, 1);
-    } finally { f.close(); }
-  }
 });

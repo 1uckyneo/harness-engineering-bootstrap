@@ -5,8 +5,62 @@ import path from "node:path";
 import { existsSync, lstatSync, readFileSync, statSync } from "node:fs";
 
 //#region skills/lumine-harness/src/harness/wiki/explainers.ts
-function readExplainer(root, documentId, id) {
-	const base = containedPath(root, `${wikiConfig(root).root}/assets`);
+/** Wraps an HTML fragment in a clean self-contained warm-themed document with auto-resize messaging when needed. */
+function wrapHtmlFragment(html, title, assetId) {
+	const trimmed = html.trim();
+	const resizeScript = `<script>(function(){var send=function(){try{var h=Math.max(180,Math.min(1200,Math.ceil(document.documentElement.scrollHeight)));parent.postMessage({type:'lumine:resize',asset:${JSON.stringify(assetId)},height:h},'*');}catch(e){}};parent.postMessage({type:'lumine:ready',asset:${JSON.stringify(assetId)}},'*');window.addEventListener('load',send);if(typeof ResizeObserver!=='undefined'){new ResizeObserver(send).observe(document.documentElement);}setTimeout(send,80);})();<\/script>`;
+	if (/<!doctype|<html\b/i.test(trimmed)) {
+		if (trimmed.includes("lumine:resize")) return trimmed;
+		return /<\/body>/i.test(trimmed) ? trimmed.replace(/<\/body>/i, `${resizeScript}</body>`) : `${trimmed}\n${resizeScript}`;
+	}
+	return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title.replace(/</g, "&lt;")}</title><style>:root{--bg:#faf7f2;--surface:#fffdf9;--border:#e5ddd0;--ink:#231f1b;--muted:#675d52;--accent:#8a4f24;--accent-soft:#f5ece1}*{box-sizing:border-box}body{margin:0;padding:16px;background:var(--bg);color:var(--ink);line-height:1.55;font-size:14px}</style></head><body>${trimmed}${resizeScript}</body></html>`;
+}
+/** Reads an interactive HTML explainer from inline ```lumine-html blocks, direct relative .html files under wiki root, or legacy assets/registry.json. */
+function readExplainer(root, documentId, id, doc) {
+	const wikiRoot = wikiConfig(root).root;
+	if (doc?.inlineHtmlBlocks?.length) {
+		const cleanId = id.startsWith("inline:") ? id.slice(7) : id;
+		const inline = doc.inlineHtmlBlocks.find((item) => item.id === cleanId);
+		if (inline) {
+			let rawHtml = inline.html;
+			if (inline.src) {
+				const docDir = path.posix.dirname(doc.path);
+				const rel = path.posix.normalize(path.posix.join(docDir, inline.src));
+				const base = containedPath(root, wikiRoot, false);
+				const target = containedPath(base, rel.startsWith(`${wikiRoot}/`) ? rel.slice(wikiRoot.length + 1) : inline.src);
+				if (!statSync(target).isFile() || statSync(target).size > 512e3) throw new Error("EXPLAINER_TOO_LARGE");
+				rawHtml = readFileSync(target, "utf8");
+			}
+			return {
+				asset: {
+					id: inline.id,
+					documentId,
+					path: inline.src ?? `inline:${inline.id}`,
+					title: inline.title,
+					text: inline.text
+				},
+				html: wrapHtmlFragment(rawHtml, inline.title, id)
+			};
+		}
+	}
+	if (/\.html$/i.test(id) && !path.isAbsolute(id) && !id.includes("\\") && !id.split("/").includes("..")) {
+		const base = containedPath(root, wikiRoot);
+		const target = containedPath(base, id.replace(/^\.\//, ""));
+		if (!statSync(target).isFile() || statSync(target).size > 512e3) throw new Error("EXPLAINER_TOO_LARGE");
+		const html = readFileSync(target, "utf8");
+		if (html.includes("\0")) throw new Error("EXPLAINER_NOT_TEXT");
+		return {
+			asset: {
+				id,
+				documentId,
+				path: id,
+				title: path.posix.basename(id, ".html"),
+				text: path.posix.basename(id, ".html")
+			},
+			html: wrapHtmlFragment(html, path.posix.basename(id, ".html"), id)
+		};
+	}
+	const base = containedPath(root, `${wikiRoot}/assets`);
 	const file = containedPath(base, "registry.json");
 	if (statSync(file).size > 256e3) throw new Error("EXPLAINER_REGISTRY_TOO_LARGE");
 	const registry = JSON.parse(readFileSync(file, "utf8"));
@@ -109,4 +163,4 @@ function explainerFonts(assets) {
 }
 
 //#endregion
-export { EXPLAINER_CSP, explainerFonts, readExplainer };
+export { EXPLAINER_CSP, explainerFonts, readExplainer, wrapHtmlFragment };

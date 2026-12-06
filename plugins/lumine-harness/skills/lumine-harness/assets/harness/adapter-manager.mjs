@@ -3,11 +3,11 @@
 import { HARNESS_PRODUCTS, ROOT_ADAPTER_ENTRIES, isHarnessProduct } from "./core/products.mjs";
 import { findHarnessRoot, isStartedAtHarnessRoot, projectRuntimeRoot } from "./core/root-resolver.mjs";
 import { discoverSharedSkills, getSharedSkill, inspectSharedSkillCatalog, searchSharedSkills } from "./core/skill-catalog.mjs";
+import { commandLocale } from "./core/messages.mjs";
 import { WORK_STATUSES, listCurrentSessionPointers, readCurrentSessionPointer, readSessionState, recordWorkReport } from "./core/work-status.mjs";
 import { inspectNodeRuntime } from "./core/node-runtime.mjs";
 import { observeRuntimeProcess } from "./core/runtime-environment.mjs";
 import { beginVerificationRun, verifyRuntimeEvidence } from "./core/verification.mjs";
-import { commandLocale } from "./core/messages.mjs";
 import path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 

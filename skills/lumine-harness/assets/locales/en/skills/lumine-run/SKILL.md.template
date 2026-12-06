@@ -1,44 +1,34 @@
 ---
 name: lumine-run
-description: Implement or resume authorized work, recover execution context, verify results, and diagnose issues; supports verification without repair and closes out with evidence appropriate to the current request.
+description: Execute approved specs or scoped fixes without state-machine bureaucracy, using objective verification (./.lumine/cli verify), Change Lens (./.lumine/cli wiki lens), and 4D acceptance reporting.
 ---
 
-# Implementation, recovery, and verification
+# lumine-run: Stateless Implementation, Diagnosis & 4D Verification
 
-<!-- LH-RUN-01 -->
-Read AGENTS.md and its standards index, then read applicable complete standards, templates, and examples and follow pre-edit gates. Check the existing Spec/Plan and current authorization; confirm the actual repository and existing changes. Choose Wiki, source, or both according to the goal. A precisely located repair can start in code; cross-module questions can use the hierarchy and sections. Do not impose a query sequence or infer actions from isolated words such as check or run.
+## Principles: Objective Verification Over Form-Filling
 
-<!-- LH-RUN-02 -->
-Identify the requested outcome:
-- **Implement or repair:** change only the authorized scope; follow the Exec Plan and maintain current progress, decisions, and the next action.
-- **Verify or diagnose only:** run applicable checks or reproduce the issue; report outcomes, confidence in causes, and coverage limits. Failure does not authorize repair. Evidence writes must also fit the request; when no file changes are allowed, return a report only.
+- **Zero Ceremony**: No `session begin`, no `.lumine/tasks/*.json` hash forms, and no mandatory trailing `WORK_STATUS` line.
+- **Diagnosis stays read-only**: When asked to investigate, review, or verify only, report findings and evidence without editing code.
+- **Stay in Scope**: Execute within the approved `docs/specs/<slug>/` package or explicit repair scope; flag out-of-scope discoveries before expanding work.
 
-<!-- LH-RUN-03 -->
-Before starting or resuming implementation, use [Stage readiness and handoff](../lumine-plan/references/stage-handoff.md) to verify the applicable Spec, design, Exec Plan, and confirmation to enter Run. Report missing confirmation; do not write a Plan and begin work on the strength of earlier broad authorization. Use lumine-plan when complex features lack an executable approach; stage transitions still require confirmation. A qualifying local maintenance or repair request may omit persistent Spec/Plan documents, but needs an explicit request, goal, boundaries, and verification; this exception cannot bypass product-change confirmations. Implement autonomously within the stage. Record local technical adjustments in the Plan; return material product or design changes to the relevant deliverable for confirmation of the affected scope, preserving unrelated valid confirmations.
+## Execution & Verification Loop
 
-Before implementation or recovery, read an existing task matching this request and verify its goal, scope, mode, applicable Specs/Plans/AC items, and authorization. Reuse the same task when applicable; otherwise create a record through Runtime. A scoped repair may omit persistent Spec/Plan documents but still records its goal, scope, and actual evidence. Ordinary discussion, knowledge queries, and standalone checks can proceed without an implementation task; an explicit read-only request does not permit task-file writes.
-
-Check current interfaces with `./.lumine/cli --help`; follow the current Runtime contract and actual output for task fields and format without inventing resume commands or creating another ledger. Use `task show <taskId>` to read an existing record and its recordHash. Save new or updated records with `task record <task.json>`, including `--expect <recordHash>` for an existing record. Reuse a valid binding matching the current goal, scope, mode, host, and session. On a new user implementation turn, recovery, or an identity/scope/mode change, recheck the binding; if missing, stale, or mismatched, actually execute `task bind <taskId> --product <current-host> --session-id <current-session> --mode <current-mode>`. Modes are plan, implement, verify, or diagnose; do not use diagnosis to disguise implementation. Use host and session identities from trusted current context; if unavailable, report the binding gap rather than inventing identifiers. Neither recording nor binding replaces authorization.
-
-<!-- LH-RUN-04 -->
-Verification is part of Run and may happen during or after implementation without another stage confirmation. Still respect authorization boundaries for credentials, destructive actions, deployment, and external operations. Verify behavior as well as structure. Record actions, outcomes, time, code/environment scope, and evidence for applicable acceptance items. Distinguish tests, real operation, deployment, and user acceptance. Runtime checks do not replace behavioral judgment, and a pass statement is not evidence. Put detailed records in docs/validation/; keep summaries and links in the Plan.
-
-For interface implementation, follow the root's authorized standards routing and verify user-visible behavior through real page operations and relevant tests. Design previews or static screenshots do not prove backend, persistence, authorization, or deployment success.
-
-For an in-place design, reuse the actual components and states linked from the Spec and connect the data sources authorized by the Plan. For an Open Artifact canvas, follow the [native file handoff](../lumine-design/references/open-artifact.md) from the Spec to the artboards, styles, and assets. Implement in the project's stack. Reading the design requires no plugin.
-
-Task records retain this request's identity, applicable references, scope, current summary, and versioned evidence/knowledge dispositions without copying Plan or Validation bodies. During implementation, update progress, next action, blockers, and affected references. On recovery, verify the record and source versions again, using the concurrency hash protection above for updates. Before closeout, actually run `task check <taskId> --json` for the applicable task and address in-scope gaps. Discussion, queries, and standalone read-only checks that do not require an implementation task may report their scope without creating pass records. Actual implementation missing a task or current binding must report and resolve that gap within authorization, rather than claiming this exception. A structural pass does not replace actual verification, and diagnostic failures can still complete a diagnostic report.
-
-<!-- LH-RUN-05 -->
-Verify important gaps, stale explanations, and contradictions, then update affected knowledge within authorization. Preserve stable implementation changes and relevant upstream/downstream implications; add new modules to the hierarchy. Consult lumine-knowledge as needed, leave unrelated pages alone, and allow zero updates when no reusable knowledge was gained. Explicit read-only requests do not permit file changes. In-scope knowledge work belongs to completion; unrelated debt does not block it. A completed diagnosis may report failures without repairs. Use the three WORK_STATUS values done/continue/blocked, explaining blockers and next actions separately.
-
-When delivering a change in business behavior, use the plan's knowledge targets and verified implementation to update the feature explanation, relationships, diagrams, navigation, and limits. Keep unverified proposals in their artifacts. If the behavior is unchanged, record why no knowledge edit is needed. Use Knowledge to inspect the affected structure. Before delivery, explain the changed behavior from its knowledge entry point, checking old summaries, diagrams, and neighboring explanations. Update current progress and the next action in the same Plan and task to match reality. Distinguish implementation, knowledge completion, and deferred acceptance; historical tests or pending-publication wording cannot stand in for current delivery results.
-
-<!-- LH-RUN-06 -->
-Parallel writers need exclusive file ownership, inputs, acceptance, and stopping conditions. Integrate serially and verify runtime behavior after relevant changes are integrated. Preserve repository, read-only business, and publication boundaries; implementation authorization does not imply permission to commit, push, deploy, or perform other external actions.
-
-Use [current request scope](references/request-scope.md) before work and closeout. New requests do not automatically replace persistent tasks or restart the product workflow.
-
-For knowledge delivery, `wiki impact` maps changed sources to candidate body, diagram, summary, relation and rule locations. Candidates do not authorize automatic rewriting. Follow the Knowledge writing method to verify and update the related set, preserve human corrections, and never claim semantic completion by refreshing fingerprints alone.
-
-Follow the project's Git rules and the current request's authorization for pulls, merges, and patches. An ordinary synchronization ends with the Git operation. When asked to check or update knowledge afterwards, record the actual repository ID, branch, target remote, initial HEAD, and pre-existing staged, unstaged, and untracked scope. On success verify the resulting HEAD and conflict state, then follow [Knowledge's post-sync workflow](../lumine-knowledge/references/maintenance.md#optional-knowledge-maintenance-after-code-synchronization). The current request determines whether to assess or update.
+1. **Inspect Current Truth**: Query `docs/repo-wiki/` or read source files directly to verify symbols, contracts, and conventions.
+2. **Implement Changes**: Apply code and test edits inside the actual target repository.
+3. **Run Objective Verification**:
+   ```bash
+   ./.lumine/cli verify
+   ```
+   Runs project health, Wiki link/symbol checks, `docs/specs/` checks, UI taste checks on dirty UI files, and configured `verify.commands`, writing a workspace-fingerprinted receipt.
+4. **Inspect Change Lens & Sync Wiki**:
+   ```bash
+   ./.lumine/cli wiki lens
+   ```
+   Review changed symbols (`added` / `modified` / `removed`) and Wiki pages marked `needs-sync`. Update impacted pages and run `./.lumine/cli wiki sync`.
+5. **Record 4D Acceptance (`docs/specs/<slug>/validation.md`)**:
+   Report four dimensions separately without conflating them:
+   - **Automated**: typecheck, unit/integration tests, build, and `cli verify`.
+   - **Runtime**: real service, browser, or host execution evidence (`pending` or `na` if not run).
+   - **Knowledge**: affected `docs/repo-wiki/` pages updated and synced.
+   - **Human**: explicit human sign-off (`approved` only after human confirmation).
+6. **Archive**: Once accepted, archive completed specs via `./.lumine/cli spec archive <slug>`.

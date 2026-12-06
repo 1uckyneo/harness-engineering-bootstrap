@@ -17,7 +17,7 @@ Lumine Harness 是**面向人和编程 Agent 的项目级工程协作框架**。
 
 阶段交接由你确认，阶段内由 Agent 自主推进。验证可以在 Run 中或之后进行，无需另行确认。单独提问、诊断原因可以直接开始。沿用既定行为、无需新产品决策或跨任务协调的局部修复也可以直接处理。[阶段交接指南](skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md)
 
-举个 Lumine 自己的例子。规划需求时，Agent 什么时候应该追问？[产品方案](docs/product-specs/内置提问与统一知识体系.md)写明哪些歧义值得问，[执行计划](docs/exec-plans/active/内置提问与统一知识体系.md)说明怎样把提问能力接入规划 Skill，[验证记录](docs/validation/内置提问独立行为验收-2026-10-13.md)展示独立 Agent 在两个测试场景中怎样提问和处理已有回答。
+举个 Lumine 自己的例子。本次 v3 架构升级如何兼顾高表现力可视化工作台与极致减重？可以查看归档的 [Lumine Workbench v3 方案包](docs/specs/archive/lumine-workbench-v3/spec.md)、[两板 HTML 交互原型](docs/specs/archive/lumine-workbench-v3/design/01-workbench-overview.html) 以及 [四维验收矩阵](docs/specs/archive/lumine-workbench-v3/validation.md)。
 
 ## 开始使用
 
@@ -73,7 +73,10 @@ git clone https://gitee.com/thrulife2gether/lumine-harness.git
 - **开始开发一项功能。** “我想做［功能名称］。先查项目现在怎么处理，再帮我写 Product Spec，把待定规则和验收条件列出来。”你可以和 Agent 一起修订这份方案，再决定下一步。
 - **先弄懂已有项目。** 有了第一批知识页，可以说：“打开知识库，带我找到主要功能和对应源码。”从首页进入一个主题，展开文章里的来源，就能核实它描述的实现。
 
-默认知识目录是 `docs/repo-wiki/`。已有正文可直接在仓库里阅读；随项目安装的 HTML 阅读器（`./.lumine/cli wiki serve`）与零服务端静态 HTML 站点导出（`./.lumine/cli wiki export --out <dir>`）支持团队离线或内网共享。Repo Wiki 通过零 LLM 项目画像（`wiki blueprint`）保障 **9 大自适应知识支柱**覆盖，提供符号级源码定位（`symbol`）、分层代码落点地图（`codemap`）、架构选型卡（`decision`）、红线边界块（`callout`）、双层质量审计雷达（`wiki audit`）、直改一键同步（`wiki sync`）与历史状态收口（`wiki storage prune`），无需单独安装前端依赖或连接模型。第一次接入的详细步骤与中断恢复见[接入与恢复指南](docs/repo-wiki/首次采用、升级与迁移恢复.md)。
+默认知识目录是 `docs/repo-wiki/`，开工前方案与设计包位于 `docs/specs/`。运行 `./.lumine/cli wiki serve` 启动**三核 HTML 可视化工作台**（`项目知识 | 方案与设计 | 变更透视`），或使用 `./.lumine/cli wiki export --out <dir>` 导出零服务端离线静态站点：
+- **项目知识（Repo Wiki）**：极简 Frontmatter + 行内 `source://path#symbol` 源码定位 + 单一符号级锁文件（`.lumine/wiki.lock.json`，同文件无关修改免疫误报），支持 9 大知识支柱画像（`wiki blueprint`）、默认展开的 `lumine-html` 交互画布、宽屏左图右步分栏、泳道 `codemap`、`decision`（ADR）、`tabs`、`metrics`、`design-showcase` 与双层质量审计（`wiki audit`）。
+- **方案与设计（Specs & Designs）**：开工前在工作台集中审阅 `docs/specs/` 方案、**多板 HTML 原型**、**Open Artifact 多画板**、**原位前端页面**以及 **四维 AC 验收矩阵**（Automated / Runtime / Knowledge / Human）。
+- **变更透视（Change Lens）**：运行 `./.lumine/cli wiki lens` 或切换工作台标签，直观看到本次改动涉及哪些导出符号与待同步 Wiki；改动代码后只需 `./.lumine/cli verify` 一键完成客观验收，彻底告别填表仪式与 `WORK_STATUS` 状态机。阅读器静态资源默认由 Skill 包外置共享，不污染目标业务仓体积。第一次接入的详细步骤与中断恢复见[接入与恢复指南](docs/repo-wiki/首次采用、升级与迁移恢复.md)。
 
 ## 日常开发怎么使用
 

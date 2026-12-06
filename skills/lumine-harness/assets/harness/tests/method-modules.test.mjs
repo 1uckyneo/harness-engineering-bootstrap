@@ -5,9 +5,9 @@ import { checkMethodModuleIntegrity } from "../core/method-modules.mjs";
 import { runChecks } from "../check.mjs";
 import path from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
-import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/method-modules.test.ts
 const MODULE_FILES = [
@@ -85,7 +85,7 @@ function project(root) {
 	for (const file of [
 		"cli",
 		"check.mjs",
-		"core/task-cli.mjs",
+		"core/workflow-cli.mjs",
 		"core/session-context.mjs"
 	]) write(root, ".lumine/" + file, "runtime fixture\n");
 	write(root, ".lumine/adapter-capabilities.json", JSON.stringify({

@@ -1,21 +1,24 @@
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { resolveHarnessRuntimeRoot } from '../core/runtime-layout.ts';
-import { loadProjectConfig } from '../core/project-config.ts';
-import { containedPath, hash, isExcluded, readSource, slash, sourcePath, walkFiles, wikiConfig } from './files.ts';
+import { loadProjectConfig, resolveProjectPath } from '../core/project-config.ts';
+import { findSpecPackage, listSpecPackages } from '../core/specs-manager.ts';
+import { containedPath, hash, isExcluded, readSource, resolveWikiReaderDir, slash, sourcePath, walkFiles, wikiConfig } from './files.ts';
 import { auditKnowledge, inspectKnowledge, mapKnowledge, navigationKnowledge, queryKnowledge, relatedKnowledge, resolveKnowledgeReference, showKnowledge } from './engine.ts';
+import { analyzeChangeLens } from './change-lens.ts';
+import { readWikiLock, lockSourceKey } from './lockfile.ts';
 import { searchKnowledgePage } from './search.ts';
 import { isRegisteredValidationDocumentId, registeredValidationDocuments, showRegisteredValidation } from './validation-documents.ts';
-import { baselineFor, parseDocument } from './documents.ts';
+import { parseDocument, parseSourceSpecifier } from './documents.ts';
 import { parseSections } from './sections.ts';
-import type { Collection, Freshness } from './types.ts';
+import type { Collection, Freshness, SourceRef } from './types.ts';
 import { highlightCode, sourceLanguage } from './highlight.ts';
-import { readExplainer, explainerFonts } from './explainers.ts';
+import { readExplainer, explainerFonts, wrapHtmlFragment } from './explainers.ts';
 import { contextKnowledge, impactKnowledge } from './context.ts';
 
 const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 function json(response: ServerResponse, status: number, body: unknown): void { response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); response.end(JSON.stringify(body)); }
+
 interface SearchCursor { version: 1; fingerprint: string; offset: number }
 function decodeSearchCursor(value: string): SearchCursor {
   if (value.length > 1024 || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('SEARCH_CURSOR_INVALID');
@@ -27,19 +30,15 @@ function decodeSearchCursor(value: string): SearchCursor {
   if (cursor.version !== 1 || typeof cursor.fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(cursor.fingerprint) || !Number.isSafeInteger(cursor.offset) || cursor.offset! < 1) throw new Error('SEARCH_CURSOR_INVALID');
   return cursor as SearchCursor;
 }
-function readerAssets(): string {
-  const runtime = resolveHarnessRuntimeRoot(import.meta.url);
-  const candidates = [path.join(runtime, 'wiki-reader'), path.join(runtime, '..', 'wiki-reader')];
-  const found = candidates.find((directory) => existsSync(path.join(directory, 'index.html')));
-  if (!found) throw new Error('WIKI_READER_ASSETS_MISSING');
-  return found;
-}
+
 export async function serveWiki(root: string, options: { port?: number; assetsRoot?: string } = {}): Promise<{ server: Server; url: string; close: () => Promise<void> }> {
-  const assets = options.assetsRoot ?? readerAssets(), config = wikiConfig(root), project = loadProjectConfig(root);
-  const marker = JSON.parse(readFileSync(containedPath(root, '.lumine/root.json'), 'utf8')) as { projectId?: unknown };
+  const assets = options.assetsRoot ?? resolveWikiReaderDir(root, import.meta.url), config = wikiConfig(root), project = loadProjectConfig(root);
+  const markerFile = containedPath(root, '.lumine/root.json', false);
+  const marker = existsSync(markerFile) ? JSON.parse(readFileSync(markerFile, 'utf8')) as { projectId?: unknown } : {};
   const projectId = typeof marker.projectId === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}$/.test(marker.projectId) ? marker.projectId : null;
   const fonts = explainerFonts(assets);
   let origin = '';
+
   const server = createServer(async (request, response) => {
     response.setHeader('x-content-type-options', 'nosniff');
     response.setHeader('referrer-policy', 'no-referrer');
@@ -52,8 +51,6 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
       const url = new URL(request.url ?? '/', origin);
       if (url.origin !== origin || url.username || url.password) { json(response, 403, { code: 'ORIGIN_REJECTED' }); return; }
       if (request.headers.origin && request.headers.origin !== origin) {
-        // An opaque explainer has Origin:null. Only verified public font bytes
-        // receive CORS permission; APIs, arbitrary assets and other origins do not.
         const font = request.headers.origin === 'null' && !url.search ? fonts.read(url.pathname) : null;
         if (!font) { json(response, 403, { code: 'ORIGIN_REJECTED' }); return; }
         response.writeHead(200, { 'content-type': 'font/woff2', 'access-control-allow-origin': 'null', vary: 'Origin', 'cross-origin-resource-policy': 'cross-origin', 'cache-control': 'public, max-age=31536000, immutable', etag: '"' + font.fingerprint + '"' });
@@ -67,9 +64,31 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
         const changes = url.searchParams.getAll('path').map((value) => { const index = value.indexOf(':'); if (index < 1) throw new Error('IMPACT_PATH_INVALID'); return { repoId: value.slice(0, index), path: value.slice(index + 1) }; });
         json(response, 200, impactKnowledge(root, changes)); return;
       }
+      if (url.pathname === '/api/specs') {
+        json(response, 200, { specs: listSpecPackages(root, { includeArchived: true, includeLegacy: true }) }); return;
+      }
+      if (url.pathname === '/api/spec-preview') {
+        const specId = url.searchParams.get('spec') ?? '';
+        const boardId = url.searchParams.get('board') ?? '';
+        const pkg = findSpecPackage(root, specId);
+        if (!pkg) throw new Error('SPEC_NOT_FOUND');
+        const board = pkg.designBoards.find((b) => b.id === boardId);
+        if (!board || !board.filePath) throw new Error('BOARD_NOT_FOUND');
+        const file = resolveProjectPath(root, board.filePath, 'spec design preview');
+        if (!existsSync(file) || !statSync(file).isFile() || statSync(file).size > 1_000_000) throw new Error('BOARD_NOT_FOUND');
+        const rawHtml = readFileSync(file, 'utf8');
+        const wrapped = wrapHtmlFragment(rawHtml, board.label, board.id);
+        const presentation = fonts.decorate(wrapped, origin);
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': presentation.csp, 'cache-control': 'no-cache' });
+        response.end(request.method === 'HEAD' ? undefined : presentation.html); return;
+      }
+      if (url.pathname === '/api/lens') {
+        const range = url.searchParams.get('range') || undefined;
+        json(response, 200, analyzeChangeLens(root, { range })); return;
+      }
       if (url.pathname === '/api/explainer') {
         const document = showKnowledge(root, url.searchParams.get('document') ?? '');
-        const { html } = readExplainer(root, document.id, url.searchParams.get('asset') ?? '');
+        const { html } = readExplainer(root, document.id, url.searchParams.get('asset') ?? '', document);
         const presentation = fonts.decorate(html, origin);
         response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': presentation.csp, 'cache-control': 'no-cache' });
         response.end(request.method === 'HEAD' ? undefined : presentation.html); return;
@@ -134,7 +153,7 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
         json(response, 200, { ...document, canonicalReference: `${document.id}${fragment ? `#${fragment}` : ''}` }); return;
       }
       if (url.pathname === '/api/reference') {
-        const allowed = [config.root, 'docs/product-specs', 'docs/exec-plans', 'docs/validation'];
+        const allowed = [config.root, 'docs/specs', 'docs/product-specs', 'docs/exec-plans', 'docs/validation'];
         const permittedFile = (relative: string): string => {
           const directory = allowed.find((base) => relative.startsWith(`${base}/`));
           if (!directory || isExcluded(relative)) throw new Error('REFERENCE_NOT_ALLOWED');
@@ -159,7 +178,10 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
         else if (from.startsWith('docs/validation/') && from.endsWith('.md')) { permittedFile(from); fromPath = from; }
         else fromPath = showKnowledge(root, from).path;
         if (target.startsWith('source:')) {
-          const document = showKnowledge(root, owner), source = document.sources.find((item) => item.id === target.slice(7));
+          const document = showKnowledge(root, owner);
+          const rawId = target.startsWith('source://') ? target : target.slice(7);
+          const parsed = target.startsWith('source://') ? parseSourceSpecifier(target, config.repositories[0]?.id ?? 'project') : null;
+          const source = document.sources.find((item) => item.id === rawId || (parsed && item.repoId === parsed.repoId && item.path === parsed.path && (!parsed.symbol || item.symbol === parsed.symbol)));
           if (!source) throw new Error('SOURCE_NOT_IN_DOCUMENT');
           sourcePath(root, config, source.repoId, source.path);
           json(response, 200, { kind: 'source', path: source.path, documentId: document.id, sourceId: source.id }); return;
@@ -167,8 +189,6 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
         const address = new URL(target, `https://wiki.invalid/${fromPath}`);
         if (address.origin !== 'https://wiki.invalid' || address.search || !target || target.includes('\\')) throw new Error('REFERENCE_NOT_ALLOWED');
         const relative = decodeURIComponent(address.pathname).slice(1);
-        // Relative Markdown source links remain useful in raw files. Resolve only
-        // declarations owned by this document; never turn the reader into a file server.
         if (!allowed.some((base) => relative.startsWith(`${base}/`)) || /^L\d/.test(decodeURIComponent(address.hash.slice(1)))) {
           const document = showKnowledge(root, owner);
           const requestedFile = path.resolve(root, relative), fragment = decodeURIComponent(address.hash.slice(1));
@@ -197,7 +217,7 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
         }
         const file = permittedFile(relative);
         if (!relative.endsWith('.md')) { json(response, 200, { kind: 'attachment', path: relative }); return; }
-        if (!relative.startsWith('docs/validation/')) {
+        if (!relative.startsWith('docs/validation/') && !relative.startsWith('docs/specs/')) {
           const document = showKnowledge(root, relative);
           json(response, 200, { kind: 'document', id: document.id, path: document.path, status: document.status, fragment: decodeURIComponent(address.hash.slice(1)) }); return;
         }
@@ -207,32 +227,58 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
         json(response, 200, { kind: 'markdown', path: relative, markdown, title: /^#\s+(.+)$/m.exec(markdown)?.[1] ?? path.basename(relative, '.md'), revision: hash(markdown), sections: parseSections(markdown.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '')), fragment: decodeURIComponent(address.hash.slice(1)) }); return;
       }
       if (url.pathname === '/api/source') {
-        const document = showKnowledge(root, url.searchParams.get('document') ?? '');
-        const baseSource = document.sources.find((item) => item.id === url.searchParams.get('id'));
-        if (!baseSource) throw new Error('SOURCE_NOT_IN_DOCUMENT');
+        const directRepo = url.searchParams.get('repo')?.trim();
+        const directPath = url.searchParams.get('path')?.trim();
         const requestedSymbol = url.searchParams.get('symbol')?.trim();
-        const source = requestedSymbol && baseSource.startLine === undefined ? { ...baseSource, symbol: requestedSymbol } : baseSource;
-        const baseline = baselineFor(root, document.id);
+        let source: SourceRef;
+        let baselineFingerprint: string | null = null;
+        let observedAt: string | null = null;
+        let docIdForRef = '';
+
+        if (directPath) {
+          const repoId = directRepo || config.repositories[0]?.id || 'project';
+          source = {
+            id: `direct-${hash(`${repoId}:${directPath}`).slice(0, 10)}`,
+            repoId,
+            path: directPath,
+            title: path.posix.basename(directPath),
+            ...(requestedSymbol ? { symbol: requestedSymbol } : {})
+          };
+        } else {
+          const document = showKnowledge(root, url.searchParams.get('document') ?? '');
+          docIdForRef = document.id;
+          const requestedId = url.searchParams.get('id') ?? '';
+          const parsedSpec = parseSourceSpecifier(requestedId, config.repositories[0]?.id ?? 'project', requestedSymbol);
+          const baseSource = document.sources.find((item) => item.id === requestedId)
+            ?? (parsedSpec ? document.sources.find((item) => item.repoId === parsedSpec.repoId && item.path === parsedSpec.path && (!parsedSpec.symbol || item.symbol === parsedSpec.symbol)) : undefined)
+            ?? (parsedSpec ? document.sources.find((item) => item.repoId === parsedSpec.repoId && item.path === parsedSpec.path) : undefined);
+          if (!baseSource) throw new Error('SOURCE_NOT_IN_DOCUMENT');
+          source = requestedSymbol && baseSource.startLine === undefined ? { ...baseSource, symbol: requestedSymbol } : baseSource;
+          const lock = readWikiLock(root);
+          const lockedDoc = lock.documents[document.id];
+          baselineFingerprint = lockedDoc?.sources[lockSourceKey(source)]?.fileHash ?? lockedDoc?.sources[`${source.repoId}:${source.path}`]?.fileHash ?? null;
+          observedAt = document.checkedAt;
+        }
+
         const excerpt = readSource(root, config, source);
         const repository = config.repositories.find((item) => item.id === source.repoId)!;
         const sourceRelative = slash(path.join(repository.path, source.path));
-        // Readability must never widen the registered source range. A partial
-        // Markdown excerpt remains an excerpt, with its original line numbers.
         const completeMarkdown = /\.md$/i.test(source.path) && excerpt.startLine === 1 && excerpt.endLine === excerpt.totalLines;
         let parsed: ReturnType<typeof parseDocument> | null = null;
         if (completeMarkdown) {
-          try { parsed = parseDocument(excerpt.text, sourceRelative, 'validation'); }
-          catch { /* Invalid document metadata does not make the original evidence unreadable. */ }
+          try { parsed = parseDocument(excerpt.text, sourceRelative, 'validation'); } catch { /* ignore */ }
         }
         const title = source.title ?? parsed?.title;
         let highlighted: Awaited<ReturnType<typeof highlightCode>> | undefined;
         if (!completeMarkdown && excerpt.text.length <= 100_000) {
-          try { highlighted = await highlightCode(excerpt.text, sourceLanguage(source.path)); }
-          catch { /* Highlighting is optional; valid source evidence must remain readable. */ }
+          try { highlighted = await highlightCode(excerpt.text, sourceLanguage(source.path)); } catch { /* ignore */ }
         }
-        json(response, 200, { source, ...excerpt, title, highlighted,
-          ...(parsed ? { markdown: { body: parsed.body, sections: parsed.sections, title: parsed.title, path: sourceRelative, referenceFrom: `${document.id}#source:${source.id}` } } : {}),
-          baselineFingerprint: baseline?.sources.fingerprints[`${source.repoId}:${source.path}`] ?? null, observedAt: document.checkedAt, readAt: new Date().toISOString() }); return;
+        json(response, 200, {
+          source, ...excerpt, title, highlighted,
+          ...(parsed ? { markdown: { body: parsed.body, sections: parsed.sections, title: parsed.title, path: sourceRelative, referenceFrom: docIdForRef ? `${docIdForRef}#source:${source.id}` : undefined } } : {}),
+          baselineFingerprint, observedAt, readAt: new Date().toISOString()
+        });
+        return;
       }
       if (url.pathname.startsWith('/api/')) { json(response, 404, { code: 'ENDPOINT_NOT_FOUND' }); return; }
       const raw = decodeURIComponent(url.pathname), relative = raw === '/' ? 'index.html' : raw.slice(1);
@@ -244,7 +290,6 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
       if (request.method === 'HEAD') response.end(); else response.end(readFileSync(file));
     } catch (error) {
       const code = error instanceof Error ? error.message : 'REQUEST_FAILED';
-      // Never expose absolute host paths or filesystem stacks through the browser.
       const safe = /^[A-Z0-9_:-]+$/.test(code) ? code : 'REQUEST_FAILED';
       json(response, /NOT_FOUND|NOT_IN_DOCUMENT|NOT_REGISTERED/.test(safe) ? 404 : 400, { code: safe });
     }

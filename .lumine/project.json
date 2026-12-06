@@ -17,13 +17,18 @@
   },
   "extensions": {},
   "schemaVersion": 4,
-  "workflowVersion": 2,
+  "workflowVersion": 3,
   "locale": "zh-CN",
   "topology": "library-or-cli",
   "selectedAdapters": [
     "codex",
     "antigravity"
   ],
+  "verify": {
+    "commands": [
+      "pnpm runtime:typecheck"
+    ]
+  },
   "wiki": {
     "root": "docs/repo-wiki",
     "watchScopes": [

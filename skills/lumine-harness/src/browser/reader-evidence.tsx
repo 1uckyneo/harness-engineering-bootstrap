@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { Copy, Maximize, Minimize, X } from 'lucide-react';
 import type { Locale } from '../harness/wiki/types.ts';
-import { api, copyText, download, evidenceHref, fetchSourceData, formatDate, isStaticMode, sourceTitle, translate, type CatalogDocument, type EvidencePanel, type ReferenceResult, type SourceResult } from './reader-common.ts';
+import { api, copyText, download, evidenceHref, fetchDirectSourceData, fetchSourceData, formatDate, isStaticMode, sourceTitle, translate, type CatalogDocument, type EvidencePanel, type ReferenceResult, type SourceResult } from './reader-common.ts';
 import { CodeLines, CodeReadingContext, type CodeReading } from './reader-code.tsx';
 import { markdownFrontmatter, ReferenceMarkdown } from './reader-markdown.tsx';
 
@@ -49,7 +49,8 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
   onReference: (from: string, target: string) => void;
 }) {
   const t = (key: string) => translate(locale, key);
-  const panelIdentity = panel.kind === 'source' || panel.kind === 'reference' ? evidenceHref(panel, '/') : panel;
+  const isSourceLike = panel.kind === 'source' || panel.kind === 'direct-source';
+  const panelIdentity = isSourceLike || panel.kind === 'reference' ? evidenceHref(panel, '/') : panel;
   const previousPanel = useRef(panelIdentity);
   const body = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -62,7 +63,7 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [raw, setRaw] = useState(panel.kind === 'source' && panel.focusStartLine !== undefined);
+  const [raw, setRaw] = useState(isSourceLike && panel.focusStartLine !== undefined);
   const [wrap, setWrap] = useState(true);
   const [fullWindow, setFullWindow] = useState(false);
   const [nestedCode, setNestedCode] = useState<CodeReading | null>(null);
@@ -77,7 +78,7 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
       setNestedCode(null);
       setCopyStatus('');
       setManualCopy(null);
-      setRaw(panel.kind === 'source' && panel.focusStartLine !== undefined);
+      setRaw(isSourceLike && panel.focusStartLine !== undefined);
       closeButton.current?.focus({ preventScroll: true });
     }
     return () => {
@@ -93,12 +94,14 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
     setPending(true);
     const requestPromise = panel.kind === 'source'
       ? fetchSourceData(panel.documentId, panel.sourceId, panel.symbol, controller.signal)
-      : isStaticMode()
-        ? Promise.reject(new Error('REFERENCE_UNAVAILABLE_STATIC'))
-        : api<ReferenceResult>(`/api/reference?${new URLSearchParams({ from: panel.from, target: panel.target })}`, controller.signal);
+      : panel.kind === 'direct-source'
+        ? fetchDirectSourceData(panel.repoId, panel.path, panel.symbol, controller.signal)
+        : isStaticMode()
+          ? Promise.reject(new Error('REFERENCE_UNAVAILABLE_STATIC'))
+          : api<ReferenceResult>(`/api/reference?${new URLSearchParams({ from: panel.from, target: panel.target })}`, controller.signal);
     void requestPromise.then((result) => {
       if (controller.signal.aborted) return;
-      if (panel.kind === 'source') setSource(result as SourceResult);
+      if (panel.kind === 'source' || panel.kind === 'direct-source') setSource(result as SourceResult);
       else {
         const resolved = result as ReferenceResult;
         if (resolved.kind === 'document' && resolved.id) { onDocument(resolved.id, resolved.fragment); return; }
@@ -109,7 +112,7 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
         setReference(resolved);
       }
     }).catch(() => {
-      if (!controller.signal.aborted) setError(t(panel.kind === 'source' ? 'sourceUnavailable' : 'referenceError'));
+      if (!controller.signal.aborted) setError(t(isSourceLike ? 'sourceUnavailable' : 'referenceError'));
     }).finally(() => { if (!controller.signal.aborted) setPending(false); });
     return () => controller.abort();
   }, [panelIdentity, retry]);
@@ -117,7 +120,7 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
   useLayoutEffect(() => {
     if (!body.current) return;
     body.current.scrollTop = 0;
-    if (source && panel.kind === 'source' && panel.focusStartLine !== undefined) {
+    if (source && isSourceLike && panel.focusStartLine !== undefined) {
       body.current.querySelector(`[data-source-line="${panel.focusStartLine}"]`)?.scrollIntoView({ block: 'center', behavior: 'instant' });
     } else if (reference?.fragment) {
       body.current.querySelector(`[id="${CSS.escape(reference.fragment)}"]`)?.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -179,10 +182,10 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
   const location = source ? `${source.source.repoId}:${source.source.path}#L${source.startLine}-L${source.endLine}` : '';
   const pathLine = source ? `${source.source.path}:${source.resolvedSymbolLine ?? source.startLine}` : '';
   const comparison = source ? !source.baselineFingerprint ? 'sourceUnknown' : source.baselineFingerprint === source.fingerprint ? 'sourceSame' : 'sourceDrift' : '';
-  const title = readingCode?.title ?? (panel.kind === 'source'
+  const title = readingCode?.title ?? (isSourceLike
     ? source ? sourceTitle(source.source, catalog, locale, source.title) : t('sources')
     : panel.kind === 'text' ? panel.title : reference?.title ?? t('relatedDocuments'));
-  const addressable = panel.kind === 'source' || panel.kind === 'reference';
+  const addressable = isSourceLike || panel.kind === 'reference';
   const codeVisible = readingCode || (source && (!documentBody || raw)) || (reference?.kind === 'markdown' && raw);
 
   return <ModalOverlay className="reader-overlay evidence-overlay" data-full-window={fullWindow} isOpen isDismissable onOpenChange={(open) => { if (!open) close(); }}>
@@ -221,8 +224,8 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
           {readingCode && <CodeLines code={readingCode.code} language={readingCode.language} highlighted={readingCode.highlighted} locale={locale} wrap={wrap} />}
           {panel.kind === 'text' && <pre className="text-content" tabIndex={0}>{panel.content}</pre>}
           <div hidden={Boolean(readingCode)}>
-            {source && panel.kind === 'source' && <>
-              <p className={`source-comparison ${comparison === 'sourceDrift' ? 'warning' : ''}`}>{t(comparison)}</p>
+            {source && isSourceLike && <>
+              {panel.kind === 'source' && <p className={`source-comparison ${comparison === 'sourceDrift' ? 'warning' : ''}`}>{t(comparison)}</p>}
               {(!documentBody || raw) && <>
                 <p className="source-location"><code>{source.source.path}</code><span> : {source.startLine}–{source.endLine}</span>{source.resolvedSymbol && <code className="source-symbol-badge">{source.resolvedSymbol}</code>}</p>
                 {source.symbolMissing && <p className="source-comparison warning">{t('symbolMissing')}</p>}
@@ -233,8 +236,8 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
             {documentBody && !raw && <CodeReadingContext.Provider value={readNestedCode}>
               <ReferenceMarkdown markdown={documentBody.body} sections={documentBody.sections} path={documentBody.referenceFrom ?? documentBody.path} locale={locale} lineOffset={frontmatterLines(source?.text ?? reference?.markdown ?? '')} onReference={onReference} />
             </CodeReadingContext.Provider>}
-            {source && panel.kind === 'source' && <details className="evidence-metadata"><summary>{t('evidenceDetails')}</summary><p className="dialog-path">{location}</p>
-                <div className="dialog-tools"><button onClick={() => copy(location)}>{t('copyLocation')}</button><button onClick={() => copy(`${panel.documentId}#source:${panel.sourceId}`)}>{t('copiedReference')}</button></div>
+            {source && isSourceLike && <details className="evidence-metadata"><summary>{t('evidenceDetails')}</summary><p className="dialog-path">{location}</p>
+                <div className="dialog-tools"><button onClick={() => copy(location)}>{t('copyLocation')}</button>{panel.kind === 'source' && <button onClick={() => copy(`${panel.documentId}#source:${panel.sourceId}`)}>{t('copiedReference')}</button>}</div>
                 <dl className="source-versions"><div><dt>{t('sourceVersion')}</dt><dd><code>{source.fingerprint}</code></dd></div><div><dt>{t('baselineVersion')}</dt><dd><code>{source.baselineFingerprint ?? '—'}</code></dd></div><div><dt>{t('checkedAt')}</dt><dd>{formatDate(locale, source.observedAt)}</dd></div><div><dt>{t('readAt')}</dt><dd>{formatDate(locale, source.readAt)}</dd></div></dl>
               </details>}
             {reference?.kind === 'markdown' && <>

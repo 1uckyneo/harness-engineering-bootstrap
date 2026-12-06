@@ -2,19 +2,18 @@
 // Source: skills/lumine-harness/src/harness/tests/multi-agent-adapters.test.ts
 import { findHarnessRoot } from "../core/root-resolver.mjs";
 import { inspectSharedSkillCatalog } from "../core/skill-catalog.mjs";
-import { initializeSessionState, recordWorkStatus } from "../core/work-status.mjs";
+import { resolveHarnessRuntimeRoot, resolveSkillAssetsRoot } from "../core/runtime-layout.mjs";
+import { initializeSessionState } from "../core/work-status.mjs";
 import { beginVerificationRun } from "../core/verification.mjs";
 import { doctorAdapter, formatSkillResult, setCliWorkStatus } from "../adapter-manager.mjs";
-import { beginSessionRequest } from "../core/session-scope.mjs";
 import { evaluateStopPolicy } from "../core/stop-policy.mjs";
-import { resolveHarnessRuntimeRoot, resolveSkillAssetsRoot } from "../core/runtime-layout.mjs";
 import path from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import assert from "node:assert/strict";
-import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/multi-agent-adapters.test.ts
 const HARNESS_DIR = resolveHarnessRuntimeRoot(import.meta.url);
@@ -60,50 +59,21 @@ test("root lookup crosses nested Git boundaries", () => {
 		});
 	}
 });
-test("public Stop Policy preserves all three states and deduplicates one status revision", () => {
+test("stateless Stop Policy allows clean or unchanged workspace silently without WORK_STATUS ceremony", () => {
 	const root = tempHarness();
 	try {
-		for (const status of ["blocked"]) {
-			const input = {
-				product: "antigravity",
-				sessionId: status,
-				cwd: root
-			};
-			initializeSessionState(root, input);
-			recordWorkStatus(root, input, status);
-			assert.equal(evaluateStopPolicy(input, { root }).action, "pause");
-		}
-		const done = {
+		const qa = {
 			product: "antigravity",
-			sessionId: "done",
+			sessionId: "qa-turn",
 			cwd: root
 		};
-		initializeSessionState(root, done);
-		beginSessionRequest({
-			root,
-			product: done.product,
-			sessionId: done.sessionId,
-			requestId: "protocol-check",
-			mode: "check"
-		});
-		recordWorkStatus(root, done, "done");
-		assert.equal(evaluateStopPolicy(done, {
-			root,
-			runCheck: () => ({ ok: true })
-		}).action, "allow");
-		const next = {
-			product: "antigravity",
-			sessionId: "next",
+		initializeSessionState(root, qa);
+		assert.equal(evaluateStopPolicy(qa, { root }).action, "allow");
+		assert.equal(evaluateStopPolicy({
+			product: "codex",
+			sessionId: "clean-turn",
 			cwd: root
-		};
-		initializeSessionState(root, next);
-		recordWorkStatus(root, next, "continue");
-		const first = evaluateStopPolicy(next, { root });
-		assert.equal(first.disposition, "request_continuation");
-		assert.equal(first.shouldDeliver, true);
-		const duplicate = evaluateStopPolicy(next, { root });
-		assert.equal(duplicate.disposition, "request_continuation");
-		assert.equal(duplicate.shouldDeliver, false);
+		}, { root }).action, "allow");
 	} finally {
 		rmSync(root, {
 			recursive: true,
@@ -224,8 +194,7 @@ test("Antigravity SessionStart and Stop translate camelCase payloads, transcript
 		});
 		assert.equal(first.status, 0, first.stderr);
 		const firstOut = JSON.parse(first.stdout);
-		assert.equal(firstOut.decision, "continue");
-		assert.ok(firstOut.reason);
+		assert.deepEqual(firstOut, {});
 		const duplicate = runHook(".lumine/adapters/antigravity/hooks/stop.mjs", {
 			...common,
 			hookEventName: "Stop",
@@ -421,7 +390,7 @@ test("DeepSeek Harness bridge verifies native Skill evidence before mutation", (
 			last_assistant_message: null,
 			stop_hook_active: false
 		});
-		assert.match(stop.stdout, /decision":"block/);
+		assert.equal(stop.status, 0, stop.stderr);
 	} finally {
 		rmSync(root, {
 			recursive: true,

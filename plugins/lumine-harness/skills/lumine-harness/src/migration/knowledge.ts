@@ -38,12 +38,16 @@ export function convertKnowledgeMarkdown(markdown: string): string {
 
 export function planKnowledgeMigration(root: string, wikiRoot = 'docs/repo-wiki'): KnowledgeMigrationPlan {
   const result: KnowledgeMigrationPlan = { changes: [], issues: [] };
+  const lockfile = containedPath(root, '.lumine/wiki.lock.json', false);
+  if (existsSync(lockfile)) {
+    const parsedLock = JSON.parse(readFileSync(lockfile, 'utf8'));
+    if (parsedLock?.schemaVersion !== 1) throw new Error('Unknown wiki.lock.json schemaVersion; do not overwrite it.');
+    return result;
+  }
   const marker = containedPath(root, '.lumine/wiki-state/format.json', false);
   if (existsSync(marker)) {
     const format = JSON.parse(readFileSync(marker, 'utf8'));
     if (format.schemaVersion !== 1 || format.knowledgeFormat !== 3) throw new Error('Unknown knowledge format; do not overwrite it.');
-    // A marker cannot prove that a later writer did not add old-format assets.
-    // Re-inventory under the shared writer lock when applying or finalizing.
   }
   const files: string[] = [];
   const walk = (relative: string): void => {
@@ -106,17 +110,9 @@ export function planKnowledgeMigration(root: string, wikiRoot = 'docs/repo-wiki'
       if (JSON.stringify(original) !== JSON.stringify(next)) add(relative, content, json(next));
     }
   }
-  // This is an inventory, not a model-authored hierarchy or a semantic completion claim.
-  const coverageFile = containedPath(root, '.lumine/wiki-state/coverage.json', false);
-  if (!existsSync(coverageFile)) {
-    const topics = [...input].filter(([relative, content]) => relative.startsWith(wikiRoot + '/') && relative.endsWith('.md') && /^---\r?\n/.test(content)).flatMap(([relative, content]) => {
-      const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(content); if (!match) return [];
-      const meta = parseYaml(match[1]).toJS({ maxAliasCount: 0 });
-      if (!meta?.id || meta.status === 'historical') return [];
-      return [{ id: `topic-${meta.id}`, title: meta.title ?? path.basename(relative, '.md'), questions: [], sourceScopes: meta.watchScopes ?? [], documentRefs: [meta.id], status: 'partial', reason: 'Existing content inventoried; project coverage and semantic review are not yet established.' }];
-    });
-    add('.lumine/wiki-state/coverage.json', null, json({ schemaVersion: 1, topics }));
+  // Initialize the lightweight single-file v3 wiki lockfile instead of legacy multi-layer wiki-state directories.
+  if (!existsSync(lockfile) && !existsSync(marker)) {
+    add('.lumine/wiki.lock.json', null, json({ schemaVersion: 1, updatedAt: null, documents: {} }));
   }
-  if (!existsSync(marker)) add('.lumine/wiki-state/format.json', null, json({ schemaVersion: 1, knowledgeFormat: 3 }));
   return result;
 }

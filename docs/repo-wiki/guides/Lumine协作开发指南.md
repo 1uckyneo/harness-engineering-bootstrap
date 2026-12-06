@@ -1,10 +1,21 @@
 ---
-id: "lumine-collaboration-guide"
-title: "Lumine 协作开发指南"
-summary: "接入后提出第一个项目问题，沿回答核对依据。开发新功能时选用合适的设计方式，通过同一份方案和设计原件交接。"
-type: "guide"
-status: "current"
-locale: "zh-CN"
+id: lumine-collaboration-guide
+title: Lumine 协作开发指南
+summary: 接入后提出第一个项目问题，沿回答核对依据。开发新功能时选用合适的设计方式，通过同一份方案和设计原件交接。
+type: guide
+status: current
+locale: zh-CN
+question: 接入 Lumine Harness 后，团队如何用它提问查证、把关新需求与设计、并在换会话时无痛接续？
+pillars:
+  - operations
+  - features
+tags:
+  - Lumine
+  - 使用指南
+relations:
+  - lumine-workflow
+  - lumine-command-guide
+  - reader-explanation
 ---
 
 # Lumine 协作开发指南
@@ -44,36 +55,29 @@ locale: "zh-CN"
 
 想知道这些材料怎样关联，阅读[四个 Skill、产品方案与任务证据](../四个%20Skill、产品方案与任务证据.md)。要打开、重启阅读器或核对最近改动，可以从[常用指令与阅读器](常用指令与阅读器.md)选一句直接使用。维护 Lumine 源仓还应先读[仓库协作约定](../../../AGENTS.md)。
 
-<!-- lumine-wiki-metadata:v1
-{
-  "tags": ["Lumine","使用指南"],
-  "sources": [
-    {"id":"rules","repoId":"project","path":"AGENTS.md"},
-    {"id":"plan","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/SKILL.md"},
-    {"id":"handoff","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md"},
-    {"id":"run","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-run/SKILL.md"},
-    {"id":"writeback","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/grill.md"},
-    {"id":"design","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-design/SKILL.md"},
-    {"id":"canvas","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-design/references/open-artifact.md"},
-    {"id":"setup","repoId":"project","path":"skills/lumine-harness/references/adoption.md"}
-  ],
-  "watchScopes": [
-    {"repoId":"project","path":"AGENTS.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/SKILL.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/grill.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-run/SKILL.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-design/SKILL.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-design/references/open-artifact.md"},
-    {"repoId":"project","path":"skills/lumine-harness/references/adoption.md"}
-  ],
-  "relations": [
-    {"target":"lumine-workflow","kind":"related"},
-    {"target":"lumine-command-guide","kind":"related"},
-    {"target":"reader-explanation","kind":"related"}
-  ],
-  "sections": [
-    {"id":"design-handoff","sources":["design","canvas","setup","run"]}
-  ]
-}
--->
+```lumine-view
+version: 1
+id: collaboration-guide-codemap
+title: 日常协作命令与方案包源码入口
+type: codemap
+items:
+  - layer: 方案与设计
+    role: 解析 docs/specs/ 方案包、多板 HTML 原型、Open Artifact 画布与四维 AC 矩阵
+    source: skills/lumine-harness/src/harness/core/specs-manager.ts
+    symbol: listSpecPackages
+  - layer: 实施与验收
+    role: 执行 ./.lumine/cli verify 一键核检与工作区指纹回执
+    source: skills/lumine-harness/src/harness/core/verify-runner.ts
+    symbol: runVerify
+```
+
+## 关联源码
+
+- [AGENTS.md](source://AGENTS.md)
+- [skills/lumine-harness/assets/skills/lumine-plan/SKILL.md](source://skills/lumine-harness/assets/skills/lumine-plan/SKILL.md)
+- [skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md](source://skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md)
+- [skills/lumine-harness/assets/skills/lumine-run/SKILL.md](source://skills/lumine-harness/assets/skills/lumine-run/SKILL.md)
+- [skills/lumine-harness/assets/skills/lumine-plan/references/grill.md](source://skills/lumine-harness/assets/skills/lumine-plan/references/grill.md)
+- [skills/lumine-harness/assets/skills/lumine-design/SKILL.md](source://skills/lumine-harness/assets/skills/lumine-design/SKILL.md)
+- [skills/lumine-harness/assets/skills/lumine-design/references/open-artifact.md](source://skills/lumine-harness/assets/skills/lumine-design/references/open-artifact.md)
+- [skills/lumine-harness/references/adoption.md](source://skills/lumine-harness/references/adoption.md)

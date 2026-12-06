@@ -1,30 +1,18 @@
-# 文档导航与维护约定
+# 项目资料导航
 
-本页提供资料导航与职责约定，索引不堆叠不同主题的正文；项目基础约束及按任务必读入口见 [AGENTS.md](../AGENTS.md)。只维护适用内容，不为目录齐全创建空文档。
+本项目只保留两类高价值文档目录，配合三核 HTML 可视化工作台（`./.lumine/cli wiki serve`）服务人类理解、开工前把关与改动后验收：
 
-## 资料导航与职责
+- **[项目知识库（Repo Wiki）](<{{wiki_docs_entry}}>)**（`docs/repo-wiki/`）：项目现状的长期真源。按 9 大知识支柱覆盖系统全景、架构分层、核心业务流、数据模型、关键技术选型（ADR）与开发运行手册，支持行内 `source://path#symbol` 源码定位与默认展开的 `lumine-html` 交互画布。
+- **方案与设计包（`docs/specs/`）**：开工前的审阅与把关空间。
+  - `docs/specs/<slug>/`：完整方案包（`spec.md`、`design/` 多板 HTML 原型或 Open Artifact 画布、`plan.md`、`validation.md` 四维验收矩阵）。
+  - `docs/specs/<slug>.md`：小改动单文件方案。
+  - `docs/specs/archive/`：已完成或历史归档方案。
 
-| 资料 | 默认位置 | 正文职责 |
-| --- | --- | --- |
-| Product Spec | `product-specs/` | 原位维护产品方案的目标、范围、场景、业务规则、验收标准与待决问题。 |
-| Exec Plan | `exec-plans/active/`，历史在 `completed/` | 承接适用 Spec／AC 的技术方案、取舍、执行与验证安排、进度及执行记录；链接详细证据。 |
-| 设计材料 | [设计资料](design-docs/index.md) | 可审阅的视觉、交互及适用范围；由 Spec／Plan 引用，不复制产品规则。 |
-| Repo Wiki | [知识入口](<{{wiki_docs_entry}}>) | 架构、实现、已确认领域语言与长期决策、规范、示例和指南；明确效力及实现状态。 |
-| Validation | `validation/` | 实际操作、结果、日期、代码／环境范围及原始证据；区分测试、运行、部署与用户接受。 |
-| 原始参考 | [参考资料](references/index.md) | 原始需求、接口手册和外部依据；Wiki 提炼并链接原件。 |
-| 历史资料 | `archives/` | 停用资料及历史语境，不作为当前规则、批准或运行证明。 |
+## 常用工作台命令
 
-默认位置按项目实际内容与配置调整；Wiki 只保留一个权威根。个人偏好、个人 Skill、私有配置、凭据及唯一私密恢复原件保存在已忽略的本地位置，不进入共享文档。
-
-## 身份、引用与历史
-
-- 每项正文维护一处。Plan 引用适用 Spec／AC 和内容基线；Wiki 区分规范、示例、实现事实与已确认决定，确认决定不表示实现完成。
-- 文档 ID、AC、章节和图的稳定身份独立于可读文件名；改名保留必要引用和历史可读性。Spec 变化只复核受影响的 Plan，内容指纹不产生批准。
-- 新正文及主题文件名跟随项目语言，保留 README、模板名和必要技术词及日期；不批量翻译或改名已有资料。名称兼容 Windows，不得使用保留名、控制字符或 `< > : " / \ | ? *`，不得以点或空格结尾，避免大小写／Unicode 规范化重名。
-- 先呈现当前结论，再展开细节与历史；省略不适用章节，完整日志通过链接访问。历史证据保持原日期、适用范围和结论，不补造批准。
-
-## 工作方式入口
-
-阶段就绪与确认见[阶段交接](../.agents/skills/lumine-plan/references/stage-handoff.md)，按需追问及领域沉淀见[规划与 grill](../.agents/skills/lumine-plan/references/grill.md)。
-
-实施、恢复与验证见 [lumine-run](../.agents/skills/lumine-run/SKILL.md)，知识维护与阅读器见 [lumine-knowledge](../.agents/skills/lumine-knowledge/SKILL.md)，界面方案及呈现约定见 [lumine-design](../.agents/skills/lumine-design/SKILL.md)。项目使用指南从 Wiki 入口进入；本页不复制 Skill 操作流程。
+```bash
+./.lumine/cli wiki serve       # 打开三核 HTML 工作台（项目知识 | 方案与设计 | 变更透视）
+./.lumine/cli wiki lens        # 查看当前改动影响哪些源码符号与 Wiki 页面
+./.lumine/cli spec list        # 查看当前进行中的方案与设计包
+./.lumine/cli verify           # 一键执行项目健康、Wiki 校验、UI taste 与配置验证命令
+```

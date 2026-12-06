@@ -1,26 +1,41 @@
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadProjectConfig } from '../core/project-config.ts';
-import { hash } from './files.ts';
+import { containedPath, hash } from './files.ts';
 import { NAVIGATION_GROUPS, NAVIGATION_PATH, validateNavigation } from './navigation-contract.ts';
-import { visibleText } from './transactions.ts';
-import type { CheckIssue, EditorialNavigation, EditorialPlacement, EditorialRole, KnowledgeDocument, Locale, NavigationContent, NavigationGroup, NormativeChange } from './types.ts';
+import type { CheckIssue, EditorialNavigation, EditorialPlacement, EditorialRole, KnowledgeDocument, Locale, NavigationContent, NavigationGroup, NavigationGroupId, NormativeChange } from './types.ts';
 
 const roles: Record<string, EditorialRole> = {
   overview: 'overview', business: 'business', scenario: 'scenario', 'engineering-standard': 'standard', standard: 'standard', policy: 'standard',
   guide: 'guide', 'engineering-guide': 'guide', example: 'example', 'engineering-example': 'example',
   decision: 'decision', 'domain-language': 'decision', history: 'history'
 };
+
 function isHistorical(document: KnowledgeDocument): boolean { return ['historical', 'archived', 'completed'].includes(document.status); }
+
 export function editorialRole(document: KnowledgeDocument, overview?: string | null): EditorialRole {
   if (isHistorical(document)) return 'history';
   if (document.id === overview) return 'overview';
   return Object.hasOwn(roles, document.type) ? roles[document.type] : 'implementation';
 }
+
 export function editorialPlacement(document: KnowledgeDocument, navigation: EditorialNavigation): EditorialPlacement {
   if (document.collection !== 'wiki') return {};
   const rule = navigation.norms.find((item) => document.id === item.id && !navigation.issues.some((issue) => issue.severity === 'error' && issue.document === item.id));
   return { editorialRole: editorialRole(document, navigation.overview), ...(rule ? { normativeScope: rule.scope } : {}) };
 }
+
+function defaultGroupForDoc(doc: KnowledgeDocument): NavigationGroupId {
+  if (isHistorical(doc)) return 'reference';
+  const primaryPillar = doc.pillars?.[0];
+  if (primaryPillar === 'operations') return 'operate';
+  if (primaryPillar === 'data-model' || primaryPillar === 'interfaces' || primaryPillar === 'decisions') return 'reference';
+  const role = editorialRole(doc);
+  if (['guide', 'standard', 'example'].includes(role)) return 'operate';
+  if (role === 'decision' || role === 'history') return 'reference';
+  return 'understand';
+}
+
 export function validateNavigationTargets(content: NavigationContent, input: Iterable<KnowledgeDocument>): CheckIssue[] {
   const documents = new Map([...input].filter((document) => document.collection === 'wiki').map((document) => [document.id, document]));
   const placements = new Map(content.groups.flatMap((group) => group.sections.flatMap((section) => section.documents.map((id) => [id, group.id] as const))));
@@ -28,13 +43,10 @@ export function validateNavigationTargets(content: NavigationContent, input: Ite
   const issues: CheckIssue[] = [];
   const error = (code: string, document: string | undefined, message: string): void => { issues.push({ code, document, severity: 'error', message }); };
   const overview = content.overview ? documents.get(content.overview) : undefined;
-  if (!overview || overview.status !== 'current') error('NAVIGATION_OVERVIEW_MISSING', content.overview ?? undefined, 'The homepage requires a current Wiki overview.');
+  if (documents.size > 0 && (!overview || overview.status !== 'current')) error('NAVIGATION_OVERVIEW_MISSING', content.overview ?? undefined, 'The homepage requires a current Wiki overview.');
   for (const id of [...placements.keys(), ...hidden]) if (!documents.has(id)) error('NAVIGATION_TARGET_MISSING', id, 'Resolve the page by its stable Wiki ID.');
   for (const [id, document] of documents) {
-    if (id !== content.overview && !placements.has(id) && !hidden.has(id)) error('NAVIGATION_UNPLACED', id, 'Add a primary reading position or an explicit reason for omitting it.');
     if (isHistorical(document) && placements.has(id) && placements.get(id) !== 'reference') error('NAVIGATION_HISTORY_PROMOTED', id, 'Place historical pages under reference.');
-    if (['business', 'scenario'].includes(document.type) && document.status === 'current' && placements.get(id) !== 'understand' && id !== content.overview)
-      error('NAVIGATION_BUSINESS_HIDDEN', id, 'Place current business pages under understand.');
   }
   for (const norm of content.norms) {
     const document = documents.get(norm.id);
@@ -44,39 +56,87 @@ export function validateNavigationTargets(content: NavigationContent, input: Ite
   return issues;
 }
 
-/** The legacy fallback uses page roles and project root only. Coverage never controls reading order. */
-function legacyNavigation(wikiRoot: string, locale: Locale, input: KnowledgeDocument[]): NavigationContent {
+/** Auto-places any current Wiki documents not yet explicitly listed into pillar-matched default sections so new pages appear immediately without friction. */
+function autoPlaceUnlisted(content: NavigationContent, locale: Locale, documents: KnowledgeDocument[]): NavigationContent {
+  const wikiDocs = documents.filter((d) => d.collection === 'wiki');
+  const placed = new Set<string>([
+    ...(content.overview ? [content.overview] : []),
+    ...content.groups.flatMap((g) => g.sections.flatMap((s) => s.documents)),
+    ...content.unlisted.map((u) => u.id)
+  ]);
+  const missing = wikiDocs.filter((d) => !placed.has(d.id) && d.status === 'current');
+  if (!missing.length) return content;
+
+  const groups = content.groups.map((g) => ({ ...g, sections: g.sections.map((s) => ({ ...s, documents: [...s.documents] })) }));
+  const labels: Record<NavigationGroupId, string> = locale === 'zh-CN'
+    ? { understand: '架构与功能', operate: '开发与运行指南', reference: '参考与契约' }
+    : { understand: 'Architecture & Features', operate: 'Development & Operations', reference: 'Reference & Contracts' };
+
+  for (const doc of missing) {
+    const groupId = defaultGroupForDoc(doc);
+    let group = groups.find((g) => g.id === groupId);
+    if (!group) { group = { id: groupId, sections: [] }; groups.push(group); }
+    const targetSection = group.sections[0] ?? (() => {
+      const sec = { id: `auto-${groupId}`, title: labels[groupId], documents: [] as string[] };
+      group!.sections.push(sec);
+      return sec;
+    })();
+    targetSection.documents.push(doc.id);
+  }
+  return { ...content, groups };
+}
+
+function defaultNavigation(wikiRoot: string, locale: Locale, input: KnowledgeDocument[]): NavigationContent {
   const documents = input.filter((document) => document.collection === 'wiki');
   const overview = documents.find((document) => document.path === path.posix.join(wikiRoot, 'README.md') && document.status === 'current') ??
-    documents.find((document) => document.type === 'overview' && document.status === 'current');
-  const labels = locale === 'zh-CN' ? ['项目知识', '开发与操作指南', '历史资料'] : ['Project knowledge', 'Development and operations guides', 'History'];
+    documents.find((document) => (document.type === 'overview' || document.pillars?.includes('overview')) && document.status === 'current');
+  const labels = locale === 'zh-CN' ? ['项目知识', '开发与操作指南', '参考与历史'] : ['Project knowledge', 'Development and operations guides', 'Reference & History'];
   const groups: NavigationGroup[] = NAVIGATION_GROUPS.map((id, index) => {
     const ids = documents.filter((document) => {
       if (document.id === overview?.id) return false;
-      const role = editorialRole(document);
-      const group = role === 'history' ? 'reference' : ['guide', 'standard', 'example'].includes(role) ? 'operate' : 'understand';
-      return group === id;
+      return defaultGroupForDoc(document) === id;
     }).map((document) => document.id);
-    return { id, sections: ids.length ? [{ id: `legacy-${id}`, title: labels[index], documents: ids }] : [] };
+    return { id, sections: ids.length ? [{ id: `auto-${id}`, title: labels[index], documents: ids }] : [] };
   });
   return { schemaVersion: 1, overview: overview?.id ?? null, groups, unlisted: [], norms: [] };
 }
 
+export function navigationFilePath(root: string): string | null {
+  const config = loadProjectConfig(root);
+  const wikiRoot = config.wiki?.root ?? 'docs/repo-wiki';
+  const modern = containedPath(root, `${wikiRoot}/_navigation.json`, false);
+  if (existsSync(modern)) return modern;
+  const legacy = containedPath(root, NAVIGATION_PATH, false);
+  if (existsSync(legacy)) return legacy;
+  return null;
+}
+
 export function readNavigation(root: string, documents: KnowledgeDocument[]): EditorialNavigation {
   const config = loadProjectConfig(root);
-  const source = visibleText(root, NAVIGATION_PATH);
-  if (source === null) return {
-    ...legacyNavigation(config.wiki?.root ?? 'docs/repo-wiki', config.locale === 'zh-CN' ? 'zh-CN' : 'en', documents),
-    mode: 'legacy', revision: hash(''),
-    issues: config.schemaVersion === 4 ? [{ code: 'NAVIGATION_REQUIRED', severity: 'error', message: 'Apply the editorial navigation manifest for this project.' }] : []
-  };
+  const locale: Locale = config.locale === 'zh-CN' ? 'zh-CN' : 'en';
+  const wikiRoot = config.wiki?.root ?? 'docs/repo-wiki';
+  const navFile = navigationFilePath(root);
+  if (!navFile) {
+    return {
+      ...defaultNavigation(wikiRoot, locale, documents),
+      mode: 'editorial',
+      revision: hash('default-nav'),
+      issues: []
+    };
+  }
+  const source = readFileSync(navFile, 'utf8');
   try {
-    if (config.schemaVersion !== 4) throw new Error('NAVIGATION_MIGRATION_REQUIRED');
-    const content = validateNavigation(JSON.parse(source));
-    return { ...content, mode: 'editorial', revision: hash(source), issues: validateNavigationTargets(content, documents) };
+    const validated = validateNavigation(JSON.parse(source));
+    const issues = validateNavigationTargets(validated, documents);
+    const merged = autoPlaceUnlisted(validated, locale, documents);
+    return { ...merged, mode: 'editorial', revision: hash(source), issues };
   } catch (error) {
-    return { ...legacyNavigation(config.wiki?.root ?? 'docs/repo-wiki', config.locale === 'zh-CN' ? 'zh-CN' : 'en', documents),
-      mode: 'legacy', revision: hash(source), issues: [{ code: 'NAVIGATION_INVALID', severity: 'error', message: error instanceof SyntaxError ? 'The navigation file is not valid JSON.' : String(error) }] };
+    return {
+      ...defaultNavigation(wikiRoot, locale, documents),
+      mode: 'legacy',
+      revision: hash(source),
+      issues: [{ code: 'NAVIGATION_INVALID', severity: 'error', message: error instanceof SyntaxError ? 'The navigation file is not valid JSON.' : String(error) }]
+    };
   }
 }
 

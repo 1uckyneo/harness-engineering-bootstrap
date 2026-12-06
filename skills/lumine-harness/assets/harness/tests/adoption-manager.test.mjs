@@ -2,18 +2,18 @@
 // Source: skills/lumine-harness/src/harness/tests/adoption-manager.test.ts
 import { loadProjectConfig, resolveDesignConfig } from "../core/project-config.mjs";
 import { discoverSharedSkills } from "../core/skill-catalog.mjs";
-import { getSessionStatePath } from "../core/work-status.mjs";
-import { checkMethodModuleIntegrity } from "../core/method-modules.mjs";
-import { runChecks } from "../check.mjs";
 import { resolveSkillPackageRoot } from "../core/runtime-layout.mjs";
+import { checkMethodModuleIntegrity } from "../core/method-modules.mjs";
+import { getSessionStatePath } from "../core/work-status.mjs";
+import { runChecks } from "../check.mjs";
 import { applyProposal, createProposal, finalizeProposal, pruneMigrations, rollbackProposal } from "../../../scripts/harness-manager.mjs";
 import path from "node:path";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
-import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/adoption-manager.test.ts
 function fixture() {
@@ -45,7 +45,7 @@ test("locale is pinned before proposal content; clean installation has four new 
 			assert.equal(existsSync(path.join(f.root, cfg.design.openArtifactDir)), false);
 			const instructions = readFileSync(path.join(f.root, "AGENTS.md"), "utf8");
 			const [title] = instructions.split("\n");
-			assert.equal(title, locale === "zh-CN" ? "# 项目协作约定" : "# Project collaboration guidelines");
+			assert.equal(title, locale === "zh-CN" ? "# 项目协作约定" : "# Project Collaboration Rules");
 			for (const rootDoc of ["AGENTS.md", "docs/index.md"]) assert.doesNotMatch(readFileSync(path.join(f.root, rootDoc), "utf8"), /\{\{[a-z_]+\}\}/);
 			for (const name of [
 				"plan",
@@ -336,7 +336,16 @@ test("proposal integrity rejects locale tampering", () => {
 test("reader upgrade deletes obsolete managed chunks, keeps rollback reversible, and omits unchanged file content", () => {
 	const f = fixture();
 	try {
-		applyProposal(f.save(createProposal(f.root, { locale: "en" })));
+		const defaultProposal = createProposal(f.root, { locale: "en" });
+		assert.equal(defaultProposal.operations.some((op) => op.path.startsWith(".lumine/wiki-reader/")), false);
+		assert.equal(defaultProposal.operations.some((op) => op.path.startsWith("docs/templates/")), false);
+		applyProposal(f.save(defaultProposal));
+		assert.equal(existsSync(path.join(f.root, ".lumine/local/reader-source.json")), true);
+		applyProposal(f.save(createProposal(f.root, {
+			locale: "en",
+			mode: "upgrade",
+			bundleReader: true
+		})));
 		const oldChunk = ".lumine/wiki-reader/chunks/reader-older-only.js";
 		const oldContent = "export const olderReaderChunk = true;\n";
 		const oldNotice = oldChunk + ".LEGAL.txt";
@@ -359,7 +368,8 @@ test("reader upgrade deletes obsolete managed chunks, keeps rollback reversible,
 		writeFileSync(managedPath, JSON.stringify(managed));
 		const proposal = createProposal(f.root, {
 			locale: "en",
-			mode: "upgrade"
+			mode: "upgrade",
+			bundleReader: true
 		});
 		assert.equal(proposal.operations.find((op) => op.path === oldChunk)?.action, "delete");
 		assert.equal(proposal.operations.find((op) => op.path === oldNotice)?.action, "delete");
@@ -479,14 +489,16 @@ test("old sessions preserve progress but reset retired Skill gate; legacy code s
 		f.clean();
 	}
 });
-test("runtime upgrade refuses unknown wiki state without changing the original", () => {
+test("runtime upgrade refuses unknown wiki lock schema without changing the original", () => {
 	const f = fixture();
 	try {
 		applyProposal(f.save(createProposal(f.root, { locale: "en" })));
-		mkdirSync(path.join(f.root, ".lumine/wiki-state"), { recursive: true });
-		writeFileSync(path.join(f.root, ".lumine/wiki-state/human.json"), "human");
-		assert.throws(() => createProposal(f.root, { locale: "en" }), /KNOWLEDGE_STORAGE_INVALID/);
-		assert.equal(readFileSync(path.join(f.root, ".lumine/wiki-state/human.json"), "utf8"), "human");
+		writeFileSync(path.join(f.root, ".lumine/wiki.lock.json"), JSON.stringify({
+			schemaVersion: 99,
+			documents: {}
+		}));
+		assert.throws(() => createProposal(f.root, { locale: "en" }), /Unknown wiki\.lock\.json schemaVersion/);
+		assert.equal(JSON.parse(readFileSync(path.join(f.root, ".lumine/wiki.lock.json"), "utf8")).schemaVersion, 99);
 	} finally {
 		f.clean();
 	}

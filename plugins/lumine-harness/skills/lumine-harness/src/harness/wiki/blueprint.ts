@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { repositoryRoot, walkFiles, wikiConfig } from './files.ts';
-import { visibleJson } from './transactions.ts';
+import { containedPath, readJson, repositoryRoot, walkFiles, wikiConfig } from './files.ts';
 import { parseViewBlock, viewFences } from './view-blocks.ts';
 import type {
   BlueprintModuleEntry,
@@ -489,7 +488,10 @@ export function analyzeWikiBlueprint(root: string, documents: KnowledgeDocument[
     for (const src of doc.sources) coveredSourceFiles.add(`${src.repoId}:${src.path}`);
     for (const scope of doc.watchScopes) coveredPrefixes.push(`${scope.repoId}:${scope.path}`);
   }
-  const dispositions = visibleJson<{ entries?: Record<string, { scope?: { repoId: string; path: string }; file?: string; action?: string }> | { scope?: { repoId: string; path: string }; file?: string; action?: string }[] }>(root, '.lumine/wiki-state/source-dispositions.json', {});
+  const dispositionsPath = containedPath(root, '.lumine/wiki-state/source-dispositions.json', false);
+  const dispositions = existsSync(dispositionsPath)
+    ? readJson<{ entries?: Record<string, { scope?: { repoId: string; path: string }; file?: string; action?: string }> | { scope?: { repoId: string; path: string }; file?: string; action?: string }[] }>(dispositionsPath, {})
+    : {};
   const deferredScopes = new Set<string>();
   const dispositionItems = Array.isArray(dispositions.entries)
     ? dispositions.entries
@@ -507,7 +509,10 @@ export function analyzeWikiBlueprint(root: string, documents: KnowledgeDocument[
     .filter((entry) => entry.codeFiles > 0)
     .map((entry) => {
       const prefix = `${entry.repoId}:${entry.path}`;
-      const coveredFiles = entry.files.filter((file) => coveredSourceFiles.has(file)).length;
+      const directCovered = entry.files.filter((file) => coveredSourceFiles.has(file)).length;
+      const coveredByNested = directCovered > 0 ? directCovered : [...coveredSourceFiles].filter((f) => f.startsWith(`${prefix}/`)).length;
+      const coveredByWatch = coveredPrefixes.some((p) => p === prefix || prefix.startsWith(`${p}/`));
+      const coveredFiles = coveredByNested || (coveredByWatch ? entry.codeFiles : 0);
       const deferred = deferredScopes.has(prefix) || entry.files.every((file) => deferredScopes.has(file));
       const languages = [...entry.languages.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([lang]) => lang);
       return {

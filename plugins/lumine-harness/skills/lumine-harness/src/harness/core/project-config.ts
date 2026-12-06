@@ -5,12 +5,14 @@ import { isHarnessProduct } from "./products.ts";
 
 export interface RepositoryConfig { id: string; path: string; }
 export interface DesignConfig { openArtifactDir: string; [key: string]: unknown; }
+export interface VerifyConfig { commands?: string[]; }
 export interface ProjectConfig {
   schemaVersion: 2 | 3 | 4;
   locale: "zh-CN" | "en";
   displayName?: string;
-  workflowVersion: 2;
+  workflowVersion: 2 | 3;
   design: DesignConfig;
+  verify?: VerifyConfig;
   repositories: RepositoryConfig[];
   wiki: { root: string; watchScopes: Array<{ repoId: string; path: string }>; maxCards: number; maxContextChars: number; searchValidationFiles: string[] };
   selectedAdapters: HarnessProduct[];
@@ -73,7 +75,7 @@ export function loadProjectConfig(root: string): ProjectConfig {
   const file = resolveProjectPath(root, ".lumine/project.json", "project config");
   const raw = existsSync(file) ? object(JSON.parse(readFileSync(file, "utf8")), "project config") : {};
   if (raw.schemaVersion !== undefined && raw.schemaVersion !== 2 && raw.schemaVersion !== 3 && raw.schemaVersion !== 4) throw new Error("Unsupported project schemaVersion; use the upgrade tool.");
-  if (raw.workflowVersion !== undefined && raw.workflowVersion !== 2) throw new Error("Unsupported workflowVersion");
+  if (raw.workflowVersion !== undefined && raw.workflowVersion !== 2 && raw.workflowVersion !== 3) throw new Error("Unsupported workflowVersion");
   const locale = raw.locale ?? "en";
   if (locale !== "zh-CN" && locale !== "en") throw new Error("locale must be zh-CN or en");
   if (raw.displayName !== undefined && (typeof raw.displayName !== "string" || !raw.displayName.trim() || raw.displayName.length > 120 || /[\x00-\x1f\x7f]/.test(raw.displayName))) throw new Error("displayName must be a non-empty project label of at most 120 characters");
@@ -113,9 +115,15 @@ export function loadProjectConfig(root: string): ProjectConfig {
   const autonomy = raw.autonomy === undefined ? {} : object(raw.autonomy, "autonomy");
   const requestScopeMode = autonomy.requestScopeMode ?? "task-aware";
   if (requestScopeMode !== "task-aware" && requestScopeMode !== "strict") throw new Error("autonomy.requestScopeMode must be task-aware or strict");
+  const verifyRaw = raw.verify === undefined ? undefined : object(raw.verify, "verify");
+  const verifyCommands = verifyRaw?.commands === undefined ? undefined : verifyRaw.commands;
+  if (verifyCommands !== undefined && (!Array.isArray(verifyCommands) || verifyCommands.some((c) => typeof c !== "string" || !c.trim()))) {
+    throw new Error("verify.commands must be an array of non-empty shell commands");
+  }
   return {
-    ...raw, schemaVersion: raw.schemaVersion === 4 ? 4 : raw.schemaVersion === 3 ? 3 : 2, locale, displayName: typeof raw.displayName === "string" ? raw.displayName.trim() : undefined, workflowVersion: 2, repositories,
+    ...raw, schemaVersion: raw.schemaVersion === 4 ? 4 : raw.schemaVersion === 3 ? 3 : 2, locale, displayName: typeof raw.displayName === "string" ? raw.displayName.trim() : undefined, workflowVersion: raw.workflowVersion === 3 ? 3 : 2, repositories,
     design: resolveDesignConfig(root, raw.design),
+    ...(verifyCommands ? { verify: { commands: verifyCommands as string[] } } : {}),
     wiki: { root: wikiRoot, watchScopes, maxCards: positive(wiki.maxCards, 6, "wiki.maxCards"), maxContextChars: positive(wiki.maxContextChars, 12000, "wiki.maxContextChars"), searchValidationFiles: [...validationFiles] as string[] },
     selectedAdapters: [...new Set(adapters)] as HarnessProduct[],
     extensions: raw.extensions === undefined ? {} : object(raw.extensions, "extensions"),

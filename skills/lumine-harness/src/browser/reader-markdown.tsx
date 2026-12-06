@@ -3,10 +3,11 @@ import type { ReactNode } from 'react';
 import Markdown from 'react-markdown';
 import type { Components, ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { Diagram, KnowledgeDocument, Locale, Section } from '../harness/wiki/types.ts';
+import type { Diagram, InlineHtmlBlock, KnowledgeDocument, Locale, Section } from '../harness/wiki/types.ts';
+import { parseViewBlock } from '../harness/wiki/view-blocks.ts';
 import { decode, documentHref, evidenceHref, sourceTitle, translate, type CatalogDocument } from './reader-common.ts';
 import { drawMermaid } from './reader-diagrams.tsx';
-import { ArticleView, CodeSnippet } from './reader-article.tsx';
+import { ArticleView, CodeSnippet, InlineHtmlCanvas } from './reader-article.tsx';
 
 type AstNode = {
   type: string;
@@ -20,10 +21,11 @@ type AstNode = {
   data?: { hName?: string; hProperties?: Record<string, string> };
 };
 
-function editorialMarkup(sections: Section[], diagrams: Diagram[] = [], lineOffset?: number) {
+function editorialMarkup(sections: Section[], diagrams: Diagram[] = [], htmlBlocks: InlineHtmlBlock[] = [], lineOffset?: number) {
   const sectionByLine = new Map(sections.map((section) => [section.startLine, section]));
   return () => (tree: AstNode) => {
     let nextDiagram = 0;
+    let nextHtml = 0;
     const visit = (node: AstNode) => {
       if (node.type === 'heading') {
         const section = sectionByLine.get(node.position?.start.line ?? 0);
@@ -49,10 +51,51 @@ function editorialMarkup(sections: Section[], diagrams: Diagram[] = [], lineOffs
         node.type = 'lumineView';
         node.children = [];
         delete node.value;
+      } else if (node.type === 'code' && node.lang === 'lumine-html') {
+        const block = htmlBlocks[nextHtml++];
+        if (block) {
+          node.data = { hName: 'div', hProperties: { 'data-wiki-component': 'inline-html', 'data-wiki-id': block.id } };
+          node.type = 'lumineHtml';
+          node.children = [];
+          delete node.value;
+        }
       }
       node.children?.forEach(visit);
     };
     visit(tree);
+
+    // Pair adjacent Mermaid diagram + steps block referencing that diagram into a split-pane workbench layout on wide screens.
+    if (tree.children && tree.children.length > 1) {
+      const merged: AstNode[] = [];
+      for (let i = 0; i < tree.children.length; i++) {
+        const current = tree.children[i];
+        const next = tree.children[i + 1];
+        if (
+          current.data?.hProperties?.['data-wiki-component'] === 'diagram'
+          && next?.data?.hProperties?.['data-wiki-component'] === 'view'
+        ) {
+          let linkedToDiagram = false;
+          try {
+            const parsed = parseViewBlock(next.data.hProperties['data-wiki-value'] ?? '');
+            if (parsed.type === 'steps' && parsed.diagram === current.data.hProperties['data-wiki-id']) {
+              linkedToDiagram = true;
+            }
+          } catch { /* keep separate */ }
+          if (linkedToDiagram) {
+            merged.push({
+              type: 'lumineSplit',
+              data: { hName: 'div', hProperties: { className: 'diagram-steps-split', 'data-wiki-component': 'split-diagram-steps' } },
+              children: [current, next],
+            });
+            i++;
+            continue;
+          }
+        }
+        merged.push(current);
+      }
+      tree.children = merged;
+    }
+
     if (lineOffset !== undefined) for (const block of tree.children ?? []) {
       const line = block.position?.start.line;
       if (line !== undefined && block.type !== 'html') {
@@ -66,7 +109,7 @@ function editorialMarkup(sections: Section[], diagrams: Diagram[] = [], lineOffs
 function safeUrl(value: string): string {
   // URL parsers strip several ASCII controls, and HTML treats backslashes as slashes in web URLs.
   if (/[\x00-\x20\x7f\\]/.test(value) || value.startsWith('//')) return '';
-  if (/^https?:\/\//i.test(value) || /^source:[\p{L}\p{N}_.:-]+$/u.test(value)) return value;
+  if (/^https?:\/\//i.test(value) || /^source:\/\/[^\s]+$/u.test(value) || /^source:[\p{L}\p{N}_.:-]+$/u.test(value)) return value;
   return /^[^/?#]*:/.test(value) ? '' : value;
 }
 
@@ -136,7 +179,13 @@ function proseHeadings(sections: Section[], titleId?: string): Components {
 
 type ResolveLink = (href: string) => { href: string; open: () => void } | undefined;
 
-function proseComponents(resolveLink: ResolveLink, locale: Locale, showDiagram?: (id: string) => ReactNode, showView?: (value: string) => ReactNode): Components {
+function proseComponents(
+  resolveLink: ResolveLink,
+  locale: Locale,
+  showDiagram?: (id: string) => ReactNode,
+  showView?: (value: string) => ReactNode,
+  showInlineHtml?: (id: string) => ReactNode,
+): Components {
   const link = (href: string | undefined, children: ReactNode) => {
     if (!href) return <>{children}</>;
     if (/^https?:\/\//i.test(href)) return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
@@ -153,6 +202,8 @@ function proseComponents(resolveLink: ResolveLink, locale: Locale, showDiagram?:
       const kind = node?.properties['data-wiki-component'];
       if (kind === 'diagram') return showDiagram?.(String(node?.properties['data-wiki-id'])) ?? null;
       if (kind === 'view') return showView?.(String(node?.properties['data-wiki-value'])) ?? <pre>{String(node?.properties['data-wiki-value'])}</pre>;
+      if (kind === 'inline-html') return showInlineHtml?.(String(node?.properties['data-wiki-id'])) ?? null;
+      if (kind === 'split-diagram-steps') return <div className="diagram-steps-split">{children}</div>;
       return <div data-reading-line={node?.properties['data-reading-line']}>{children}</div>;
     },
     pre: ({ node, children }) => {
@@ -181,10 +232,21 @@ export function MarkdownBody({ doc, catalog, locale, fragment, titleId, onDocume
   onCurrentSection: (id: string) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const plugins = useMemo(() => [remarkGfm, editorialMarkup(doc.sections, doc.diagrams)], [doc.sections, doc.diagrams]);
+  const plugins = useMemo(() => [remarkGfm, editorialMarkup(doc.sections, doc.diagrams, doc.inlineHtmlBlocks ?? [])], [doc.sections, doc.diagrams, doc.inlineHtmlBlocks]);
   const components = useMemo(() => {
     const source = (id: string, symbol?: string) => onSource(doc.id, id, symbol);
     const resolve: ResolveLink = (href) => {
+      if (href.startsWith('source://')) {
+        const raw = decode(href.slice('source://'.length));
+        const hashIdx = raw.indexOf('#');
+        const pathPart = hashIdx >= 0 ? raw.slice(0, hashIdx) : raw;
+        const fragmentPart = hashIdx >= 0 ? raw.slice(hashIdx + 1) : '';
+        const symbol = fragmentPart && !/^L\d+/i.test(fragmentPart) ? fragmentPart : undefined;
+        const matched = doc.sources.find((item) => (item.path === pathPart || `${item.repoId}:${item.path}` === pathPart) && (!symbol || item.symbol === symbol))
+          ?? doc.sources.find((item) => item.path === pathPart || `${item.repoId}:${item.path}` === pathPart);
+        const sourceId = matched?.id ?? href;
+        return { href: evidenceHref({ kind: 'source', documentId: doc.id, sourceId, symbol }, location.href), open: () => source(sourceId, symbol) };
+      }
       if (href.startsWith('source:')) {
         const id = decode(href.slice(7));
         return { href: evidenceHref({ kind: 'source', documentId: doc.id, sourceId: id }, location.href), open: () => source(id) };
@@ -210,7 +272,10 @@ export function MarkdownBody({ doc, catalog, locale, fragment, titleId, onDocume
       ...proseComponents(resolve, locale, (id) => {
         const diagram = doc.diagrams.find((entry) => entry.id === id);
         return diagram && <DiagramFigure diagram={diagram} doc={doc} catalog={catalog} locale={locale} onOpen={() => onDiagram(diagram)} onSource={source} />;
-      }, (value) => <ArticleView value={value} documentId={doc.id} locale={locale} onSource={source} prose={(text) => <Markdown skipHtml urlTransform={safeUrl} remarkPlugins={[remarkGfm]} components={proseComponents(resolve, locale)}>{text}</Markdown>} />),
+      }, (value) => <ArticleView value={value} documentId={doc.id} locale={locale} onSource={source} prose={(text) => <Markdown skipHtml urlTransform={safeUrl} remarkPlugins={[remarkGfm]} components={proseComponents(resolve, locale)}>{text}</Markdown>} />, (id) => {
+        const block = doc.inlineHtmlBlocks?.find((entry) => entry.id === id);
+        return block && <InlineHtmlCanvas id={block.id} title={block.title} height={block.height} documentId={doc.id} locale={locale} />;
+      }),
     };
   }, [catalog, doc, locale, titleId, onDocument, onFragment, onSource, onReference, onDiagram]);
 
@@ -276,7 +341,7 @@ export function ReferenceMarkdown({ markdown, sections, path, locale, lineOffset
   markdown: string; sections: Section[]; path: string; locale: Locale; lineOffset: number;
   onReference: (from: string, target: string) => void;
 }) {
-  const plugins = useMemo(() => [remarkGfm, editorialMarkup(sections, [], lineOffset)], [sections, lineOffset]);
+  const plugins = useMemo(() => [remarkGfm, editorialMarkup(sections, [], [], lineOffset)], [sections, lineOffset]);
   const components = useMemo(() => ({
     ...proseHeadings(sections),
     ...proseComponents((href) => ({ href: evidenceHref({ kind: 'reference', from: path, target: href }, location.href), open: () => onReference(path, href) }), locale),

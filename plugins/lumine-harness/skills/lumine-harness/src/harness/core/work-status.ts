@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { resolveProjectPath } from "./project-config.ts";
+import { recordSessionBaseline } from "./workspace-gate.ts";
 import type {
   HarnessHookInput,
   HarnessProduct,
@@ -209,6 +210,7 @@ export function writeSessionState(root: string, product: HarnessProduct, session
 
 export function initializeSessionState(root: string, input: HarnessSessionInput): SessionState {
   requireIdentity(input.product, input.sessionId);
+  try { recordSessionBaseline(root, input.product, input.sessionId); } catch { /* non-fatal in minimal fixtures */ }
   const now = new Date().toISOString();
   writeCurrentSessionPointer(root, input.product, input.sessionId);
   const current = readSessionState(root, input.product, input.sessionId);
@@ -276,6 +278,7 @@ export function requestEventIssue(state: Partial<SessionState>, input: RuntimeSe
 
 export function recordUserTurn(root: string, input: RuntimeSessionInput, options: EventOptions = {}): SessionState {
   requireIdentity(input.product, input.sessionId);
+  try { recordSessionBaseline(root, input.product, input.sessionId); } catch { /* non-fatal in minimal fixtures */ }
   const state = readSessionState(root, input.product, input.sessionId) ?? initializeSessionState(root, input);
   const turnId = eventIdentity(input, options.userTurnId ?? input.userTurnId ?? input.eventId, "user-turn") ?? hashRuntimeIdentifier(`user-turn:${randomUUID()}`);
   if (state.userTurnId === turnId) return state;

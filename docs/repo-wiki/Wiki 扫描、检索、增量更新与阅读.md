@@ -1,10 +1,42 @@
 ---
-id: "lumine-wiki"
-title: "Wiki 扫描、检索、增量更新与阅读"
-summary: "围绕读者问题持续核实和整理知识，联动更新正文、图解与入口；扫描与安全保存提供依据，但不代替 Agent 的语义判断。"
-type: "mechanism"
-status: "current"
-locale: "zh-CN"
+id: lumine-wiki
+title: Wiki 扫描、检索、增量更新与阅读
+summary: 围绕读者问题持续核实和整理知识，联动更新正文、图解与入口；扫描与安全保存提供依据，但不代替 Agent 的语义判断。
+type: mechanism
+status: current
+locale: zh-CN
+pillars:
+  - architecture
+  - data-model
+  - decisions
+question: Lumine Repo Wiki 如何在保证 9 大支柱完整度、函数级源码定位与 HTML 共享的同时防止历史状态膨胀？
+tags:
+  - repo wiki
+  - knowledge
+  - 知识库
+  - Agentic Search
+aliases:
+  - repo wiki
+  - knowledge
+  - 知识库
+  - Agentic Search
+  - 检索
+  - threeWayMerge
+  - prepareUpdate
+  - coverage
+relations:
+  - target: lumine-architecture
+    kind: related
+    note: 知识生产与工具构建的职责
+  - target: lumine-wiki-reader
+    kind: related
+    note: 同一文本的浏览器阅读
+  - target: lumine-adoption
+    kind: related
+    note: 格式转换保留当前正文与真实基线
+  - target: lumine-workflow
+    kind: related
+    note: 知识与任务产物的权威分工
 ---
 
 <a id="wiki-扫描检索增量更新与阅读"></a>
@@ -127,135 +159,73 @@ Wiki 的磁盘存储将正文与来源快照按 SHA-256 保存为不可变对象
 
 ```lumine-view
 version: 1
-type: codemap
 id: wiki-engine-codemap
 title: Wiki 核心引擎与持久化代码落点
+type: codemap
 items:
   - layer: 确定性画像
     role: 解析仓库拓扑、锁定依赖与 9 大支柱覆盖矩阵
-    source: blueprint
+    source: skills/lumine-harness/src/harness/wiki/blueprint.ts
     symbol: analyzeWikiBlueprint
   - layer: 质量雷达
     role: 执行宏观支柱覆盖与微观单页结构/符号/文字墙审计
-    source: audit
+    source: skills/lumine-harness/src/harness/wiki/audit.ts
     symbol: buildWikiAuditReport
   - layer: 符号锚定
     role: 跨语言动态定位声明起点与完整代码块范围
-    source: files
+    source: skills/lumine-harness/src/harness/wiki/files.ts
     symbol: locateSourceSymbol
   - layer: 直改同步
     role: 校验 Markdown/视图/符号并原子更新基线与观察记录
-    source: engine
+    source: skills/lumine-harness/src/harness/wiki/engine.ts
     symbol: syncWiki
   - layer: 静态导出
     role: 生成零服务端静态 HTML 站点与预计算高亮源码片段
-    source: export
+    source: skills/lumine-harness/src/harness/wiki/export.ts
     symbol: exportWikiSite
-  - layer: 存储收口
-    role: 安全清理历史已完成事务/更新包并回收孤儿内容对象
-    source: compaction
-    symbol: pruneWikiStorage
+  - layer: 锁文件与新鲜度
+    role: 用单一 .lumine/wiki.lock.json 维护文件与符号级指纹，免疫同文件无关改动
+    source: skills/lumine-harness/src/harness/wiki/lockfile.ts
+    symbol: evaluateDocFreshness
+  - layer: 变更透视
+    role: 对比工作区或提交范围 diff，输出变动符号与受影响 Wiki 页面状态
+    source: skills/lumine-harness/src/harness/wiki/change-lens.ts
+    symbol: analyzeChangeLens
 ```
 
 ```lumine-view
 version: 1
-type: decision
 id: wiki-pillar-symbol-decision
-title: 为什么用“确定性画像 + 符号锚定 + 静态导出”而非纯 Markdown 或云端 SaaS
-choice: Git 仓内 Markdown 唯一真源 + 零 LLM blueprint/audit + symbol 动态定位 + 可离线导出的 HTML 阅读器
+title: 为什么用“单锁文件 + 符号锚定 + 富表现力 HTML 工作台”而非多层 CAS 状态库
+type: decision
+choice: 零尾注纯净 Markdown + 单一 .lumine/wiki.lock.json（含 symbolHash）+ 默认展开 lumine-html 与三核 HTML 工作台
+rationale: Git 仓内保持人类友好且 diff 极简的 Markdown，符号级锁文件消除整文件误报与五层 JSON 膨胀，浏览器工作台承担高密度视觉理解与交互预览
 alternatives:
-  - 仅依赖 LLM 自由建页与整文件引用（易遗漏结构/技术栈/数据模型支柱，且大文件被截断在前 200 行）
-  - 全部托管到云端代码 Wiki SaaS（无法内网离线共享，且难以与仓内人工修订和受权规范统一演进）
-rationale: 确定性工具兜底事实版本、覆盖盲区与函数定位精度，Agent 专注语义解释与技术取舍，HTML 负责高密度人类阅读与团队共享
-tradeoffs: 仍需在修订后执行 wiki audit 并结合冷启动人工/独立 Agent 复核语义准确性
+  - 保留 .lumine/wiki-state 五层 CAS 对象库与每篇尾部 JSON 块（文件膨胀、难以手工编辑与审阅）
+  - 退化为纯 Markdown 文本（丧失多图联动、交互画布与可视化设计预览的表现力）
+tradeoffs: 仍需在改动后执行 ./.lumine/cli wiki sync 刷新锁文件，并由人类复核语义准确性
 basis: documented
-source: blueprint
+source: skills/lumine-harness/src/harness/wiki/lockfile.ts#evaluateDocFreshness
 ```
 
 ```lumine-view
 version: 1
+id: wiki-clean-markdown-invariant
+title: 正文真源零机器尾注与单锁文件边界
 type: callout
 tone: invariant
-id: wiki-prune-safety-invariant
-title: 历史收口绝不触碰活基线与未完成现场
-body: wiki storage prune 只清理超出保留窗口的已完成 transactions、无保留候选/延后决定的 applied updates 与已完成 document-operations，随后仅回收无引用孤儿对象；documents/ 基线、observations/、reviews/、navigation.json、coverage.json 及全部未完成/冲突包受严格保护。
-source: compaction
+body: 所有 docs/repo-wiki/*.md 正文禁止追加 lumine-wiki-metadata:v1 尾部 JSON 块；源码锚点通过行内 source://path#symbol 与 lumine-view 自动提取，基线哈希统一写入单一 .lumine/wiki.lock.json。
+source: skills/lumine-harness/src/harness/wiki/documents.ts#migrateWikiFilesToCleanMarkdown
 ```
 
-<!-- lumine-wiki-metadata:v1
-{
-  "reading": {
-    "question": "Lumine Repo Wiki 如何在保证 9 大支柱完整度、函数级源码定位与 HTML 共享的同时防止历史状态膨胀？",
-    "audience": "使用或维护 Lumine Harness 的研发与架构师",
-    "purpose": "掌握 Wiki 扫描、画像、审计、同步、静态导出与对象存储收口机制"
-  },
-  "pillars": ["architecture","data-model","decisions"],
-  "tags": ["repo wiki","knowledge","知识库","Agentic Search"],
-  "aliases": ["repo wiki","knowledge","知识库","Agentic Search","检索","threeWayMerge","prepareUpdate","coverage"],
-  "repositories": ["project"],
-  "sources": [
-    {"id":"engine","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/engine.ts","symbol":"syncWiki","title":"知识扫描、更新、直改同步与审阅"},
-    {"id":"files","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/files.ts","symbol":"locateSourceSymbol","title":"来源快照、符号定位与路径边界"},
-    {"id":"blueprint","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/blueprint.ts","symbol":"analyzeWikiBlueprint","title":"项目画像与 9 大知识支柱测绘"},
-    {"id":"audit","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/audit.ts","symbol":"buildWikiAuditReport","title":"双层 Wiki 质量诊断雷达"},
-    {"id":"export","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/export.ts","symbol":"exportWikiSite","title":"静态 HTML 知识站点导出"},
-    {"id":"merge","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/merge.ts","startLine":1,"endLine":41,"title":"生成内容与人工修订合并"},
-    {"id":"documents","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/documents.ts","startLine":1,"endLine":139,"title":"文档身份与内容解析"},
-    {"id":"sections","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/sections.ts","startLine":1,"endLine":32,"title":"章节定位与检索文本"},
-    {"id":"coverage","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/coverage.ts","startLine":1,"endLine":42,"title":"主题覆盖记录"},
-    {"id":"search","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/search.ts","startLine":1,"endLine":110,"title":"知识检索与排序"},
-    {"id":"transactions","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/transactions.ts","startLine":1,"endLine":63,"title":"知识事务与中断恢复"},
-    {"id":"skill","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md","startLine":1,"endLine":33,"title":"项目知识"},
-    {"id":"server-search","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/server.ts","startLine":64,"endLine":86,"title":"本地阅读服务与来源读取"},
-    {"id":"dispositions","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/dispositions.ts","startLine":1,"endLine":80,"title":"新增来源的处置记录"},
-    {"id":"validation-allowlist","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/validation-documents.ts","startLine":1,"endLine":57,"title":"验证资料的检索范围"},
-    {"id":"server-document","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/server.ts","startLine":86,"endLine":93,"title":"本地阅读服务与来源读取"},
-    {"id":"reference-alias","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/references.ts","startLine":1,"endLine":19,"title":"文档与章节引用解析"},
-    {"id":"knowledge-contract","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md","title":"项目知识"},
-    {"id":"document-contract","repoId":"project","path":"skills/lumine-harness/assets/docs-seed/index.md","title":"文档导航与维护约定"},
-    {"id":"storage","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/storage.ts","title":"内容对象与持久基线"},
-    {"id":"compaction","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/compaction.ts","title":"存储迁移与恢复"},
-    {"id":"navigation","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/navigation.ts","title":"阅读目录与规范入口"},
-    {"id":"knowledge-maintenance","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/references/maintenance.md","title":"维护与阅读知识","note":"以读者问题检查正文、图解、摘要、导航与来源的语义维护方法。"},
-    {"id":"context","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/context.ts","title":"任务上下文与变化影响"},
-    {"id":"writing","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/references/写作与编排.md","title":"写作与编排方法"}
-  ],
-  "relations": [
-    {"target":"lumine-architecture","kind":"related","note":"知识生产与工具构建的职责"},
-    {"target":"lumine-wiki-reader","kind":"related","note":"同一文本的浏览器阅读"},
-    {"target":"lumine-adoption","kind":"related","note":"格式转换保留当前正文与真实基线"},
-    {"target":"lumine-workflow","kind":"related","note":"知识与任务产物的权威分工"}
-  ],
-  "watchScopes": [
-    {"repoId":"project","path":"skills/lumine-harness/assets/docs-seed/index.md"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/coverage.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/dispositions.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/documents.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/engine.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/files.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/merge.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/references.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/search.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/sections.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/server.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/transactions.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/validation-documents.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/storage.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/compaction.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/references/maintenance.md"}
-  ],
-  "diagrams": [
-    {"id":"knowledge","title":"调查所得进入持久知识","caption":"写正文与判断影响由Agent完成；扫描只提供线索，工具负责输入检查和安全保存。","sources":["engine","skill","files"]},
-    {"id":"merge","title":"生成基线、人工内容与候选的三方比较","caption":"生成基线保留真实全文。正文、基线、目录等依赖组通过事务一起生效；冲突不作为成功。","sources":["engine","merge","transactions"]}
-  ],
-  "sections": [
-    {"id":"retrieval-and-budget","sources":["search","server-search","validation-allowlist"]},
-    {"id":"source-and-review","sources":["files","engine","dispositions","knowledge-maintenance"]},
-    {"id":"hierarchy-and-sections","sources":["engine","documents","sections","server-document","reference-alias"]},
-    {"id":"storage-lifecycle","sources":["storage","compaction"]},
-    {"id":"knowledge-producer","sources":["knowledge-contract","knowledge-maintenance"]},
-    {"id":"reader-question-maintenance","sources":["knowledge-maintenance","knowledge-contract"]}
-  ]
-}
--->
+## 关联源码
+
+| 模块 | 源码入口 |
+| --- | --- |
+| 文档解析与无尾注迁移 | [documents.ts#parseDocument](source://skills/lumine-harness/src/harness/wiki/documents.ts#parseDocument) |
+| 单一锁文件与符号级新鲜度 | [lockfile.ts#evaluateDocFreshness](source://skills/lumine-harness/src/harness/wiki/lockfile.ts#evaluateDocFreshness) |
+| 变更透视（Change Lens） | [change-lens.ts#analyzeChangeLens](source://skills/lumine-harness/src/harness/wiki/change-lens.ts#analyzeChangeLens) |
+| 知识扫描与同步引擎 | [engine.ts#syncWiki](source://skills/lumine-harness/src/harness/wiki/engine.ts#syncWiki) |
+| 9 大支柱蓝图与审计 | [blueprint.ts#analyzeWikiBlueprint](source://skills/lumine-harness/src/harness/wiki/blueprint.ts#analyzeWikiBlueprint) / [audit.ts#buildWikiAuditReport](source://skills/lumine-harness/src/harness/wiki/audit.ts#buildWikiAuditReport) |
+| 本地工作台服务与静态导出 | [server.ts#serveWiki](source://skills/lumine-harness/src/harness/wiki/server.ts#serveWiki) / [export.ts#exportWikiSite](source://skills/lumine-harness/src/harness/wiki/export.ts#exportWikiSite) |
+| 目录导航与检索 | [navigation.ts](source://skills/lumine-harness/src/harness/wiki/navigation.ts) / [search.ts](source://skills/lumine-harness/src/harness/wiki/search.ts) |

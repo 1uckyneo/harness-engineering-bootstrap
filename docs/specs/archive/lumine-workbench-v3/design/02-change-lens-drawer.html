@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>变更透视与源码直达抽屉原型</title>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f8f5ee; color: #25231f; padding: 20px; }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+  .m { background: #fff; border: 1px solid #e4dccd; border-radius: 10px; padding: 14px; }
+  .m strong { display: block; font-size: 24px; margin-top: 4px; color: #9a472f; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #fff; border: 1px solid #e4dccd; border-radius: 8px; margin-bottom: 8px; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; background: #f9edd4; color: #7d520c; }
+  .badge.add { background: #dff1e3; color: #205c30; }
+  button { border: 1px solid #d5cbb8; border-radius: 6px; padding: 5px 10px; background: #fff; color: #9a472f; cursor: pointer; }
+  #drawer { margin-top: 14px; padding: 14px; border-radius: 8px; background: #1e1d1a; color: #e8e4db; font-family: ui-monospace, monospace; font-size: 13px; display: none; }
+</style>
+</head>
+<body>
+  <div class="metrics">
+    <div class="m"><span>变动文件</span><strong>6</strong></div>
+    <div class="m"><span>待同步 Wiki</span><strong>2</strong></div>
+    <div class="m"><span>导出符号变动</span><strong>9</strong></div>
+  </div>
+  <div class="row">
+    <div><span class="badge add">added</span> <code>evaluateWorkspaceStopGate</code> · <code>workspace-gate.ts</code></div>
+    <button onclick="openSrc('evaluateWorkspaceStopGate')">定位源码</button>
+  </div>
+  <div class="row">
+    <div><span class="badge">modified</span> <code>evaluateDocFreshness</code> · <code>lockfile.ts</code></div>
+    <button onclick="openSrc('evaluateDocFreshness')">定位源码</button>
+  </div>
+  <pre id="drawer"></pre>
+  <script>
+    const snippets = {
+      evaluateWorkspaceStopGate: 'export function evaluateWorkspaceStopGate(input, options) {\n  const state = computeWorkspaceState(root);\n  if (state.changedFiles.length === 0) return allow();\n  if (hasValidVerifyReceipt(root, state.fingerprint)) return allow();\n  return remindOnce(state);\n}',
+      evaluateDocFreshness: 'export function evaluateDocFreshness(root, config, doc, lock) {\n  // Compare symbolHash first so unrelated edits in the same file stay current!\n  return compareSymbolHashes(doc.sources, lock.documents[doc.id]);\n}'
+    };
+    function openSrc(sym) {
+      const el = document.getElementById('drawer');
+      el.style.display = 'block';
+      el.textContent = '// Source Preview: ' + sym + '\n' + snippets[sym];
+    }
+  </script>
+</body>
+</html>

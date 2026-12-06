@@ -2,11 +2,11 @@
 // Source: skills/lumine-harness/src/harness/adapters/deepseek-harness/hooks/dispatch.main.ts
 import { requireHarnessRoot } from "../../../core/root-resolver.mjs";
 import { getSharedSkill } from "../../../core/skill-catalog.mjs";
+import { continuationDeliveryFor } from "../../../core/continuation-delivery.mjs";
 import { initializeSessionState, observeHarnessEvent, readSessionState, recordUsedSkill } from "../../../core/work-status.mjs";
 import { appendVerificationEvent } from "../../../core/verification.mjs";
 import { normalizeHookInput, readHookInput } from "../../../core/hook-io.mjs";
 import { buildSessionStartContext } from "../../../core/session-context.mjs";
-import { continuationDeliveryFor } from "../../../core/continuation-delivery.mjs";
 import { evaluateStopPolicy } from "../../../core/stop-policy.mjs";
 import { isMutatingTool, markExpectedSkillRead, pendingExpectedSkills, recordPromptRoute, toolLoadsExpectedSkill, toolReadsExpectedSkill } from "../../../core/phase-router.mjs";
 

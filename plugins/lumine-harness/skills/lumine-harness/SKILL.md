@@ -32,9 +32,9 @@ Install the [stage handoff guidance](assets/locales/en/skills/lumine-plan/refere
 
 安装[阶段交接指导](assets/skills/lumine-plan/references/stage-handoff.md)：先产品 Spec，按需要设计并回写 Spec，再 Exec Plan、Run。Agent 判断就绪程度并选择 Skill，各阶段交接由人确认；Run 中或之后的验证不另设确认。采用或升级时对齐项目活跃指引中的冲突规则，保留有效项目约束和历史证据。
 
-After first adoption, continue with `lumine-knowledge` for project-specific collaboration and operation guides, artifact integration, and major-module knowledge. Keep minimal root rules with direct Wiki/standards links; do not generate root ARCHITECTURE by default. Reuse or generate service extensions from project facts. Users may narrow or defer work. Report installation, content completion, and actual verification separately using existing Validation, coverage, and task knowledge; preserve recovery positions. Upgrades address affected guidance and gaps rather than regenerating the whole library.
+After first adoption, continue with `lumine-knowledge` for project-specific collaboration guides and major-module Wiki pages (zero trailing JSON, single `.lumine/wiki.lock.json`, inline `source://path#symbol` links, and open-by-default `lumine-html` interactive canvases). Reader assets are shared externally from this Skill package by default (`--bundle-reader` opts into copying them). Report installation, automated checks (`./.lumine/cli verify`), runtime verification, and human acceptance separately.
 
-首次采用后接续 `lumine-knowledge`，交付项目化协作／操作指南、资料归位与主要模块知识。根规则保持最小并直达 Wiki／规范，不默认生成根 ARCHITECTURE；服务扩展按项目事实复用或生成。用户可缩小或延后。用已有 Validation、coverage 和 task knowledge 分别报告安装、内容完成、实际验证，保留恢复位置；升级处理受影响指引与缺口，不重新全库生成。
+首次采用后接续 `lumine-knowledge`，交付零尾注、符号锚定的核心模块 Repo Wiki（单一 `.lumine/wiki.lock.json` 与默认展开 `lumine-html` 画布）。阅读器静态资源默认从本 Skill 包外置共享（需独立携带时可传 `--bundle-reader`），不向业务仓复制冗余模板。收尾按安装、自动化核检（`./.lumine/cli verify`）、运行验证与人类验收分开报告。
 
 Guide readers from a project overview to its actual features or capabilities. Initial adoption sets the editorial direction; everyday Knowledge maintains explanations, diagrams, navigation, and evidence as the project changes. Activate editorial navigation through the explicit versioned migration before applying editorial updates.
 

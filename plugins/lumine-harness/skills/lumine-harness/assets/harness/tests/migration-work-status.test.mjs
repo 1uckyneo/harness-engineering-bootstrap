@@ -4,9 +4,9 @@ import { getSessionStatePath } from "../core/work-status.mjs";
 import { convertWorkStatusSession, planWorkStatusMigration } from "../../../migration/work-status.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
-import os from "node:os";
 
 //#region skills/lumine-harness/src/harness/tests/migration-work-status.test.ts
 const base = {

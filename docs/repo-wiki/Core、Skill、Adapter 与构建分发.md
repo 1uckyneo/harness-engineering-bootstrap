@@ -1,10 +1,47 @@
 ---
-id: "lumine-architecture"
-title: "Core、Skill、Adapter 与构建分发"
-summary: "Lumine 保存项目理解与执行依据；规范资源通过独立服务端、浏览器和迁移构建进入同一安装与 Plugin 分发。"
-type: "mechanism"
-status: "current"
-locale: "zh-CN"
+id: lumine-architecture
+title: Core、Skill、Adapter 与构建分发
+summary: Lumine 保存项目理解与执行依据；规范资源通过独立服务端、浏览器和迁移构建进入同一安装与 Plugin 分发。
+type: mechanism
+status: current
+locale: zh-CN
+pillars:
+  - structure
+  - tech-stack
+  - architecture
+  - interfaces
+  - decisions
+question: Lumine Harness 的仓库分层、技术栈版本、服务端/阅读器独立构建与分发边界是如何组织的？
+tags:
+  - architecture
+  - 架构
+  - build distribution
+  - 分发
+aliases:
+  - architecture
+  - 架构
+  - build distribution
+  - 分发
+  - Agent Harness
+  - Project Harness
+  - runtimeArtifacts
+  - offline
+relations:
+  - target: lumine-root-config
+    kind: depends_on
+    note: 所有运行与来源以登记根和身份定位
+  - target: lumine-workflow
+    kind: related
+    note: 模型工作方法与文档职责
+  - target: lumine-adapters
+    kind: related
+    note: 宿主具体协议和能力边界
+  - target: lumine-adoption
+    kind: related
+    note: 安装与升级如何选择这些资源
+  - target: lumine-wiki
+    kind: related
+    note: 知识生产与确定性工具的分工
 ---
 
 <a id="coreskilladapter-与构建分发"></a>
@@ -104,55 +141,56 @@ body: |
 
 ```lumine-view
 version: 1
-type: codemap
 id: architecture-codemap
 title: Core、构建分发与迁移管理器的代码落点
+type: codemap
 items:
   - layer: 构建清单
     role: 将规范 TypeScript 映射为可分发 .mjs 与类型合同
-    source: manifest
+    source: scripts/runtime-artifacts.ts
     symbol: runtimeArtifacts
   - layer: 阅读器构建
     role: 打包离线 React/Mermaid/字体资源并清理过时历史 chunk
-    source: reader
+    source: scripts/build-reader.ts
     symbol: publishReaderAssets
   - layer: 宿主配置生成
     role: 从单一启动器模板编译 6 个支持宿主的 Hook 配置
-    source: hook-config-build
+    source: scripts/build-hook-configs.ts
     symbol: hookConfigTemplates
   - layer: 迁移管理器
     role: 执行增量提案生成、CAS 应用、回滚、顺畅 finalize 与旧备份清理
-    source: manager
+    source: skills/lumine-harness/src/scripts/harness-manager-main.ts
     symbol: createProposal
   - layer: 上下文注入
     role: 构造精简的 SessionStart 项目规则与任务提示
-    source: core
+    source: skills/lumine-harness/src/harness/core/session-context.ts
     symbol: buildSessionStartContext
 ```
 
 ```lumine-view
 version: 1
-type: decision
 id: offline-fonts-vs-dead-chunks
 title: 为什么保留离线字体同时彻底清除历史死 chunk
+type: decision
 choice: 保留阅读器离线字体包保障跨系统与静态导出排版一致，同时删除不再可达的历史旧 chunk 并以刷新提示替代无限堆积
+rationale: 离线字体直接服务“人类高可读体验与离线团队共享”，而不可达死 chunk 零收益却制造数倍分发和升级提案膨胀
 alternatives:
   - 永久保留所有历史构建 chunk（导致单仓死体积随构建不断膨胀并复制到每个目标工程）
   - 一并删除离线字体改用系统字体（不同操作系统中文渲染差异大，削弱 HTML 知识库阅读与团队共享质感）
-rationale: 离线字体直接服务“人类高可读体验与离线团队共享”，而不可达死 chunk 零收益却制造数倍分发和升级提案膨胀
 tradeoffs: 升级阅读器期间已打开的旧标签页若恰好加载未缓存动态块，需要点击提示条刷新一次页面
 basis: documented
-source: reader
+source: scripts/build-reader.ts#publishReaderAssets
 ```
 
 ```lumine-view
 version: 1
-type: callout
-tone: boundary
 id: canonical-source-boundary
 title: 唯一源码真源与禁改生成产物边界
-body: 所有运行逻辑必须修改 skills/lumine-harness/src/ 与 scripts/，再通过 pnpm runtime:build 与 scripts/sync-plugin-wrapper.sh 同步；严禁直接手工修补 assets/harness/**/*.mjs、assets/wiki-reader/* 或 plugins/lumine-harness/skills/。
-source: root-rules
+type: callout
+tone: boundary
+body: 所有运行逻辑必须修改 skills/lumine-harness/src/ 与 scripts/，再通过 pnpm runtime:build 与 scripts/sync-plugin-wrapper.sh
+  同步；严禁直接手工修补 assets/harness/**/*.mjs、assets/wiki-reader/* 或 plugins/lumine-harness/skills/。
+source: AGENTS.md
 ```
 
 <a id="bundled-modules"></a>
@@ -163,78 +201,14 @@ source: root-rules
 <a id="decision-bundled-planning"></a>
 ### 长期决定：随框架内置、由规划能力按需调用
 
-2026-10-13 已确认：选择完整模块随 Lumine 分发并做可追溯适配。备选是要求使用者另装第三方 Skill，或在 Lumine 重写精简提问能力。前者引入额外安装与全局解析差异，后者难以持续保留完整提问和领域建模行为；内置方式需要承担上游追踪、许可证和行为回归成本。适配将资料归入现有 Wiki/Spec/Plan，保留完整算法与语义边界。决定依据见[产品方案](../product-specs/内置提问与统一知识体系.md)与[执行计划](../exec-plans/active/内置提问与统一知识体系.md)。这项决定约束分发方式；具体实现与宿主效果仍由各自验证记录说明。
+2026-10-13 已确认：选择完整模块随 Lumine 分发并做可追溯适配。备选是要求使用者另装第三方 Skill，或在 Lumine 重写精简提问能力。前者引入额外安装与全局解析差异，后者难以持续保留完整提问和领域建模行为；内置方式需要承担上游追踪、许可证和行为回归成本。适配将资料归入现有 Wiki/Spec/Plan，保留完整算法与语义边界。决定依据归档在 `docs/specs/archive/`。这项决定约束分发方式；具体实现与宿主效果仍由各自验证记录说明。
 
-<!-- lumine-wiki-metadata:v1
-{
-  "reading": {
-    "question": "Lumine Harness 的仓库分层、技术栈版本、服务端/阅读器独立构建与分发边界是如何组织的？",
-    "audience": "Lumine Harness 维护者与想了解框架结构的工程师",
-    "purpose": "2 分钟掌握唯一源码真源、核心技术栈与构建分发代码落点"
-  },
-  "pillars": ["structure","tech-stack","architecture","interfaces","decisions"],
-  "tags": ["architecture","架构","build distribution","分发"],
-  "aliases": ["architecture","架构","build distribution","分发","Agent Harness","Project Harness","runtimeArtifacts","offline"],
-  "repositories": ["project"],
-  "sources": [
-    {"id":"position","repoId":"project","path":"README.zh-CN.md"},
-    {"id":"core","repoId":"project","path":"skills/lumine-harness/src/harness/core/session-context.ts"},
-    {"id":"routing","repoId":"project","path":"skills/lumine-harness/src/harness/core/phase-router.ts"},
-    {"id":"build","repoId":"project","path":"scripts/build-runtime.ts"},
-    {"id":"manifest","repoId":"project","path":"scripts/runtime-artifacts.ts"},
-    {"id":"reader","repoId":"project","path":"scripts/build-reader.ts"},
-    {"id":"wrapper","repoId":"project","path":"scripts/sync-plugin-wrapper.sh"},
-    {"id":"sync-check","repoId":"project","path":"scripts/check-repo-sync.sh"},
-    {"id":"manager","repoId":"project","path":"skills/lumine-harness/src/scripts/harness-manager-main.ts","startLine":1,"endLine":1500},
-    {"id":"node-policy","repoId":"project","path":"skills/lumine-harness/src/harness/core/node-runtime.ts"},
-    {"id":"node-bootstrap","repoId":"project","path":"skills/lumine-harness/src/harness/core/node-bootstrap.ts"},
-    {"id":"manager-entry","repoId":"project","path":"skills/lumine-harness/src/scripts/harness-manager.ts"},
-    {"id":"runtime-types","repoId":"project","path":"package.json"},
-    {"id":"build-target","repoId":"project","path":"tsdown.config.ts"},
-    {"id":"hook-config-build","repoId":"project","path":"scripts/build-hook-configs.ts"},
-    {"id":"hook-root-dispatch","repoId":"project","path":"skills/lumine-harness/src/adapter-launchers/root-dispatcher.ts"},
-    {"id":"vendor-manifest","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/vendor/manifest.json"},
-    {"id":"root-rules","repoId":"project","path":"AGENTS.md"},
-    {"id":"decision-spec","repoId":"project","path":"docs/product-specs/内置提问与统一知识体系.md"},
-    {"id":"decision-plan","repoId":"project","path":"docs/exec-plans/active/内置提问与统一知识体系.md"},
-    {"id":"integrity","repoId":"project","path":"skills/lumine-harness/src/harness/core/method-modules.ts"},
-    {"id":"health","repoId":"project","path":"skills/lumine-harness/src/harness/check-main.ts"},
-    {"id":"discovery","repoId":"project","path":"skills/lumine-harness/src/harness/core/skill-catalog.ts"}
-  ],
-  "relations": [
-    {"target":"lumine-root-config","kind":"depends_on","note":"所有运行与来源以登记根和身份定位"},
-    {"target":"lumine-workflow","kind":"related","note":"模型工作方法与文档职责"},
-    {"target":"lumine-adapters","kind":"related","note":"宿主具体协议和能力边界"},
-    {"target":"lumine-adoption","kind":"related","note":"安装与升级如何选择这些资源"},
-    {"target":"lumine-wiki","kind":"related","note":"知识生产与确定性工具的分工"}
-  ],
-  "watchScopes": [
-    {"repoId":"project","path":"AGENTS.md"},
-    {"repoId":"project","path":"README.zh-CN.md"},
-    {"repoId":"project","path":"docs/exec-plans/active/内置提问与统一知识体系.md"},
-    {"repoId":"project","path":"docs/product-specs/内置提问与统一知识体系.md"},
-    {"repoId":"project","path":"package.json"},
-    {"repoId":"project","path":"scripts/build-hook-configs.ts"},
-    {"repoId":"project","path":"scripts/build-reader.ts"},
-    {"repoId":"project","path":"scripts/build-runtime.ts"},
-    {"repoId":"project","path":"scripts/check-repo-sync.sh"},
-    {"repoId":"project","path":"scripts/runtime-artifacts.ts"},
-    {"repoId":"project","path":"scripts/sync-plugin-wrapper.sh"},
-    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/vendor/manifest.json"},
-    {"repoId":"project","path":"skills/lumine-harness/src/adapter-launchers/root-dispatcher.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/check-main.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/method-modules.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/node-bootstrap.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/node-runtime.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/phase-router.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/session-context.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/skill-catalog.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/scripts/harness-manager-main.ts"},
-    {"repoId":"project","path":"skills/lumine-harness/src/scripts/harness-manager.ts"},
-    {"repoId":"project","path":"tsdown.config.ts"}
-  ],
-  "diagrams": [
-    {"id":"layers","title":"从规范源码到项目环境","caption":"服务端与浏览器分别打包，知识和任务保存在项目，不由工具升级重新生成。","sources":["build","manifest","reader","wrapper","manager","node-policy","node-bootstrap"]}
-  ]
-}
--->
+## 关联源码
+
+| 模块 | 源码入口 |
+| --- | --- |
+| 构建与同步脚本 | [build-runtime.ts](source://scripts/build-runtime.ts) / [sync-plugin-wrapper.sh](source://scripts/sync-plugin-wrapper.sh) / [check-repo-sync.sh](source://scripts/check-repo-sync.sh) |
+| 阶段路由与 Skill 目录 | [phase-router.ts](source://skills/lumine-harness/src/harness/core/phase-router.ts) / [skill-catalog.ts](source://skills/lumine-harness/src/harness/core/skill-catalog.ts) |
+| 方法模块完整性与健康检查 | [method-modules.ts](source://skills/lumine-harness/src/harness/core/method-modules.ts) / [check-main.ts](source://skills/lumine-harness/src/harness/check-main.ts) |
+| Node 预检与安装入口 | [node-runtime.ts](source://skills/lumine-harness/src/harness/core/node-runtime.ts) / [harness-manager.ts](source://skills/lumine-harness/src/scripts/harness-manager.ts) |
+| 构建配置与方法清单 | [package.json](source://package.json) / [tsdown.config.ts](source://tsdown.config.ts) / [vendor/manifest.json](source://skills/lumine-harness/assets/skills/lumine-plan/vendor/manifest.json) |

@@ -85,7 +85,7 @@ The new entry points and CLI are exercised in an actual Codex session. Projects 
 
 ## Identifying the current request
 
-A reliable host userTurnId identifies new requests. Without one, the Agent uses public session begin/show with a stable request-id, mode and optional existing task. Automatic continuation and Hook retries reuse the scope; sessions remain independent. Local scopes do not duplicate Specs/Plans, and confirmation review stays limited to affected scope. Unknown scope cannot silently pass; implementation still validates task binding and evidence. A scope cannot downgrade implementation to diagnosis to bypass checks. Community-host protocol tests do not establish live host execution; see the [validation record](validation/Lumine状态瘦身与请求上下文验证.md).
+Lumine v3 uses a stateless workspace-fingerprint stop gate across all hosts: clean or unchanged turns (such as Q&A, planning, or read-only diagnosis) pass silently without `WORK_STATUS` lines or `session begin` ceremonies; when code files change, the gate checks for a matching `./.lumine/cli verify` receipt and issues at most a 1-shot reminder before pausing cleanly for human review. Community-host protocol tests do not establish live host execution; see the [v3 validation record](specs/archive/lumine-workbench-v3/validation.md).
 
 ## Editorial Wiki navigation
 

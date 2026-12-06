@@ -41,7 +41,16 @@ export interface KnowledgeMeta {
   tags: string[]; aliases: string[]; repositories: string[]; sources: SourceRef[];
   relations: Relation[]; diagrams: Omit<Diagram, 'code'>[]; watchScopes: WatchScope[];
 }
-export interface KnowledgeDocument extends KnowledgeMeta, EditorialPlacement { path: string; collection: Collection; body: string; markdown: string; revision: string; diagrams: Diagram[]; sections: Section[]; freshness: Freshness; issues: string[]; checkedAt: string | null; sourceObservation: SourceObservation; semanticReview: SemanticReview; selection?: { kind: 'section' | 'diagram'; id: string } }
+export interface InlineHtmlBlock {
+  id: string;
+  title: string;
+  height?: number;
+  html: string;
+  src?: string;
+  text: string;
+  startLine: number;
+}
+export interface KnowledgeDocument extends KnowledgeMeta, EditorialPlacement { path: string; collection: Collection; body: string; markdown: string; revision: string; diagrams: Diagram[]; sections: Section[]; inlineHtmlBlocks?: InlineHtmlBlock[]; freshness: Freshness; issues: string[]; checkedAt: string | null; sourceObservation: SourceObservation; semanticReview: SemanticReview; selection?: { kind: 'section' | 'diagram'; id: string } }
 /** Explicitly registered validation files are read-only reader references, not managed Wiki documents. */
 export type ReaderDocument = KnowledgeDocument | (Omit<KnowledgeDocument, 'collection'> & { collection: 'validation' });
 export interface KnowledgeMatch { sectionId: string; title: string; excerpt: string; reference: string }
@@ -129,4 +138,38 @@ export interface WikiAuditResult {
   notVerified: string[];
   summary: WikiAuditSummary;
   blueprint: WikiBlueprint;
+}
+export interface ChangeLensSymbolEntry {
+  repoId: string;
+  path: string;
+  symbol: string;
+  change: 'added' | 'modified' | 'removed';
+  anchoredIn: Array<{ documentId: string; documentTitle: string; sourceId: string }>;
+}
+export interface ChangeLensDocEntry {
+  id: string;
+  title: string;
+  path: string;
+  pillars: WikiPillar[];
+  syncStatus: 'synced' | 'needs-sync';
+  matchedFiles: string[];
+  modifiedSymbols: string[];
+}
+export interface ChangeLensReport {
+  schemaVersion: 1;
+  generatedAt: string;
+  rangeLabel: string;
+  mode: 'working' | 'commits';
+  changedFiles: Array<{ repoId: string; path: string; status: 'added' | 'modified' | 'deleted' }>;
+  affectedDocuments: ChangeLensDocEntry[];
+  changedSymbols: ChangeLensSymbolEntry[];
+  techAndConfigChanges: Array<{ repoId: string; path: string; status: string }>;
+  unmappedFiles: Array<{ repoId: string; path: string }>;
+  summary: {
+    changedFiles: number;
+    affectedDocs: number;
+    needsSyncDocs: number;
+    changedSymbols: number;
+    unmappedFiles: number;
+  };
 }

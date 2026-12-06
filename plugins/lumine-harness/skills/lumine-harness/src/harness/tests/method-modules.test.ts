@@ -28,7 +28,7 @@ function project(root: string): void {
   write(root, ".lumine/project.json", JSON.stringify({ schemaVersion: 2, workflowVersion: 2, locale: "en", repositories: [{ id: "root", path: "." }], wiki: { root: "knowledge" }, selectedAdapters: [] }));
   write(root, "AGENTS.md", "# Project rules\n");
   for (const name of ["lumine-plan", "lumine-run", "lumine-knowledge", "lumine-design"]) write(root, `.agents/skills/${name}/SKILL.md`, `---\nname: ${name}\ndescription: Project ${name}\n---\nRead the project.\n`);
-  for (const file of ["cli", "check.mjs", "core/task-cli.mjs", "core/session-context.mjs"]) write(root, ".lumine/" + file, "runtime fixture\n");
+  for (const file of ["cli", "check.mjs", "core/workflow-cli.mjs", "core/session-context.mjs"]) write(root, ".lumine/" + file, "runtime fixture\n");
   write(root, ".lumine/adapter-capabilities.json", JSON.stringify({ schemaVersion: 4, products: {} }));
 }
 

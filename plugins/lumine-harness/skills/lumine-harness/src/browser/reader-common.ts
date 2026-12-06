@@ -1,4 +1,5 @@
-import type { BlueprintPillarEntry, BlueprintStackEntry, CoverageMap, Diagram, KnowledgeCard, KnowledgeDocument, KnowledgeMap, Locale, Section, SourceRef, WikiAuditSummary } from '../harness/wiki/types.ts';
+import type { BlueprintPillarEntry, BlueprintStackEntry, ChangeLensReport, CoverageMap, Diagram, KnowledgeCard, KnowledgeDocument, KnowledgeMap, Locale, Section, SourceRef, WikiAuditSummary } from '../harness/wiki/types.ts';
+import type { SpecDesignBoard, SpecPackage } from '../harness/core/specs-manager.ts';
 
 export type CatalogDocument = Omit<KnowledgeDocument, 'markdown' | 'body' | 'diagrams' | 'sections'> & {
   diagrams: Omit<Diagram, 'code'>[];
@@ -16,7 +17,10 @@ export type HighlightResult = { tokens: { content: string; color?: string }[][];
 export type SourceResult = { source: SourceRef; title?: string; markdown?: { body: string; sections: Section[]; title: string; path: string; referenceFrom?: string }; text: string; highlighted?: HighlightResult; startLine: number; endLine: number; totalLines: number; resolvedSymbol?: string; resolvedSymbolLine?: number; symbolMissing?: boolean; fingerprint: string; baselineFingerprint: string | null; observedAt: string | null; readAt: string };
 
 export type EvidencePanel = { kind: 'source'; documentId: string; sourceId: string; symbol?: string; focusStartLine?: number; focusEndLine?: number }
+  | { kind: 'direct-source'; repoId: string; path: string; symbol?: string; focusStartLine?: number; focusEndLine?: number }
   | { kind: 'reference'; from: string; target: string };
+
+export type SpecsPayload = { specs: SpecPackage[] };
 
 export function isStaticMode(): boolean {
   return typeof document !== 'undefined' && document.documentElement.dataset.lumineMode === 'static';
@@ -30,11 +34,17 @@ export function homeHref(): string {
 /** Evidence is an addressable reading state, including when opened in another tab. */
 export function evidenceHref(panel: EvidencePanel, base: string): string {
   const url = new URL(base, 'http://reader.local/');
-  for (const key of ['source', 'symbol', 'sourceStart', 'sourceEnd', 'reference', 'from']) url.searchParams.delete(key);
+  for (const key of ['source', 'symbol', 'sourceStart', 'sourceEnd', 'reference', 'from', 'srcRepo', 'srcPath']) url.searchParams.delete(key);
   if (panel.kind === 'source') {
     url.searchParams.set('doc', panel.documentId);
     for (const key of ['section', 'topic', 'search', 'q', 'collection']) url.searchParams.delete(key);
     url.searchParams.set('source', panel.sourceId);
+    if (panel.symbol) url.searchParams.set('symbol', panel.symbol);
+    if (panel.focusStartLine) url.searchParams.set('sourceStart', String(panel.focusStartLine));
+    if (panel.focusEndLine) url.searchParams.set('sourceEnd', String(panel.focusEndLine));
+  } else if (panel.kind === 'direct-source') {
+    url.searchParams.set('srcRepo', panel.repoId);
+    url.searchParams.set('srcPath', panel.path);
     if (panel.symbol) url.searchParams.set('symbol', panel.symbol);
     if (panel.focusStartLine) url.searchParams.set('sourceStart', String(panel.focusStartLine));
     if (panel.focusEndLine) url.searchParams.set('sourceEnd', String(panel.focusEndLine));
@@ -50,13 +60,15 @@ export function parseEvidence(url: string): EvidencePanel | null {
   const documentId = params.get('doc'), sourceId = params.get('source');
   const line = (key: string) => { const raw = params.get(key); const n = raw && /^\d+$/.test(raw) ? Number(raw) : 0; return Number.isSafeInteger(n) && n > 0 ? n : undefined; };
   if (documentId && sourceId) return { kind: 'source', documentId, sourceId, symbol: params.get('symbol') || undefined, focusStartLine: line('sourceStart'), focusEndLine: line('sourceEnd') };
+  const srcRepo = params.get('srcRepo'), srcPath = params.get('srcPath');
+  if (srcPath) return { kind: 'direct-source', repoId: srcRepo || 'project', path: srcPath, symbol: params.get('symbol') || undefined, focusStartLine: line('sourceStart'), focusEndLine: line('sourceEnd') };
   const from = params.get('from'), target = params.get('reference');
   return from && target ? { kind: 'reference', from, target } : null;
 }
 
 export function withoutEvidence(url: string): string {
   const target = new URL(url, 'http://reader.local/');
-  for (const key of ['source', 'symbol', 'sourceStart', 'sourceEnd', 'reference', 'from']) target.searchParams.delete(key);
+  for (const key of ['source', 'symbol', 'sourceStart', 'sourceEnd', 'reference', 'from', 'srcRepo', 'srcPath']) target.searchParams.delete(key);
   if (decode(target.hash.slice(1)).startsWith('source:')) target.hash = '';
   return `${target.pathname}${target.search}${target.hash}`;
 }
@@ -130,6 +142,23 @@ const dictionary: Record<Locale, Record<string, string>> = {
     noRelated: '暂无已登记的关联。', skip: '跳到正文', path: '阅读路径', back: '返回',
     serviceChanged: '阅读服务已切换项目，现已返回当前项目首页。',
     unknownProject: '项目知识库',
+    tabWiki: '项目知识', tabSpecs: '方案与设计', tabLens: '变更透视',
+    specsTitle: '方案与设计把关', specsSubtitle: '开工前集中审阅产品方案、交互原型、技术计划与四维验收矩阵。',
+    specsActive: '进行中方案', specsArchived: '历史归档', specsEmpty: '当前尚未创建 docs/specs/ 方案包。可在开工前通过 lumine-plan 创建。',
+    specTabSpec: '方案 Spec', specTabDesign: '设计预览', specTabPlan: '实施 Plan', specTabValidation: '四维验收',
+    specNoDesign: '该方案未声明视觉原型或原位前端预览。', specNoPlan: '该方案尚未拆分独立 plan.md（可能已合并在 spec.md 内）。',
+    specNoValidation: '尚未生成验收矩阵或 AC 条目。',
+    htmlPrototypes: 'HTML 原型', openArtifactCanvas: 'Open Artifact 画板', inPlaceUi: '原位前端页面',
+    openRoute: '新窗口打开路由', componentSource: '查看组件源码',
+    viewportDesktop: '桌面 100%', viewportTablet: '平板 768px', viewportMobile: '手机 390px',
+    fullscreen: '全屏预览', exitFullscreen: '退出全屏', collapse: '收起', expand: '展开',
+    acId: 'AC 编号', acSummary: '验收标准', acAutomated: '自动化测试', acRuntime: '运行/实机', acKnowledge: '知识同步', acHuman: '人类验收',
+    lensTitle: '变更透视 (Change Lens)', lensSubtitle: '实时追踪代码变动如何映射到源码符号与 Repo Wiki 文档，告别黑盒修改。',
+    lensWorking: '当前工作区', lensLast1: '最近 1 次提交', lensLast5: '最近 5 次提交',
+    lensChangedFiles: '变更文件', lensAffectedDocs: '受影响 Wiki', lensChangedSymbols: '变动符号', lensNeedsSync: '待同步 Wiki',
+    lensSynced: '已同步', lensPendingSync: '待同步', lensNoChanges: '当前范围内没有检测到源码或配置变更。',
+    lensTechChanges: '技术栈与关键配置变化', lensUnmapped: '尚未被 Wiki 覆盖的改动源码',
+    quickJump: '快速跳源码', coreQuestion: '本页核心问题',
   },
   en: {
     explore: 'Explore further', sectionToggle: 'Expand or collapse section', sourceDocument: 'Reference document', sourceFile: 'Implementation file',
@@ -189,6 +218,23 @@ const dictionary: Record<Locale, Record<string, string>> = {
     noRelated: 'No recorded relationships yet.', skip: 'Skip to content', path: 'Breadcrumb', back: 'Back',
     serviceChanged: 'The reader switched projects and returned to this project’s home page.',
     unknownProject: 'Project knowledge',
+    tabWiki: 'Repo Wiki', tabSpecs: 'Specs & Designs', tabLens: 'Change Lens',
+    specsTitle: 'Specs & Designs Workbench', specsSubtitle: 'Review product specs, multi-board prototypes, execution plans, and 4D acceptance before and after coding.',
+    specsActive: 'Active specs', specsArchived: 'Archived', specsEmpty: 'No docs/specs/ packages yet. Start a planned change with lumine-plan to create one.',
+    specTabSpec: 'Spec', specTabDesign: 'Design Preview', specTabPlan: 'Plan', specTabValidation: '4D Acceptance',
+    specNoDesign: 'No visual prototypes or in-place frontend UI entries declared for this spec.', specNoPlan: 'No separate plan.md file (technical plan may live inline in spec.md).',
+    specNoValidation: 'No acceptance criteria or validation matrix recorded yet.',
+    htmlPrototypes: 'HTML Prototype', openArtifactCanvas: 'Open Artifact Artboard', inPlaceUi: 'In-Place Frontend UI',
+    openRoute: 'Open route', componentSource: 'Inspect component source',
+    viewportDesktop: 'Desktop 100%', viewportTablet: 'Tablet 768px', viewportMobile: 'Mobile 390px',
+    fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen', collapse: 'Collapse', expand: 'Expand',
+    acId: 'AC ID', acSummary: 'Acceptance Criterion', acAutomated: 'Automated', acRuntime: 'Runtime', acKnowledge: 'Knowledge', acHuman: 'Human',
+    lensTitle: 'Change Lens', lensSubtitle: 'Inspect how recent code edits map to changed symbols and Repo Wiki pages.',
+    lensWorking: 'Working tree', lensLast1: 'Last commit', lensLast5: 'Last 5 commits',
+    lensChangedFiles: 'Changed files', lensAffectedDocs: 'Affected Wiki', lensChangedSymbols: 'Changed symbols', lensNeedsSync: 'Needs Wiki sync',
+    lensSynced: 'Synced', lensPendingSync: 'Needs sync', lensNoChanges: 'No source or config changes detected in this range.',
+    lensTechChanges: 'Tech stack & config deltas', lensUnmapped: 'Changed source files not yet covered by Wiki',
+    quickJump: 'Quick code jump', coreQuestion: 'Core question',
   },
 };
 
@@ -321,6 +367,35 @@ export async function fetchSourceData(documentId: string, sourceId: string, symb
   const rel = (symbol ? files[`${sourceId}#${symbol}`] : undefined) ?? files[sourceId];
   if (!rel) throw new Error('SOURCE_UNAVAILABLE');
   return api<SourceResult>(`./${rel}`, signal);
+}
+
+export async function fetchDirectSourceData(repoId: string, filePath: string, symbol?: string, signal?: AbortSignal): Promise<SourceResult> {
+  if (isStaticMode()) throw new Error('SOURCE_UNAVAILABLE');
+  const params = new URLSearchParams({ repo: repoId, path: filePath });
+  if (symbol) params.set('symbol', symbol);
+  return api<SourceResult>(`/api/source?${params}`, signal);
+}
+
+export async function fetchSpecsData(signal?: AbortSignal): Promise<SpecsPayload> {
+  if (isStaticMode()) {
+    try { return await api<SpecsPayload>('./data/specs.json', signal); }
+    catch { return { specs: [] }; }
+  }
+  return api<SpecsPayload>('/api/specs', signal);
+}
+
+export async function fetchLensData(range = 'working', signal?: AbortSignal): Promise<ChangeLensReport> {
+  if (isStaticMode()) {
+    return api<ChangeLensReport>('./data/lens.json', signal);
+  }
+  const params = new URLSearchParams();
+  if (range) params.set('range', range);
+  return api<ChangeLensReport>(`/api/lens?${params}`, signal);
+}
+
+export function specPreviewUrl(specId: string, board: SpecDesignBoard): string {
+  if (isStaticMode()) return board.staticUrl ? `./${board.staticUrl}` : '';
+  return `/api/spec-preview?${new URLSearchParams({ spec: specId, board: board.id })}`;
 }
 
 export async function explainerUrl(documentId: string, asset: string): Promise<string> {

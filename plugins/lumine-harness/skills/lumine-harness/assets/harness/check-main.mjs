@@ -3,10 +3,10 @@
 import { loadProjectConfig, resolveProjectPath } from "./core/project-config.mjs";
 import { canonicalSkillsRoot, projectRuntimeRoot, readRootManifest, requireHarnessRoot } from "./core/root-resolver.mjs";
 import { inspectSharedSkillCatalog } from "./core/skill-catalog.mjs";
-import { commandLocale, formatCommandError, formatHumanIssue } from "./core/messages.mjs";
+import { checkSpecPackages } from "./core/specs-manager.mjs";
 import { checkDocumentContracts, resolveDocument } from "./core/documents.mjs";
-import { checkTask } from "./core/task-contract.mjs";
 import { checkProjectContracts } from "./core/project-checks.mjs";
+import { commandLocale, formatCommandError, formatHumanIssue } from "./core/messages.mjs";
 import { checkMethodModuleIntegrity } from "./core/method-modules.mjs";
 import { checkInstructionEntrypoints } from "./core/instruction-entrypoints.mjs";
 import path from "node:path";
@@ -83,13 +83,14 @@ function runChecks(root, command = "health", target) {
 		for (const file of [
 			"cli",
 			"check.mjs",
-			"core/task-cli.mjs",
+			"core/workflow-cli.mjs",
 			"core/session-context.mjs"
 		]) {
 			const absolute = path.join(runtime, file);
 			if (!existsSync(absolute)) fail(`Missing runtime asset: ${path.relative(root, absolute)}`, "Reinstall or rebuild the runtime from its TypeScript source.", "MISSING_RUNTIME");
 		}
 		checkDocs();
+		issues.push(...checkSpecPackages(root).issues);
 		issues.push(...checkProjectContracts(root));
 	};
 	const checkAdapters = () => {
@@ -216,15 +217,14 @@ function runChecks(root, command = "health", target) {
 			case "taste":
 				checkTaste();
 				break;
-			case "task":
-				if (!target) throw new Error("check task requires taskId");
-				else issues.push(...checkTask(root, target).issues);
+			case "specs":
+				issues.push(...checkSpecPackages(root).issues);
 				break;
 			case "all":
 				checkHealth();
 				checkAdapters();
 				break;
-			default: throw new Error("Usage: check <health|docs|task|architecture|design|plan|taste|adapters|project|all> [target] [--json] [--root path]");
+			default: throw new Error("Usage: check <health|docs|specs|architecture|design|plan|taste|adapters|project|all> [target] [--json] [--root path]");
 		}
 	} catch (error) {
 		fail(error instanceof Error ? error.message : String(error), "Correct the reported input or project contract; diagnostics do not authorize repair.", "CHECK_ERROR");

@@ -1,36 +1,48 @@
 ---
 name: lumine-knowledge
-description: Locate implementation, query and maintain Repo Wiki, or open, start, restart, and stop its local reader. Maintain knowledge as Markdown, Mermaid text, and source evidence without generating card images.
+description: Author and maintain an expressive, human-centered Repo Wiki with minimal Frontmatter, inline source://path#symbol links, open-by-default lumine-html canvases, split-pane diagrams, wiki.lock.json, and the 3-core HTML workbench.
 ---
 
-# Project knowledge
+# lumine-knowledge: Expressive Repo Wiki & 3-Core Workbench
 
-<!-- LH-KNOWLEDGE-01 -->
-Read the basic constraints and standards routing in AGENTS.md, then use the confirmed Harness root and .lumine/project.json configuration. The default Wiki root is docs/repo-wiki/; configuration is authoritative. The nearest Git root is not necessarily a multi-repository Harness root. Retrieval never replaces mandatory project rules.
+## Goal
 
-<!-- LH-KNOWLEDGE-02 -->
-Choose the knowledge map, section search, direct Markdown reading, or source inspection according to the question. No mandatory Wiki-first step or tool-call quota applies. When useful, use `wiki map / query / show / related` to expand selectively. Results are limited to six and a context budget; inspect scope, provenance, and freshness, and reformulate Chinese, English, or code-identifier queries as needed. See [Investigation and retrieval](references/investigation.md).
+Repo Wiki exists so humans can understand an AI-assisted codebase in minutes and jump straight to verified source symbols—never as a machine-oriented JSON ledger.
 
-<!-- LH-KNOWLEDGE-03 -->
-For initialization, read [Understanding and building](references/building.md). Cover all major modules in depth by default with a project-specific hierarchy; users may narrow or defer the scope. During adoption/upgrades, also read [Adoption delivery and acceptance](references/delivery.md); use [Service extensions](references/services.md) when needed. For maintenance, read [Knowledge maintenance](references/maintenance.md). The Agent/model interprets sources, assesses semantic impact, and writes prose and Mermaid. `scan` supplies change clues; `update` validates and safely saves Agent-authored text without calling a model to produce knowledge. Without an active Agent, only pending work can be registered.
+## 9 Knowledge Pillars
 
-For an explicitly requested knowledge check or update after a pull, merge, or patch, read [Optional knowledge maintenance after code synchronization](references/maintenance.md#optional-knowledge-maintenance-after-code-synchronization).
+Run `./.lumine/cli wiki blueprint` first to map topology, tech stack, and coverage gaps across the 9 pillars:
+1. System Overview & Topology (`overview`)
+2. Architecture & Layer Dependencies (`architecture`)
+3. Core Product Capabilities & Flows (`business` / `domain`)
+4. Data Models & Persistence (`data`)
+5. APIs & External Contracts (`api`)
+6. Technical Decisions / ADRs (`decisions`)
+7. Development, Build, Test & Operations (`development`)
+8. Security Boundaries & Risk Surface (`security`)
+9. Engineering Conventions (`conventions`)
 
-<!-- LH-KNOWLEDGE-04 -->
-Body text, summaries, Mermaid text, and sources form one shared content set for people and Agents. Cards use HTML DOM; diagrams render on demand in the browser. Scanning, generation, updates, queries, and review use text only: no image generation, screenshot recognition, vision models, card images, thumbnail files, or rendered SVG in model input. Copy and export Markdown or Mermaid text. Dedicated browser UI verification is separate from the knowledge pipeline.
+## Clean Markdown Format (Zero Trailing JSON)
 
-<!-- LH-KNOWLEDGE-05 -->
-Semantic review verifies actual sources and material relationships. Product Spec describes product goals, scope, scenarios, rules, and acceptance; Exec Plan derives technical approach, tradeoffs, execution arrangements, progress, and records from Specs/AC items. Wiki distinguishes known implementation, confirmed domain language and lasting decisions, usage guides, AGENTS-authorized standards, and explanatory examples. Confirmed language does not prove implementation, and unimplemented proposals are not current facts. Ordinary synchronization cannot relax standards or authorization based on legacy code; review affected content after standards change. Label inferred rationale and distinguish source from deployment or observation.
+Keep every `docs/repo-wiki/*.md` pure and readable:
+- **Minimal Frontmatter**: `title`, `summary`, `question`, `pillars`, plus optional `relations` and `watch`. **Never append `lumine-wiki-metadata:v1` JSON blocks.**
+- **Inline Source Symbol Links**: Write `[handleLogin](source://src/auth/login.ts#handleLogin)` directly in prose. File and symbol hashes are tracked cleanly in `.lumine/wiki.lock.json` (unrelated edits in the same file never trigger false staleness).
 
-<!-- LH-KNOWLEDGE-06 -->
-Organize topics as answer, mechanism and diagrams, tradeoffs and limits, then sources. Stable sections expose concrete mechanisms and constraints, beyond whole-page introductions. The hierarchy, pages, sections, and cards share body text and the knowledge map; split complex topics. After investigating missing, stale, or contradictory content, write reusable verified findings back within authorization; explicit read-only requests receive a report only. No knowledge change is required when none was learned, and queries need no compulsory log. Protect human edits, useful candidates, and conflicts.
+## Expressive Visual Blocks
 
-<!-- LH-KNOWLEDGE-08 -->
-Prioritize human understanding. Start with the project purpose and direct links to features or capabilities; explain roles, entry points, states, exceptions, and cross-module workflows before exposing evidence. Make authorized standards (especially security) visible under development and operation, with AGENTS as the authority route. Knowledge owns ongoing structure: follow [Maintain the reading path](references/maintenance.md#maintain-the-reading-path) from the current reader question and actual change, assess placement, summaries, diagrams, terminology, prose, and evidence together, then split, merge, rename, reorder, archive, or add diagrams as needed. Return to the entry point and answer the original question again. A structural pass does not verify the explanation; new prose must not coexist with misleading old diagrams or routes. Report only on read-only requests and keep local maintenance local.
+1. **Open-by-Default Interactive HTML Canvas (```` ```lumine-html ````)**:
+   Embed self-contained HTML/CSS/JS widgets directly in Markdown with `title="..." height="420"`. Renders open by default in a sandboxed iframe with `100% / 768px / 390px` viewport toggles and fullscreen mode—no `registry.json` required.
+2. **Split-Pane Diagram + Steps**: Place a `mermaid` diagram immediately before a `lumine-view` `steps` block referencing that diagram ID; wide screens automatically display a sticky left diagram paired with interactive steps on the right.
+3. **Structured `lumine-view` Blocks**: Swimlane `codemap`, ADR `decision`, `tabs`, `metrics`, `design-showcase`, `callout`, and `comparison`.
 
-<!-- LH-KNOWLEDGE-07 -->
-When asked to open the knowledge base or start, restart, or stop its reader, read [Reader management](references/reader.md). Prefer reusing a service owned by the current project, and verify process ownership before stopping it. Direct Markdown reading and Agent retrieval need no server.
+## Commands
 
-Use [current request scope](../lumine-run/references/request-scope.md) before work and closeout. New requests do not automatically replace persistent tasks or restart the product workflow.
-
-For writing and structural changes, read [Writing and organization](references/写作与编排.md) and [Reading components](references/阅读表达.md). Prepare the reader question, actual sources, conditions and relationships; use the seven-step method and business, mechanism and standards examples. `wiki context` prepares relevant starting material and full-rule references, while `wiki impact` identifies candidates from changed repository paths. Investigate and judge semantic effects; do not treat candidates as confirmed changes. Explicit `lumine-view` blocks provide steps, comparison, terms, code and registered sandboxed explainers with complete text. Ordinary punctuation is never a directive.
+```bash
+./.lumine/cli wiki blueprint          # Inspect topology, stack, and 9-pillar coverage
+./.lumine/cli wiki sync --all         # Refresh .lumine/wiki.lock.json symbol baselines
+./.lumine/cli wiki audit              # Audit links, symbols, diagrams, ADRs, and visual readability
+./.lumine/cli wiki lens               # Map working-tree or commit changes to symbols & Wiki pages
+./.lumine/cli wiki migrate            # Migrate legacy trailing-JSON docs cleanly to v3 format
+./.lumine/cli wiki serve              # Launch the 3-core HTML workbench
+./.lumine/cli wiki export --out dist  # Export a zero-dependency offline static HTML site
+```

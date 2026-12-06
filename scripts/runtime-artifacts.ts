@@ -13,7 +13,7 @@ export interface RuntimeArtifact {
 }
 
 function bootstrapSource(source: string): boolean {
-  return ["harness/check.ts", "harness/wiki.ts", "harness/adapter-cli.ts", "harness/core/task-cli.ts", "scripts/harness-manager.ts",
+  return ["harness/check.ts", "harness/wiki.ts", "harness/adapter-cli.ts", "harness/core/workflow-cli.ts", "scripts/harness-manager.ts",
     "harness/core/node-runtime.ts", "harness/core/node-bootstrap.ts", "harness/core/runtime-environment.ts", "harness/adapters/hook-bootstrap.ts", "opencode/plugins/harness.ts"].includes(source)
     || (/^harness\/adapters\/.+\/hooks\/[^/]+\.ts$/.test(source) && !source.endsWith(".main.ts"));
 }

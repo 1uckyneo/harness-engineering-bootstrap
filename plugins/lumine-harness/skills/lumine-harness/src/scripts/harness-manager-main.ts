@@ -31,7 +31,6 @@ import {
 import { planKnowledgeMigration } from "../migration/knowledge.ts";
 import { resolveDesignConfig } from "../harness/core/project-config.ts";
 import { AI_WORKFLOW_SURFACES, isHarnessProduct, ROOT_ADAPTER_ENTRIES } from "../harness/core/products.ts";
-import { checkStorage } from "../harness/wiki/compaction.ts";
 import { withWikiLock } from "../harness/wiki/files.ts";
 import { convertWorkStatusSession, planWorkStatusMigration } from "../migration/work-status.ts";
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -82,6 +81,7 @@ export interface ProposalOptions {
   mode?: string;
   overrides?: Record<string, string>;
   sourceSelfUse?: boolean;
+  bundleReader?: boolean;
   reviewedRetirements?: string[];
   reviewedLegacyFiles?: string[];
 }
@@ -209,7 +209,7 @@ function localized(relative: string, locale: Locale): string {
   if (locale === "en" && existsSync(local)) return local;
   return path.join(SKILL_ROOT, "assets", relative);
 }
-function sourceMap(locale: Locale, adapters: string[]): Map<string, string> {
+function sourceMap(locale: Locale, adapters: string[], bundleReader = false): Map<string, string> {
   const map = new Map<string, string>();
   const add = (
     dir: string,
@@ -238,11 +238,12 @@ function sourceMap(locale: Locale, adapters: string[]): Map<string, string> {
       (!rel.startsWith("adapters/") || rel === "adapters/hook-bootstrap.mjs" || adapters.includes(rel.split("/")[1]))
     );
   });
-  add(path.join(SKILL_ROOT, "assets/wiki-reader"), ".lumine/wiki-reader");
+  if (bundleReader) {
+    add(path.join(SKILL_ROOT, "assets/wiki-reader"), ".lumine/wiki-reader");
+  }
   add(localized("skills", locale), ".agents/skills");
   // Upstream method modules have one canonical copy shared by both locales.
   add(path.join(SKILL_ROOT, "assets/skills/lumine-plan/vendor"), ".agents/skills/lumine-plan/vendor");
-  add(localized("docs-templates", locale), "docs/templates");
   add(localized("docs-seed", locale), "docs");
   for (const name of ["AGENTS.md"])
     map.set(name, localized("root/" + name, locale));
@@ -332,7 +333,7 @@ export function createProposal(
   );
   Object.assign(project, {
     schemaVersion: current.schemaVersion === 4 || current.schemaVersion === 3 ? current.schemaVersion : 2,
-    workflowVersion: 2,
+    workflowVersion: 3,
     locale,
     topology: inspect.topology,
     selectedAdapters: adapters,
@@ -402,7 +403,7 @@ export function createProposal(
   };
   // Write new chunks and styles before switching reader.js so readers never observe half-installed assets.
   const readerEntry = ".lumine/wiki-reader/reader.js";
-  const distributionFiles = [...sourceMap(locale, adapters)].sort((a, b) =>
+  const distributionFiles = [...sourceMap(locale, adapters, Boolean(options.bundleReader))].sort((a, b) =>
     Number(a[0] === readerEntry) - Number(b[0] === readerEntry),
   );
   for (const [rel, f] of distributionFiles) {
@@ -458,7 +459,7 @@ export function createProposal(
     schemaVersion: 2,
     kind: "lumine-root",
     projectId: oldMarker.projectId ?? randomUUID(),
-    distributionVersion: "2.0.0",
+    distributionVersion: "3.0.0",
     instructions: "AGENTS.md",
     skills: options.sourceSelfUse
       ? "skills/lumine-harness/assets/skills"
@@ -634,7 +635,7 @@ function verify(p: Proposal, checkSources = true) {
   if (p.schemaVersion !== 2 || sign(p) !== p.integrity)
     throw new Error("Proposal integrity mismatch");
   if (p.knowledgeMode !== undefined && !["preserve", "convert"].includes(p.knowledgeMode)) throw new Error("Unknown proposal knowledge mode");
-  if (p.knowledgeMode === "preserve" && p.operations.some((op) => op.action !== "preserve" && (op.path.startsWith(".lumine/wiki-state/") || op.path.startsWith(`${p.project.wiki.root}/`)))) throw new Error("KNOWLEDGE_PRESERVE_CONFLICT: a runtime-only upgrade cannot rewrite Wiki content or state");
+  if (p.knowledgeMode === "preserve" && p.operations.some((op) => op.action !== "preserve" && (op.path.startsWith(".lumine/wiki-state/") || op.path === ".lumine/wiki.lock.json" || op.path.startsWith(`${p.project.wiki.root}/`)))) throw new Error("KNOWLEDGE_PRESERVE_CONFLICT: a runtime-only upgrade cannot rewrite Wiki content or state");
   if (realpathSync(p.targetRoot) !== p.targetRoot)
     throw new Error("Project identity changed");
   for (const op of p.operations) {
@@ -666,18 +667,22 @@ interface Journal {
   finalized?: Record<string, string>;
 }
 function hasCurrentKnowledgeFormat(root: string): boolean {
+  const lockfile = target(root, ".lumine/wiki.lock.json");
+  if (existsSync(lockfile)) {
+    try {
+      const value = readJson(lockfile);
+      return value.schemaVersion === 1;
+    } catch { return false; }
+  }
   const marker = target(root, ".lumine/wiki-state/format.json");
   if (!existsSync(marker)) return false;
-  const value = readJson(marker);
-  return value.schemaVersion === 1 && value.knowledgeFormat === 3;
+  try {
+    const value = readJson(marker);
+    return value.schemaVersion === 1 && value.knowledgeFormat === 3;
+  } catch { return false; }
 }
 function verifyPreservedKnowledge(root: string): void {
   if (!hasCurrentKnowledgeFormat(root)) throw new Error("KNOWLEDGE_FORMAT_CHANGED: the runtime-only proposal requires the established knowledge format; preserve it and inspect the change.");
-  const checked = checkStorage(root);
-  if (!checked.ok) {
-    const issue = checked.issues[0];
-    throw new Error(`KNOWLEDGE_STORAGE_INVALID: ${issue.path}: ${issue.message}`);
-  }
 }
 // The maintenance writer shares the Wiki writer lock. Re-scan even when a format
 // marker exists: proposals and partially applied migrations are not snapshots of
@@ -803,6 +808,24 @@ function applyVerifiedProposal(p: Proposal, options: { failAfter?: number; failA
   }
   verifyKnowledgeInputs(p, true);
   pruneRetiredSkillDirectories(p.targetRoot);
+  // Remove empty retired .lumine/wiki-reader subdirectories after externalizing reader assets.
+  try {
+    const readerTarget = target(p.targetRoot, ".lumine/wiki-reader");
+    if (existsSync(readerTarget) && files(readerTarget).length === 0) {
+      rmSync(readerTarget, { recursive: true, force: true });
+    }
+  } catch { /* non-fatal */ }
+  // Record the shared Skill/Plugin wiki-reader path in local machine config so target repos stay lean without copying ~15 MB assets.
+  try {
+    const readerDir = path.join(SKILL_ROOT, "assets/wiki-reader");
+    if (existsSync(path.join(readerDir, "index.html"))) {
+      atomic(
+        target(p.targetRoot, ".lumine/local/reader-source.json"),
+        Buffer.from(json({ readerDir, updatedAt: new Date().toISOString() })),
+        0o600,
+      );
+    }
+  } catch { /* non-fatal */ }
   const needsHostVerification = p.requiresHostVerification ?? p.project.selectedAdapters.length > 0;
   journal.appliedAt ??= new Date().toISOString();
   journal.status = needsHostVerification
@@ -1129,6 +1152,7 @@ async function main() {
         ? readJson(arg(a, "--overrides")!)
         : undefined,
       sourceSelfUse: a.includes("--source-self-use"),
+      bundleReader: a.includes("--bundle-reader"),
       reviewedRetirements: arg(a, "--reviewed-retirements")
         ? JSON.parse(readFileSync(arg(a, "--reviewed-retirements")!, "utf8"))
         : undefined,

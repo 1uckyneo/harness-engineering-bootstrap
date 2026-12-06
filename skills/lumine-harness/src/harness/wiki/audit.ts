@@ -1,9 +1,10 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { analyzeWikiBlueprint } from './blueprint.ts';
+import { parseSourceSpecifier } from './documents.ts';
 import { locateSourceSymbol, sourcePath, wikiConfig } from './files.ts';
-import { parseViewBlock, viewFences, type ViewBlock } from './view-blocks.ts';
-import type { CheckIssue, KnowledgeDocument, WikiAuditResult, WikiBlueprint, WikiConfig } from './types.ts';
+import { htmlFences, parseViewBlock, viewFences, type ViewBlock } from './view-blocks.ts';
+import type { CheckIssue, KnowledgeDocument, SourceRef, WikiAuditResult, WikiBlueprint, WikiConfig } from './types.ts';
 
 const CODE_DOC_TYPES = new Set(['architecture', 'mechanism', 'structure', 'features', 'business']);
 const DECISION_DOC_TYPES = new Set(['architecture', 'mechanism', 'tech-stack', 'stack', 'decision', 'decisions']);
@@ -39,7 +40,7 @@ function stripFences(markdown: string): string {
 }
 
 function hasVisualBreak(sectionBody: string): boolean {
-  return /^#{3,6}\s/m.test(sectionBody) || /^```(?:mermaid|lumine-view)/m.test(sectionBody) || /^\|.+\|\s*$/m.test(sectionBody);
+  return /^#{3,6}\s/m.test(sectionBody) || /^```(?:mermaid|lumine-view|lumine-html)/m.test(sectionBody) || /^\|.+\|\s*$/m.test(sectionBody);
 }
 
 function isWallOfTextSection(sectionBody: string): boolean {
@@ -92,8 +93,17 @@ export function checkDocumentSymbolsAndViews(root: string, document: KnowledgeDo
   const sourceById = new Map(document.sources.map((src) => [src.id, src]));
   const diagramNodeCache = new Map<string, Set<string>>();
 
-  const checkSymbol = (sourceId: string, symbol: string, origin: string): void => {
-    const ref = sourceById.get(sourceId);
+  const resolveRef = (sourceSpec: string, explicitSymbol?: string): SourceRef | undefined => {
+    const direct = sourceById.get(sourceSpec);
+    if (direct) return direct;
+    const parsed = parseSourceSpecifier(sourceSpec, config.repositories[0]?.id ?? 'project', explicitSymbol);
+    if (!parsed) return undefined;
+    return document.sources.find((s) => s.repoId === parsed.repoId && s.path === parsed.path && (!parsed.symbol || s.symbol === parsed.symbol))
+      ?? document.sources.find((s) => s.repoId === parsed.repoId && s.path === parsed.path);
+  };
+
+  const checkSymbol = (sourceIdOrSpec: string, symbol: string, origin: string): void => {
+    const ref = resolveRef(sourceIdOrSpec, symbol);
     if (!ref) return;
     const file = fileStats(root, config, ref.repoId, ref.path, cache);
     if (!file) return;
@@ -117,6 +127,10 @@ export function checkDocumentSymbolsAndViews(root: string, document: KnowledgeDo
     if (block.type === 'codemap') {
       for (const item of block.items) {
         if (item.symbol) checkSymbol(item.source, item.symbol, `codemap:${block.id}`);
+      }
+    } else if (block.type === 'tabs') {
+      for (const tab of block.tabs) {
+        if (tab.source && tab.symbol) checkSymbol(tab.source, tab.symbol, `tabs:${block.id}/${tab.id}`);
       }
     } else if (block.type === 'steps' && block.diagram) {
       const diagram = document.diagrams.find((d) => d.id === block.diagram);
@@ -190,11 +204,20 @@ export function buildWikiAuditReport(
     for (const fence of viewFences(doc.body)) {
       try { blocks.push(parseViewBlock(fence.value)); } catch { /* Reported by checkWiki. */ }
     }
-    if (blocks.length > 0) visualBlockDocs++;
+    const hasInlineHtml = htmlFences(doc.body).length > 0;
+    if (blocks.length > 0 || hasInlineHtml) visualBlockDocs++;
     const hasCodemap = blocks.some((b) => b.type === 'codemap');
     const hasDecision = blocks.some((b) => b.type === 'decision');
     if (hasCodemap) codemapDocs++;
     if (hasDecision) decisionDocs++;
+
+    const resolveBlockSourceId = (spec: string, sym?: string): string | undefined => {
+      if (doc.sources.some((s) => s.id === spec)) return spec;
+      const parsed = parseSourceSpecifier(spec, config.repositories[0]?.id ?? 'project', sym);
+      if (!parsed) return undefined;
+      return doc.sources.find((s) => s.repoId === parsed.repoId && s.path === parsed.path && (!parsed.symbol || s.symbol === parsed.symbol))?.id
+        ?? doc.sources.find((s) => s.repoId === parsed.repoId && s.path === parsed.path)?.id;
+    };
 
     const usedSourceIds = new Set<string>();
     const codemapAnchoredSourceIds = new Set<string>();
@@ -203,18 +226,37 @@ export function buildWikiAuditReport(
     for (const block of blocks) {
       if (block.type === 'steps') {
         for (const item of block.items) {
-          if (item.source) usedSourceIds.add(item.source);
-          if (item.code?.source) usedSourceIds.add(item.code.source);
+          const sid = item.source ? resolveBlockSourceId(item.source) : undefined;
+          if (sid) usedSourceIds.add(sid);
+          const cid = item.code?.source ? resolveBlockSourceId(item.code.source) : undefined;
+          if (cid) usedSourceIds.add(cid);
         }
       } else if (block.type === 'code' && block.source) {
-        usedSourceIds.add(block.source);
+        const sid = resolveBlockSourceId(block.source);
+        if (sid) usedSourceIds.add(sid);
       } else if (block.type === 'codemap') {
         for (const item of block.items) {
-          usedSourceIds.add(item.source);
-          if (item.symbol) codemapAnchoredSourceIds.add(item.source);
+          const sid = resolveBlockSourceId(item.source, item.symbol);
+          if (sid) {
+            usedSourceIds.add(sid);
+            if (item.symbol) codemapAnchoredSourceIds.add(sid);
+          }
         }
       } else if ((block.type === 'decision' || block.type === 'callout') && block.source) {
-        usedSourceIds.add(block.source);
+        const sid = resolveBlockSourceId(block.source);
+        if (sid) usedSourceIds.add(sid);
+      } else if (block.type === 'tabs') {
+        for (const tab of block.tabs) {
+          const sid = tab.source ? resolveBlockSourceId(tab.source, tab.symbol) : undefined;
+          if (sid) { usedSourceIds.add(sid); if (tab.symbol) codemapAnchoredSourceIds.add(sid); }
+          const cid = tab.code?.source ? resolveBlockSourceId(tab.code.source) : undefined;
+          if (cid) usedSourceIds.add(cid);
+        }
+      } else if (block.type === 'metrics') {
+        for (const item of block.items) {
+          const sid = item.source ? resolveBlockSourceId(item.source) : undefined;
+          if (sid) usedSourceIds.add(sid);
+        }
       }
     }
 
