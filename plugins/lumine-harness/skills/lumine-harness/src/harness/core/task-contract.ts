@@ -203,7 +203,14 @@ export function checkTask(root: string, taskId: string, modeOverride?: TaskMode)
 export function checkSessionCompletion(root: string, state: Partial<SessionState>): TaskCheckResult {
   const issue = (code: string, message: string): TaskCheckResult => ({ ok: false, issues: [{ code, message, remediation: "Use session begin to declare the current request, then bind and validate an implementation task when applicable." }], output: `${code}: ${message}` });
   const scope = currentRequestScope(state);
-  if (!scope?.mode) return issue("REQUEST_SCOPE_REQUIRED", "Declare the current request with session begin; an earlier task binding or an unknown mode does not establish this request's scope.");
+  const requestScopeMode = loadProjectConfig(root).autonomy.requestScopeMode;
+  if (!scope?.mode) {
+    const hasLegacyOrTaskState = Boolean(state.requestedActivity) || Boolean(state.taskId && state.taskUserTurnRevision === Number(state.userTurnRevision ?? 0));
+    if (requestScopeMode === "task-aware" && !hasLegacyOrTaskState) {
+      return { ok: true, issues: [], output: "" };
+    }
+    return issue("REQUEST_SCOPE_REQUIRED", "Declare the current request with session begin; an earlier task binding or an unknown mode does not establish this request's scope.");
+  }
   if (scope.mode !== state.requestedActivity) return issue("REQUEST_SCOPE_MISMATCH", "The request declaration and session mode disagree; preserve the record and reassess this request.");
   // Read-only/plan requests finish on their own findings, never on a previous implementation's evidence.
   if (scope.mode !== "implement") return { ok: true, issues: [], mode: scope.mode === "check" ? "diagnose" : scope.mode, output: "" };

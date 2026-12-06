@@ -1,10 +1,10 @@
 ---
-id: lumine-project-overview
-title: Lumine Harness
+id: "lumine-project-overview"
+title: "Lumine Harness"
 summary: "Lumine 让人和 Agent 在同一仓库里接续开发、查证实现。第一次使用，可以从一篇真实的知识文章开始。"
-type: overview
-status: current
-locale: zh-CN
+type: "overview"
+status: "current"
+locale: "zh-CN"
 ---
 
 # Lumine Harness
@@ -44,121 +44,33 @@ flowchart LR
 
 <!-- lumine-wiki-metadata:v1
 {
-  "aliases": [
-    "卢米安",
-    "项目协作",
-    "功能知识",
-    "wiki home"
-  ],
-  "repositories": [
-    "project"
-  ],
+  "aliases": ["卢米安","项目协作","功能知识","wiki home"],
+  "repositories": ["project"],
   "sources": [
-    {
-      "id": "entry",
-      "repoId": "project",
-      "path": "README.zh-CN.md",
-      "kind": "source"
-    },
-    {
-      "id": "knowledge",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md",
-      "kind": "source"
-    },
-    {
-      "id": "flow",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-run/SKILL.md",
-      "kind": "source"
-    },
-    {
-      "id": "reader",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/browser/reader.tsx",
-      "kind": "source"
-    },
-    {
-      "id": "navigation",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/navigation.ts",
-      "kind": "source"
-    },
-    {
-      "id": "contributing-rules",
-      "repoId": "project",
-      "path": "AGENTS.md",
-      "kind": "source",
-      "title": "Lumine Harness 源码仓库协作约定"
-    }
+    {"id":"entry","repoId":"project","path":"README.zh-CN.md"},
+    {"id":"knowledge","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md"},
+    {"id":"flow","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-run/SKILL.md"},
+    {"id":"reader","repoId":"project","path":"skills/lumine-harness/src/browser/reader.tsx"},
+    {"id":"navigation","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/navigation.ts"},
+    {"id":"contributing-rules","repoId":"project","path":"AGENTS.md","title":"Lumine Harness 源码仓库协作约定"}
   ],
   "sections": [
-    {
-      "id": "capabilities",
-      "sources": [
-        "entry",
-        "knowledge"
-      ]
-    },
-    {
-      "id": "workflow-knowledge",
-      "sources": [
-        "flow",
-        "knowledge"
-      ]
-    },
-    {
-      "id": "eng",
-      "sources": [
-        "entry",
-        "contributing-rules"
-      ]
-    }
+    {"id":"capabilities","sources":["entry","knowledge"]},
+    {"id":"workflow-knowledge","sources":["flow","knowledge"]},
+    {"id":"eng","sources":["entry","contributing-rules"]}
   ],
   "diagrams": [
-    {
-      "id": "workflow-knowledge-diagram",
-      "title": "从功能方案到可复用的知识",
-      "caption": "实施核实后维护正文和入口，后续发现缺口可以继续修订同一知识。",
-      "sources": [
-        "flow",
-        "knowledge"
-      ]
-    }
+    {"id":"workflow-knowledge-diagram","title":"从功能方案到可复用的知识","caption":"实施核实后维护正文和入口，后续发现缺口可以继续修订同一知识。","sources":["flow","knowledge"]}
   ],
   "relations": [
-    {
-      "target": "lumine-adoption",
-      "kind": "related"
-    },
-    {
-      "target": "lumine-workflow",
-      "kind": "related"
-    },
-    {
-      "target": "lumine-wiki-reader",
-      "kind": "related"
-    },
-    {
-      "target": "lumine-wiki",
-      "kind": "related"
-    },
-    {
-      "target": "reader-explanation",
-      "kind": "related"
-    },
-    {
-      "target": "lumine-collaboration-guide",
-      "kind": "related"
-    },
-    {
-      "target": "lumine-command-guide",
-      "kind": "related"
-    },
-    {
-      "target": "lumine-architecture",
-      "kind": "related"
-    }
+    {"target":"lumine-adoption","kind":"related"},
+    {"target":"lumine-workflow","kind":"related"},
+    {"target":"lumine-wiki-reader","kind":"related"},
+    {"target":"lumine-wiki","kind":"related"},
+    {"target":"reader-explanation","kind":"related"},
+    {"target":"lumine-collaboration-guide","kind":"related"},
+    {"target":"lumine-command-guide","kind":"related"},
+    {"target":"lumine-architecture","kind":"related"}
   ]
 }
 -->

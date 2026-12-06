@@ -2,7 +2,8 @@ export type Locale = 'zh-CN' | 'en';
 export type KnowledgeStatus = 'current' | 'proposed' | 'historical';
 export type Freshness = 'current' | 'stale' | 'unverified' | 'missing-source' | 'conflict';
 export type Collection = 'wiki' | 'spec' | 'plan' | 'validation';
-export interface SourceRef { id: string; repoId: string; path: string; title?: string; startLine?: number; endLine?: number; kind?: 'source' | 'runtime' | 'decision'; note?: string }
+export type WikiPillar = 'overview' | 'structure' | 'tech-stack' | 'architecture' | 'features' | 'data-model' | 'interfaces' | 'decisions' | 'operations';
+export interface SourceRef { id: string; repoId: string; path: string; title?: string; symbol?: string; startLine?: number; endLine?: number; kind?: 'source' | 'runtime' | 'decision'; note?: string }
 export interface WatchScope { repoId: string; path: string }
 export interface Diagram { id: string; title: string; caption: string; sources: string[]; code: string }
 export interface Section { id: string; title: string; level: number; parentId?: string; startLine: number; endLine: number; body: string; stable: boolean; sources: string[] }
@@ -35,6 +36,7 @@ export interface SourceObservation { status: 'observed' | 'not_observed'; checke
 export interface ObservationRecord { id: string; revision: string; freshness: Freshness; checkedAt: string; sourceFingerprint: string; sources: SourceSnapshot }
 export interface KnowledgeMeta {
   reading?: ReadingIntent;
+  pillars?: WikiPillar[];
   id: string; title: string; summary: string; type: string; status: string; locale: Locale;
   tags: string[]; aliases: string[]; repositories: string[]; sources: SourceRef[];
   relations: Relation[]; diagrams: Omit<Diagram, 'code'>[]; watchScopes: WatchScope[];
@@ -55,3 +57,76 @@ export interface UpdatePacket { briefing?: UpdateBriefing; storageReceipt?: bool
 export interface Candidate { id: string; markdown: string; path?: string; review?: ReviewRecord }
 export interface ApplyResult { id: string; status: 'applied' | 'conflict' | 'source-drift' | 'config-drift' | 'invalid' | 'protected' | 'pending'; reason: string; candidatePath?: string; previousCandidatePath?: string; candidateHash?: string }
 export interface CheckIssue { code: string; severity: 'error' | 'warning'; document?: string; message: string }
+export interface BlueprintStackEntry { name: string; version: string; category: 'runtime' | 'framework' | 'library' | 'database' | 'tooling'; source: string }
+export interface BlueprintScriptEntry { name: string; command: string; source: string }
+export interface BlueprintModuleEntry {
+  repoId: string;
+  path: string;
+  codeFiles: number;
+  totalFiles: number;
+  languages: string[];
+  entrypoints: string[];
+  coveredFiles: number;
+  deferred: boolean;
+  generated?: boolean;
+}
+export interface BlueprintPillarEntry {
+  id: WikiPillar;
+  group: NavigationGroupId;
+  title: string;
+  question: string;
+  applicability: 'required' | 'recommended' | 'not_applicable';
+  status: 'covered' | 'partial' | 'missing' | 'not_applicable';
+  signals: string[];
+  documents: string[];
+  recommendedBlocks: string[];
+  suggestion?: string;
+}
+export interface WikiBlueprint {
+  schemaVersion: 1;
+  generatedAt: string;
+  topology: string[];
+  repositories: { id: string; path: string; available: boolean; manifests: string[]; fileCount: number }[];
+  stack: BlueprintStackEntry[];
+  scripts: BlueprintScriptEntry[];
+  modules: BlueprintModuleEntry[];
+  uncoveredModules: BlueprintModuleEntry[];
+  pillars: BlueprintPillarEntry[];
+  summary: {
+    documents: number;
+    requiredPillars: number;
+    coveredRequiredPillars: number;
+    partialRequiredPillars: number;
+    missingRequiredPillars: number;
+    notApplicablePillars: number;
+    totalModules: number;
+    uncoveredModules: number;
+  };
+}
+export interface WikiAuditSummary {
+  documents: number;
+  requiredPillars: number;
+  coveredRequiredPillars: number;
+  partialRequiredPillars: number;
+  missingRequiredPillars: number;
+  uncoveredModules: number;
+  visualBlockDocs: number;
+  codemapDocs: number;
+  decisionDocs: number;
+  sourcesTotal: number;
+  sourcesTitled: number;
+  sourcesAnchored: number;
+  orphanSources: number;
+  wallOfTextSections: number;
+  readingIntentDocs: number;
+  errorCount: number;
+  warningCount: number;
+}
+export interface WikiAuditResult {
+  status: 'passed' | 'failed';
+  issues: CheckIssue[];
+  checked: string[];
+  notVerified: string[];
+  summary: WikiAuditSummary;
+  blueprint: WikiBlueprint;
+}

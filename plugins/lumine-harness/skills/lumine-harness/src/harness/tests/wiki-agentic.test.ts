@@ -206,27 +206,28 @@ test('bounded excerpts keep the complete matching sentence instead of dropping a
   assert.equal(overlong.cards[0].matches[0].excerpt, ''); assert.equal(overlong.cards[0].summary, metadata.summary);
 });
 
-test('clearing local receipts removes current freshness without losing semantic review or knowledge', () => {
+test('clearing local receipts preserves committed source freshness, semantic review and knowledge', () => {
   const data = fixture(); try {
     data.create(); const document = showKnowledge(data.root, 'session');
     recordSemanticReview(data.root, { documentId: document.id, revision: document.revision, sourceFingerprint: document.sourceObservation.sourceFingerprint!, reviewedAt: new Date().toISOString(), reviewer: { kind: 'agent', role: 'author' }, outcome: 'reviewed', scope: ['源码会话恢复边界'], findings: [], limitations: ['未核实部署'] });
     const checkedAt = showKnowledge(data.root, 'session').checkedAt, baseline = baselineFor(data.root, 'session');
     rmSync(path.join(data.root, '.lumine/local/wiki'), { recursive: true });
     const cold = queryKnowledge(data.root, '会话').cards[0];
-    assert.equal(cold.freshness, 'unverified'); assert.equal(cold.checkedAt, checkedAt); assert.equal(cold.semanticReview.status, 'reviewed');
+    assert.equal(cold.freshness, 'current'); assert.equal(cold.checkedAt, checkedAt); assert.equal(cold.semanticReview.status, 'reviewed');
     assert.deepEqual(baselineFor(data.root, 'session'), baseline);
-    scanWiki(data.root); assert.equal(queryKnowledge(data.root, '会话').cards[0].freshness, 'current');
   } finally { data.close(); }
 });
 
-test('copied local receipts do not establish source freshness in another checkout', () => {
+test('clean checkout preserves committed observation freshness and source edits still mark stale', () => {
   const data = fixture(), clone = mkdtempSync(path.join(os.tmpdir(), 'lumine-wiki-clone-'));
   try {
     data.create(); cpSync(data.root, clone, { recursive: true });
+    rmSync(path.join(clone, '.lumine/local'), { recursive: true, force: true });
     assert.equal(showKnowledge(data.root, 'session').freshness, 'current');
-    assert.equal(queryKnowledge(clone, '会话').cards[0].freshness, 'unverified');
+    assert.equal(queryKnowledge(clone, '会话').cards[0].freshness, 'current');
     assert.match(showKnowledge(clone, 'session#recovery').body, /recoverSession/);
-    scanWiki(clone); assert.equal(showKnowledge(clone, 'session').freshness, 'current');
+    writeFileSync(path.join(clone, 'src/session.ts'), 'export function recoverSession(){ return "changed"; }\n');
+    scanWiki(clone); assert.equal(showKnowledge(clone, 'session').freshness, 'stale');
   } finally { data.close(); rmSync(clone, { recursive: true, force: true }); }
 });
 
@@ -248,7 +249,7 @@ test('a missing registered repository is reported by query without walking or ha
 test('receipt cache failure cannot undo a durable content transaction', () => {
   const data = fixture(); try {
     const receiptPath = path.join(data.root, '.lumine/local/wiki/observation-receipts.json'); mkdirSync(receiptPath, { recursive: true });
-    data.create(); assert.equal(showKnowledge(data.root, 'session').freshness, 'unverified'); assert.equal(baselineFor(data.root, 'session')?.generatedMarkdown, data.content());
+    data.create(); assert.equal(showKnowledge(data.root, 'session').freshness, 'current'); assert.equal(baselineFor(data.root, 'session')?.generatedMarkdown, data.content());
     rmSync(receiptPath, { recursive: true }); scanWiki(data.root); assert.equal(showKnowledge(data.root, 'session').freshness, 'current');
   } finally { data.close(); }
 });

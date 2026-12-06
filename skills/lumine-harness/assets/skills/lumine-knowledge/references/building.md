@@ -1,9 +1,19 @@
 # 理解项目与全面建库
 
 <!-- LH-BUILD-01 -->
-先读真实入口、注册、配置、测试和有效决策，交叉识别主要能力、公共机制、模块依赖和运行边界。目录由项目用途与读者问题决定；库、CLI、单端应用、多仓系统应有不同结构。快速开始、API、前端、部署仅在实际需要时出现，不造空栏目。示例、未接入和历史内容明确分类。架构地图直接进入 Wiki；规范、示例、使用指南、已确认语言与长期决定按职责组织，不默认另建根架构文件或 domain/decisions 台账。采用与升级按[交付指导](delivery.md)补齐适用产物与资料去向。
+全面建库或结构性体检前，**先执行 `./.lumine/cli wiki blueprint --json`** 获取确定性的仓库拓扑、锁定技术栈与版本、主要模块目录清单、入口文件和 9 大自适应知识支柱覆盖矩阵，再交叉阅读真实入口、注册、配置、测试与有效决策。禁止凭记忆编造依赖版本或漏掉主要源码模块。目录由项目用途、拓扑与读者问题决定；库、CLI、单端应用、全栈与多仓系统应有不同结构。`wiki blueprint` 判定为 `not_applicable` 的支柱绝不造空栏目，小项目可将 1–2 个支柱合并到同一页面。示例、未接入和历史内容明确分类。架构地图直接进入 Wiki；规范、示例、使用指南、已确认语言与长期决定按职责组织，不默认另建根架构文件或 domain/decisions 台账。采用与升级按[交付指导](delivery.md)补齐适用产物与资料去向。
 
 将团队共同规则与机器本地约定分开。可以按适用的个人约定执行当前任务。未经明确共享授权，个人分支、私人 Skill 的内容、私有路径和个人操作习惯不得进入共享 AGENTS、Wiki 或知识来源。
+
+## 四阶段建库流水线与 9 大自适应知识支柱
+
+1. **事实测绘（Fact Discovery）**：运行 `./.lumine/cli wiki blueprint --json`，核对仓库拓扑、manifest 实测依赖版本、顶层/二级模块入口及未覆盖模块。
+2. **支柱与目录规划（Pillar & Navigation Planning）**：把适用支柱映射到 `.lumine/wiki-state/navigation.json` 的三个读者意图（`understand` / `reference` / `operate`），每页可选在文末元数据声明 `pillars: [...]`：
+   - **理解项目（`understand`）**：`overview`（项目概览与导读地图）、`structure`（仓库结构、目录边界、入口与模块依赖）、`tech-stack`（基于 manifest 实测的技术栈、版本、二次定制与选型）、`architecture`（系统架构、核心端到端链路与横切机制）、`features`（产品功能、角色流程、状态机与功能到代码映射）。
+   - **查找与核实（`reference`）**：`data-model`（核心实体/表/持久化状态与一致性不变量，无持久层时为 `not_applicable`）、`interfaces`（HTTP/RPC/CLI/Hook/MCP 契约、鉴权错误码与外部集成）、`decisions`（ADR 架构决策取舍、已知限制与领域术语）。
+   - **开发与运行（`operate`）**：`operations`（开发上手、配置与环境变量字典、构建测试发布命令、排障 Runbook 与 AGENTS 授权工程规范）。
+3. **按支柱蓝图撰写（Blueprint-Driven Authoring）**：按[写作与编排](写作与编排.md)和[阅读表达](阅读表达.md)采用对应页型的结构与 `lumine-view` 视觉块（`codemap`、`decision`、`callout`、`steps`、`comparison`、`term`），对 >300 行的代码文件一律使用 `symbol` 或精确行范围锚定来源。
+4. **双层质量审计与冷启动验收（Audit & Cold-Start Verification）**：运行 `./.lumine/cli wiki audit`，清理新引入的 `error`（含 `SOURCE_SYMBOL_MISSING`、`DIAGRAM_NODES_UNMATCHED`）与高优先 `warning`（`PILLAR_MISSING`、`WALL_OF_TEXT`、`SOURCE_UNANCHORED_LARGE_FILE`、`ARCHITECTURE_MISSING_CODEMAP`），再做独立冷启动验收。
 
 <!-- LH-BUILD-02 -->
 在 `.lumine/wiki-state/navigation.json` 建立读者路径，在 coverage.json 维护监控范围、主题问题、覆盖状态、文档引用和缺口。先从理解项目、开发与运行、查找与核实三个意图安排真实页面，再用覆盖问题核对缺失。每页只有一个主要位置，其他位置用有说明的关系引用。重要章节以稳定 ID 支持渐进阅读；章节没有独立审批或任务状态机。目录随模块新增、拆分、替代和移除而调整。

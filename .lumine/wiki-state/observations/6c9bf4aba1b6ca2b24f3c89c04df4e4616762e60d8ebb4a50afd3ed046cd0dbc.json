@@ -3,14 +3,14 @@
   "kind": "lumine-wiki-state",
   "value": {
     "id": "lumine-adapters",
-    "revision": "dba4eecd8e8af0d9d5c7bb2ef5714b9168d68d9d586cbac39a699762659819c2",
+    "revision": "5b029c9b7d2b486a406a77db278eda1b78ef0146d4775a340eceda4e7a3c9f64",
     "freshness": "current",
-    "checkedAt": "2026-11-17T05:49:02.181Z",
-    "sourceFingerprint": "8228e640cf928fd36ebd95d150c44c525337469ce89f50d75b1718a034dc4f8c",
+    "checkedAt": "2026-12-06T17:36:41.638Z",
+    "sourceFingerprint": "afc24e4ce7c5c916a39873a781b65437b7861cdcabc64cb8d7fe638c1eb0e5c4",
     "sources": {
-      "$lumineObject": "8228e640cf928fd36ebd95d150c44c525337469ce89f50d75b1718a034dc4f8c",
+      "$lumineObject": "afc24e4ce7c5c916a39873a781b65437b7861cdcabc64cb8d7fe638c1eb0e5c4",
       "kind": "json",
-      "bytes": 16881
+      "bytes": 14925
     }
   }
 }

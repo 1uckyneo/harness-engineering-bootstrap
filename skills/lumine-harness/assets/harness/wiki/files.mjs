@@ -231,20 +231,249 @@ function sourcePath(root, config, repoId, relative) {
 	const repoRoot = repositoryRoot(root, config, repoId), rules = new SourceIgnoreRules(repoRoot);
 	return checkedSourceLocation(sourceLocation(root, config, repoId, relative, repoRoot, rules), rules);
 }
+function escapeRegExp(value) {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function leadingCommentStart(lines, symbolIndex) {
+	let start = symbolIndex;
+	const minIndex = Math.max(0, symbolIndex - 10);
+	while (start > minIndex) {
+		const prev = lines[start - 1].trim();
+		if (!prev) break;
+		if (/^(?:\/\/|#|\/\*|\*|\*\/|@[A-Za-z_]|\[[^\]]+\])/.test(prev)) {
+			start--;
+			continue;
+		}
+		break;
+	}
+	return start;
+}
+function findBraceBlockEnd(lines, startIndex, maxSpan = 180) {
+	const limit = Math.min(lines.length - 1, startIndex + maxSpan - 1);
+	let depth = 0, seenOpen = false;
+	for (let index = startIndex; index <= limit; index++) {
+		const stripped = lines[index].replace(/\/\/.*$/, "").replace(/(["'`])(?:\\.|(?!\1).)*\1/g, "");
+		for (const ch of stripped) {
+			if (ch === "{") {
+				depth++;
+				seenOpen = true;
+			} else if (ch === "}") depth--;
+		}
+		if (seenOpen && depth <= 0) return index;
+		if (!seenOpen && index > startIndex + 4 && /;\s*$/.test(stripped)) return index;
+	}
+	return seenOpen ? limit : Math.min(lines.length - 1, startIndex + 24);
+}
+function findIndentBlockEnd(lines, startIndex, maxSpan = 180) {
+	const limit = Math.min(lines.length - 1, startIndex + maxSpan - 1);
+	const baseIndent = lines[startIndex].match(/^(\s*)/)?.[1].length ?? 0;
+	let lastNonEmpty = startIndex;
+	for (let index = startIndex + 1; index <= limit; index++) {
+		const line = lines[index];
+		if (!line.trim()) continue;
+		const indent = line.match(/^(\s*)/)?.[1].length ?? 0;
+		if (indent <= baseIndent && !/^\s*(?:elif|else|except|finally)\b/.test(line)) break;
+		lastNonEmpty = index;
+	}
+	return lastNonEmpty;
+}
+function findMarkdownSectionEnd(lines, startIndex, maxSpan = 180) {
+	const level = lines[startIndex].match(/^(#{1,6})\s/)?.[1].length ?? 6;
+	const limit = Math.min(lines.length - 1, startIndex + maxSpan - 1);
+	for (let index = startIndex + 1; index <= limit; index++) {
+		const heading = lines[index].match(/^(#{1,6})\s/);
+		if (heading && heading[1].length <= level) return index - 1;
+	}
+	return limit;
+}
+function locateSourceSymbol(content, filePath, symbol) {
+	const raw = symbol.trim();
+	if (!raw || raw.length > 200) return null;
+	const lines = content.split("\n");
+	const ext = path.extname(filePath).toLowerCase();
+	const dot = raw.lastIndexOf(".");
+	const qualifier = dot > 0 ? raw.slice(0, dot).trim() : "";
+	const leaf = dot > 0 ? raw.slice(dot + 1).trim() : raw;
+	if (!leaf) return null;
+	const qEsc = qualifier ? escapeRegExp(qualifier) : "";
+	const nEsc = escapeRegExp(leaf);
+	const matchInRange = (patterns, from = 0, to = lines.length - 1) => {
+		for (const pattern of patterns) {
+			for (let index = from; index <= to; index++) if (pattern.test(lines[index])) return index;
+		}
+		return -1;
+	};
+	if (ext === ".md" || ext === ".mdx") {
+		const idx = matchInRange([new RegExp(`^#{1,6}\\s+.*\\{#${escapeRegExp(raw)}\\}\\s*$`), new RegExp(`^#{1,6}\\s+.*${escapeRegExp(raw)}`, "i")]);
+		if (idx < 0) return null;
+		const end = findMarkdownSectionEnd(lines, idx);
+		return {
+			startLine: idx + 1,
+			endLine: end + 1,
+			symbolLine: idx + 1
+		};
+	}
+	let scanFrom = 0, scanTo = lines.length - 1;
+	if (ext === ".vue" || ext === ".svelte") {
+		const scriptStart = lines.findIndex((line) => /<script\b/i.test(line));
+		const scriptEnd = scriptStart >= 0 ? lines.findIndex((line, i) => i > scriptStart && /<\/script>/i.test(line)) : -1;
+		if (scriptStart >= 0 && scriptEnd > scriptStart) {
+			scanFrom = scriptStart + 1;
+			scanTo = scriptEnd - 1;
+		}
+	}
+	let matchIndex = -1;
+	if (ext === ".go") {
+		const patterns = [];
+		if (qualifier) {
+			patterns.push(new RegExp(`^\\s*func\\s+\\([^)]*\\*?${qEsc}\\b[^)]*\\)\\s+${nEsc}\\s*(?:\\[[^\\]]*\\])?\\s*\\(`));
+		}
+		patterns.push(new RegExp(`^\\s*func\\s+(?:\\([^)]*\\)\\s+)?${nEsc}\\s*(?:\\[[^\\]]*\\])?\\s*\\(`), new RegExp(`^\\s*type\\s+${nEsc}\\b`), new RegExp(`^\\s*(?:var|const)\\s+${nEsc}\\b`));
+		matchIndex = matchInRange(patterns);
+		if (matchIndex < 0) return null;
+		const start = leadingCommentStart(lines, matchIndex);
+		const end = findBraceBlockEnd(lines, matchIndex);
+		return {
+			startLine: start + 1,
+			endLine: Math.max(start + 1, end + 1),
+			symbolLine: matchIndex + 1
+		};
+	}
+	if (ext === ".py") {
+		let from = 0, to = lines.length - 1;
+		if (qualifier) {
+			const cls = matchInRange([new RegExp(`^\\s*class\\s+${qEsc}\\b`)]);
+			if (cls >= 0) {
+				from = cls;
+				to = findIndentBlockEnd(lines, cls, 1e3);
+			}
+		}
+		matchIndex = matchInRange([
+			new RegExp(`^\\s*(?:async\\s+)?def\\s+${nEsc}\\s*\\(`),
+			new RegExp(`^\\s*class\\s+${nEsc}\\b`),
+			new RegExp(`^\\s*${nEsc}\\s*(?::[^=]+)?=`)
+		], from, to);
+		if (matchIndex < 0) return null;
+		const start = leadingCommentStart(lines, matchIndex);
+		const end = findIndentBlockEnd(lines, matchIndex);
+		return {
+			startLine: start + 1,
+			endLine: Math.max(start + 1, end + 1),
+			symbolLine: matchIndex + 1
+		};
+	}
+	if (ext === ".rs") {
+		let from = 0, to = lines.length - 1;
+		if (qualifier) {
+			const implIdx = matchInRange([new RegExp(`^\\s*impl(?:<[^>]+>)?\\s+(?:[^{]*\\s+for\\s+)?${qEsc}\\b`)]);
+			if (implIdx >= 0) {
+				from = implIdx;
+				to = findBraceBlockEnd(lines, implIdx, 1e3);
+			}
+		}
+		matchIndex = matchInRange([
+			new RegExp(`^\\s*(?:pub(?:\\([^)]*\\))?\\s+)?(?:async\\s+)?(?:unsafe\\s+)?fn\\s+${nEsc}\\b`),
+			new RegExp(`^\\s*(?:pub(?:\\([^)]*\\))?\\s+)?(?:struct|enum|trait|type|const|static|mod)\\s+${nEsc}\\b`),
+			new RegExp(`^\\s*impl(?:<[^>]+>)?\\s+(?:[^{]*\\s+for\\s+)?${nEsc}\\b`)
+		], from, to);
+		if (matchIndex < 0) return null;
+		const start = leadingCommentStart(lines, matchIndex);
+		const end = findBraceBlockEnd(lines, matchIndex);
+		return {
+			startLine: start + 1,
+			endLine: Math.max(start + 1, end + 1),
+			symbolLine: matchIndex + 1
+		};
+	}
+	if ([
+		".java",
+		".kt",
+		".kts",
+		".cs"
+	].includes(ext)) {
+		let from = 0, to = lines.length - 1;
+		if (qualifier) {
+			const cls = matchInRange([new RegExp(`^\\s*(?:public|private|protected|internal|static|final|abstract|sealed|data|open|\\s)*(?:class|interface|enum|record|object|struct)\\s+${qEsc}\\b`)]);
+			if (cls >= 0) {
+				from = cls;
+				to = findBraceBlockEnd(lines, cls, 1e3);
+			}
+		}
+		matchIndex = matchInRange([new RegExp(`^\\s*(?:public|private|protected|internal|static|final|abstract|sealed|data|open|\\s)*(?:class|interface|enum|record|object|struct)\\s+${nEsc}\\b`), new RegExp(`^\\s*(?:public|private|protected|internal|static|final|abstract|override|suspend|async|\\s)+(?:fun\\s+|[\\w<>\\[\\]?.,\\s]+\\s+)${nEsc}\\s*\\(`)], from, to);
+		if (matchIndex < 0) return null;
+		const start = leadingCommentStart(lines, matchIndex);
+		const end = findBraceBlockEnd(lines, matchIndex);
+		return {
+			startLine: start + 1,
+			endLine: Math.max(start + 1, end + 1),
+			symbolLine: matchIndex + 1
+		};
+	}
+	let from = scanFrom, to = scanTo;
+	if (qualifier) {
+		const cls = matchInRange([new RegExp(`^\\s*(?:export\\s+(?:default\\s+)?)?(?:abstract\\s+)?(?:class|interface)\\s+${qEsc}\\b`), new RegExp(`^\\s*(?:export\\s+)?(?:const|let|var)\\s+${qEsc}\\b`)], scanFrom, scanTo);
+		if (cls >= 0) {
+			from = cls;
+			to = findBraceBlockEnd(lines, cls, 1e3);
+		}
+	}
+	const tsPatterns = [
+		new RegExp(`^\\s*(?:export\\s+(?:default\\s+)?)?(?:declare\\s+)?(?:async\\s+)?function\\s*\\*?\\s*${nEsc}\\b`),
+		new RegExp(`^\\s*(?:export\\s+(?:default\\s+)?)?(?:declare\\s+)?(?:abstract\\s+)?(?:class|interface|type|enum)\\s+${nEsc}\\b`),
+		new RegExp(`^\\s*(?:export\\s+)?(?:const|let|var)\\s+${nEsc}\\b\\s*(?::|=)`),
+		new RegExp(`^\\s*(?:public|private|protected|static|readonly|override|async|get|set|\\s)*${nEsc}\\s*(?:<[^>]+>)?\\s*\\([^)]*\\)\\s*(?::[^{;]+)?\\{`),
+		new RegExp(`^\\s*['"]?${nEsc}['"]?\\s*:\\s*(?:async\\s+)?(?:function|\\(|[a-zA-Z_$][\\w$]*\\s*=>)`)
+	];
+	matchIndex = matchInRange(tsPatterns, from, to);
+	if (matchIndex < 0 && (from !== 0 || to !== lines.length - 1)) matchIndex = matchInRange(tsPatterns, 0, lines.length - 1);
+	if (matchIndex < 0) return null;
+	const start = leadingCommentStart(lines, matchIndex);
+	const end = findBraceBlockEnd(lines, matchIndex);
+	return {
+		startLine: start + 1,
+		endLine: Math.max(start + 1, end + 1),
+		symbolLine: matchIndex + 1
+	};
+}
 function readSource(root, config, source) {
 	const file = sourcePath(root, config, source.repoId, source.path);
 	if (!statSync(file).isFile() || statSync(file).size > 2e6) throw new Error("SOURCE_TOO_LARGE_OR_NOT_FILE");
 	const full = readFileSync(file, "utf8");
 	if (full.includes("\0")) throw new Error("SOURCE_NOT_TEXT");
 	const lines = full.split("\n");
-	const start = Math.max(1, source.startLine ?? 1), end = Math.min(lines.length, source.endLine ?? Math.min(lines.length, start + 199));
+	let start, end;
+	let resolvedSymbol, resolvedSymbolLine, symbolMissing;
+	if (source.startLine !== undefined) {
+		start = Math.max(1, source.startLine);
+		end = Math.min(lines.length, source.endLine ?? Math.min(lines.length, start + 199));
+	} else if (source.symbol) {
+		const located = locateSourceSymbol(full, source.path, source.symbol);
+		if (located) {
+			start = located.startLine;
+			end = Math.min(lines.length, source.endLine ?? located.endLine);
+			resolvedSymbol = source.symbol;
+			resolvedSymbolLine = located.symbolLine;
+		} else {
+			start = 1;
+			end = Math.min(lines.length, 200);
+			symbolMissing = true;
+		}
+	} else {
+		start = 1;
+		end = Math.min(lines.length, source.endLine ?? Math.min(lines.length, 200));
+	}
 	if (end < start || end - start > 2e3) throw new Error("SOURCE_RANGE_INVALID");
 	return {
 		text: lines.slice(start - 1, end).join("\n"),
 		fingerprint: hash(full),
 		startLine: start,
 		endLine: end,
-		totalLines: lines.length
+		totalLines: lines.length,
+		...resolvedSymbol ? {
+			resolvedSymbol,
+			resolvedSymbolLine
+		} : {},
+		...symbolMissing ? { symbolMissing: true } : {}
 	};
 }
 function walkFiles(root, relative = ".", limit = 4e4, omit = () => false) {
@@ -461,4 +690,4 @@ function withWikiLock(root, callback) {
 }
 
 //#endregion
-export { atomicWrite, configFingerprint, containedPath, hash, inside, isExcluded, readJson, readSource, relativePath, repositoryRoot, slash, snapshotSources, sourcePath, walkFiles, wikiConfig, withWikiLock, writeJson };
+export { atomicWrite, configFingerprint, containedPath, hash, inside, isExcluded, locateSourceSymbol, readJson, readSource, relativePath, repositoryRoot, slash, snapshotSources, sourcePath, walkFiles, wikiConfig, withWikiLock, writeJson };

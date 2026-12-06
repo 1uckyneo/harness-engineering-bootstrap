@@ -7,7 +7,7 @@ import { resolveHarnessRuntimeRoot } from "../core/runtime-layout.mjs";
 import { baselineFor, parseDocument } from "./documents.mjs";
 import { explainerFonts, readExplainer } from "./explainers.mjs";
 import { searchKnowledgePage } from "./search.mjs";
-import { inspectKnowledge, mapKnowledge, navigationKnowledge, queryKnowledge, relatedKnowledge, resolveKnowledgeReference, showKnowledge } from "./engine.mjs";
+import { auditKnowledge, inspectKnowledge, mapKnowledge, navigationKnowledge, queryKnowledge, relatedKnowledge, resolveKnowledgeReference, showKnowledge } from "./engine.mjs";
 import { contextKnowledge, impactKnowledge } from "./context.mjs";
 import { isRegisteredValidationDocumentId, registeredValidationDocuments, showRegisteredValidation } from "./validation-documents.mjs";
 import { highlightCode, sourceLanguage } from "./highlight.mjs";
@@ -155,6 +155,19 @@ async function serveWiki(root, options = {}) {
 			}
 			if (url.pathname === "/api/map") {
 				json(response, 200, mapKnowledge(root));
+				return;
+			}
+			if (url.pathname === "/api/blueprint") {
+				const audit = auditKnowledge(root);
+				json(response, 200, {
+					blueprint: {
+						topology: audit.blueprint.topology,
+						stack: audit.blueprint.stack.slice(0, 24),
+						pillars: audit.blueprint.pillars,
+						summary: audit.blueprint.summary
+					},
+					auditSummary: audit.summary
+				});
 				return;
 			}
 			if (url.pathname === "/api/navigation") {
@@ -379,8 +392,13 @@ async function serveWiki(root, options = {}) {
 			}
 			if (url.pathname === "/api/source") {
 				const document = showKnowledge(root, url.searchParams.get("document") ?? "");
-				const source = document.sources.find((item) => item.id === url.searchParams.get("id"));
-				if (!source) throw new Error("SOURCE_NOT_IN_DOCUMENT");
+				const baseSource = document.sources.find((item) => item.id === url.searchParams.get("id"));
+				if (!baseSource) throw new Error("SOURCE_NOT_IN_DOCUMENT");
+				const requestedSymbol = url.searchParams.get("symbol")?.trim();
+				const source = requestedSymbol && baseSource.startLine === undefined ? {
+					...baseSource,
+					symbol: requestedSymbol
+				} : baseSource;
 				const baseline = baselineFor(root, document.id);
 				const excerpt = readSource(root, config, source);
 				const repository = config.repositories.find((item) => item.id === source.repoId);

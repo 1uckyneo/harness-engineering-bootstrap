@@ -1,10 +1,10 @@
 ---
-id: lumine-collaboration-guide
+id: "lumine-collaboration-guide"
 title: "Lumine 协作开发指南"
 summary: "接入后提出第一个项目问题，沿回答核对依据。开发新功能时选用合适的设计方式，通过同一份方案和设计原件交接。"
-type: guide
-status: current
-locale: zh-CN
+type: "guide"
+status: "current"
+locale: "zh-CN"
 ---
 
 # Lumine 协作开发指南
@@ -46,110 +46,34 @@ locale: zh-CN
 
 <!-- lumine-wiki-metadata:v1
 {
-  "tags": [
-    "Lumine",
-    "使用指南"
-  ],
+  "tags": ["Lumine","使用指南"],
   "sources": [
-    {
-      "id": "rules",
-      "repoId": "project",
-      "path": "AGENTS.md"
-    },
-    {
-      "id": "plan",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/SKILL.md"
-    },
-    {
-      "id": "handoff",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md"
-    },
-    {
-      "id": "run",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-run/SKILL.md"
-    },
-    {
-      "id": "writeback",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/references/grill.md"
-    },
-    {
-      "id": "design",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-design/SKILL.md"
-    },
-    {
-      "id": "canvas",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-design/references/open-artifact.md"
-    },
-    {
-      "id": "setup",
-      "repoId": "project",
-      "path": "skills/lumine-harness/references/adoption.md"
-    }
+    {"id":"rules","repoId":"project","path":"AGENTS.md"},
+    {"id":"plan","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/SKILL.md"},
+    {"id":"handoff","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md"},
+    {"id":"run","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-run/SKILL.md"},
+    {"id":"writeback","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/grill.md"},
+    {"id":"design","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-design/SKILL.md"},
+    {"id":"canvas","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-design/references/open-artifact.md"},
+    {"id":"setup","repoId":"project","path":"skills/lumine-harness/references/adoption.md"}
   ],
   "watchScopes": [
-    {
-      "repoId": "project",
-      "path": "AGENTS.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/SKILL.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/references/grill.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-run/SKILL.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-design/SKILL.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-design/references/open-artifact.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/references/adoption.md"
-    }
+    {"repoId":"project","path":"AGENTS.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/SKILL.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/grill.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-run/SKILL.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-design/SKILL.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-design/references/open-artifact.md"},
+    {"repoId":"project","path":"skills/lumine-harness/references/adoption.md"}
   ],
   "relations": [
-    {
-      "target": "lumine-workflow",
-      "kind": "related"
-    },
-    {
-      "target": "lumine-command-guide",
-      "kind": "related"
-    },
-    {
-      "target": "reader-explanation",
-      "kind": "related"
-    }
+    {"target":"lumine-workflow","kind":"related"},
+    {"target":"lumine-command-guide","kind":"related"},
+    {"target":"reader-explanation","kind":"related"}
   ],
   "sections": [
-    {
-      "id": "design-handoff",
-      "sources": [
-        "design",
-        "canvas",
-        "setup",
-        "run"
-      ]
-    }
+    {"id":"design-handoff","sources":["design","canvas","setup","run"]}
   ]
 }
 -->

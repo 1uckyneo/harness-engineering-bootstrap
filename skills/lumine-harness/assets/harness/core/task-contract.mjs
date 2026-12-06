@@ -273,7 +273,18 @@ function checkSessionCompletion(root, state) {
 		output: `${code}: ${message}`
 	});
 	const scope = currentRequestScope(state);
-	if (!scope?.mode) return issue("REQUEST_SCOPE_REQUIRED", "Declare the current request with session begin; an earlier task binding or an unknown mode does not establish this request's scope.");
+	const requestScopeMode = loadProjectConfig(root).autonomy.requestScopeMode;
+	if (!scope?.mode) {
+		const hasLegacyOrTaskState = Boolean(state.requestedActivity) || Boolean(state.taskId && state.taskUserTurnRevision === Number(state.userTurnRevision ?? 0));
+		if (requestScopeMode === "task-aware" && !hasLegacyOrTaskState) {
+			return {
+				ok: true,
+				issues: [],
+				output: ""
+			};
+		}
+		return issue("REQUEST_SCOPE_REQUIRED", "Declare the current request with session begin; an earlier task binding or an unknown mode does not establish this request's scope.");
+	}
 	if (scope.mode !== state.requestedActivity) return issue("REQUEST_SCOPE_MISMATCH", "The request declaration and session mode disagree; preserve the record and reassess this request.");
 	if (scope.mode !== "implement") return {
 		ok: true,

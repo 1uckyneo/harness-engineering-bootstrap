@@ -5,18 +5,18 @@
     "schemaVersion": 2,
     "id": "lumine-adoption",
     "path": "docs/repo-wiki/首次采用、升级与迁移恢复.md",
-    "generation": 19,
+    "generation": 20,
     "generatedMarkdown": {
-      "$lumineObject": "25cf720688ddcf7254b27f6ce666245a290ae3135f1b46f2588976d36a4dcce9",
+      "$lumineObject": "ea7dd28f884f89a573205c45cc8be553305ffe3949691d55293f7cafd0f3aa19",
       "kind": "text",
-      "bytes": 20482
+      "bytes": 18680
     },
-    "appliedRevision": "2f459ef200a0d8ce1ad65b2c181ec021e07d4e08ac9a1fe66dbb082ca5ae8275",
+    "appliedRevision": "ea7dd28f884f89a573205c45cc8be553305ffe3949691d55293f7cafd0f3aa19",
     "sources": {
-      "$lumineObject": "af778a750cce3982f663f1b5a2636eec555c0e766e80c4c2b22dd0e730164026",
+      "$lumineObject": "ee86d92e9ef326b0daff94145d3369675fee7a2da1263cf17b66a67c5f784879",
       "kind": "json",
       "bytes": 7948
     },
-    "updatedAt": "2026-11-30T10:22:46.383Z"
+    "updatedAt": "2026-12-06T17:36:41.638Z"
   }
 }

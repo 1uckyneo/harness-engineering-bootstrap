@@ -10,6 +10,7 @@ import {
   realpathSync,
   rmSync,
   renameSync,
+  statSync,
   chmodSync,
   writeFileSync,
 } from "node:fs";
@@ -63,6 +64,8 @@ export interface Proposal {
   integrity: string;
   warnings: string[];
   retainedReaderAssets?: Record<string, string>;
+  /** True when host adapter verification is required before finalizing (adopt, adapter change, or modified adapter entry). */
+  requiresHostVerification?: boolean;
   /** Fixed in the signed proposal. Omitted in historic proposals means legacy conversion. */
   knowledgeMode?: "preserve" | "convert";
   legacy?: {
@@ -385,19 +388,19 @@ export function createProposal(
         action = "preserve";
       else action = "conflict";
     }
+    const keepContent = before !== after || rel === ".lumine/project.json";
     operations.push({
       path: rel,
       action,
       before,
       after,
-      content: Buffer.from(body).toString("base64"),
+      ...(keepContent ? { content: Buffer.from(body).toString("base64") } : {}),
       mode,
       source,
       sourceHash: source ? (fingerprint(source) ?? undefined) : undefined,
     });
   };
-  // Keep old reader entries usable until the replacement is atomically written.
-  // In particular, write new chunks and styles before the stable script URL.
+  // Write new chunks and styles before switching reader.js so readers never observe half-installed assets.
   const readerEntry = ".lumine/wiki-reader/reader.js";
   const distributionFiles = [...sourceMap(locale, adapters)].sort((a, b) =>
     Number(a[0] === readerEntry) - Number(b[0] === readerEntry),
@@ -406,12 +409,6 @@ export function createProposal(
     if (options.sourceSelfUse && (rel.startsWith(".agents/skills/") || rel.startsWith(".lumine/"))) continue;
     if (!existsSync(f)) throw new Error("Missing distribution asset: " + rel);
     let body = readFileSync(f);
-    if (rel === ".lumine/wiki-reader/THIRD-PARTY-LICENSES.txt") {
-      const oldLicense = target(root, rel);
-      const oldHash = fingerprint(oldLicense);
-      if (oldHash && previous[rel]?.hash === oldHash)
-        body = Buffer.from(mergeReaderLicenses(body.toString("utf8"), readFileSync(oldLicense, "utf8")));
-    }
     if (rel === "AGENTS.md" || rel === "ARCHITECTURE.md" || rel === "docs/index.md") {
       body = Buffer.from(
         renderRootTemplate(body.toString(), root, project, locale),
@@ -523,8 +520,6 @@ export function createProposal(
     if (
       operations.some((o) => o.path === rel) ||
       !rel.startsWith(".lumine/") ||
-      // An already open reader can still request a chunk from an earlier build.
-      RETAINED_READER_ASSET.test(rel) ||
       rel.startsWith(".lumine/wiki-state/") ||
       rel.startsWith(".lumine/tasks/") ||
       rel.startsWith(".lumine/project-checks/") ||
@@ -573,16 +568,9 @@ export function createProposal(
       operations.push({ path: change.path, action: "write", before: change.beforeHash, after: change.afterHash, content: Buffer.from(change.content).toString("base64"), mode: 0o644 });
     }
   }
-  const preservedReaderAssets = (Object.entries(previous) as [string, { hash?: string; source?: string }][]).filter(([rel, meta]) =>
-    RETAINED_READER_ASSET.test(rel) &&
-    !operations.some((o) => o.path === rel) &&
-    meta?.source === "lumine-harness" &&
-    fingerprint(target(root, rel)) === meta.hash,
-  );
   const managed = {
     schemaVersion: 2,
     files: {
-      ...Object.fromEntries(preservedReaderAssets),
       ...Object.fromEntries(operations
         .filter(
           (o) =>
@@ -604,18 +592,27 @@ export function createProposal(
     0o644,
     true,
   );
+  const mode = options.mode ?? (legacy.exists ? "migrate" : "adopt");
+  const previousAdapters = Array.isArray(current.selectedAdapters) ? [...current.selectedAdapters].sort() : [];
+  const nextAdapters = [...project.selectedAdapters].sort();
+  const sameAdapters = previousAdapters.length === nextAdapters.length && previousAdapters.every((item, idx) => item === nextAdapters[idx]);
+  const adapterEntryTargets = new Set(Object.values(ROOT_ADAPTER_ENTRIES).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry)).map((entry) => entry.target));
+  adapterEntryTargets.add(".lumine/adapters/deepseek-harness/hooks.json");
+  const adapterEntriesUnchanged = operations.every((op) => !adapterEntryTargets.has(op.path) || (op.action === "write" && op.before === op.after));
+  const routineUpgradeWithoutAdapterChange = mode === "upgrade" && !legacy.exists && !Object.keys(transition.bridges).length && sameAdapters && adapterEntriesUnchanged;
+  const requiresHostVerification = project.selectedAdapters.length > 0 && !routineUpgradeWithoutAdapterChange;
   const p: Proposal = {
     schemaVersion: 2,
     legacy: transition,
     proposalId,
     targetRoot: root,
-    mode: options.mode ?? (legacy.exists ? "migrate" : "adopt"),
+    mode,
     locale,
     createdAt: new Date().toISOString(),
     project,
     inspect,
     operations,
-    retainedReaderAssets: Object.fromEntries(preservedReaderAssets.map(([rel, meta]) => [rel, meta.hash!])),
+    requiresHostVerification,
     knowledgeMode,
     integrity: "",
     warnings: [
@@ -806,8 +803,9 @@ function applyVerifiedProposal(p: Proposal, options: { failAfter?: number; failA
   }
   verifyKnowledgeInputs(p, true);
   pruneRetiredSkillDirectories(p.targetRoot);
+  const needsHostVerification = p.requiresHostVerification ?? p.project.selectedAdapters.length > 0;
   journal.appliedAt ??= new Date().toISOString();
-  journal.status = p.project.selectedAdapters.length
+  journal.status = needsHostVerification
     ? "awaiting_host_verification"
     : "applied";
   atomic(jf, Buffer.from(json(journal)), 0o600);
@@ -903,7 +901,8 @@ function finalizeVerifiedProposal(p: Proposal, evidenceFile?: string) {
     throw new Error("Migration application is incomplete; resume the proposal before finalization.");
   if (j.status === "complete")
     return { status: "complete", proposalId: p.proposalId };
-  if (p.project.selectedAdapters.length) {
+  const needsHostVerification = p.requiresHostVerification ?? p.project.selectedAdapters.length > 0;
+  if (needsHostVerification || (p.project.selectedAdapters.length > 0 && evidenceFile)) {
     if (!evidenceFile)
       throw new Error("Real host evidence is required for selected adapters");
     const evidence = readJson(evidenceFile);
@@ -990,11 +989,96 @@ function finalizeVerifiedProposal(p: Proposal, evidenceFile?: string) {
   atomic(jf, Buffer.from(json(j)), 0o600);
   return { status: "complete", proposalId: p.proposalId };
 }
+export interface PruneMigrationsResult {
+  targetRoot: string;
+  dryRun: boolean;
+  keep: number;
+  beforeBytes: number;
+  afterBytes: number;
+  savedBytes: number;
+  pruned: string[];
+  kept: string[];
+  protected: string[];
+}
+
+function dirBytes(dir: string): number {
+  if (!existsSync(dir)) return 0;
+  let total = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isSymbolicLink()) continue;
+    if (entry.isDirectory()) total += dirBytes(full);
+    else if (entry.isFile()) total += statSync(full).size;
+  }
+  return total;
+}
+
+/** Safely prunes older completed, rolled-back, or superseded .lumine-migrations/<id> directories while protecting the active migration and any in-progress/conflicted journals. */
+export function pruneMigrations(targetRoot: string, options: { keep?: number; dryRun?: boolean } = {}): PruneMigrationsResult {
+  const root = realpathSync(path.resolve(targetRoot));
+  const keep = Math.max(0, Math.min(100, Number.isInteger(options.keep) ? options.keep! : 3));
+  const dryRun = Boolean(options.dryRun);
+  const migrationsDir = target(root, ".lumine-migrations");
+  if (!existsSync(migrationsDir)) {
+    return { targetRoot: root, dryRun, keep, beforeBytes: 0, afterBytes: 0, savedBytes: 0, pruned: [], kept: [], protected: [] };
+  }
+  const activeMigrationId = existsSync(target(root, ".lumine/root.json"))
+    ? (readJson(target(root, ".lumine/root.json")).migrationId as string | undefined) ?? null
+    : null;
+
+  const prunable: { name: string; full: string; mtime: number; bytes: number }[] = [];
+  const protectedNames: string[] = [];
+  let beforeBytes = 0;
+
+  for (const entry of readdirSync(migrationsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+    const full = path.join(migrationsDir, entry.name);
+    const bytes = dirBytes(full);
+    beforeBytes += bytes;
+    if (entry.name === activeMigrationId) { protectedNames.push(entry.name); continue; }
+    const jf = path.join(full, "journal.json");
+    if (!existsSync(jf)) { protectedNames.push(entry.name); continue; }
+    try {
+      const journal = readJson(jf);
+      const status = String(journal.status ?? "");
+      const isTerminal = status === "complete" || status === "rolled_back";
+      const isSupersededApplied = (status === "applied" || status === "awaiting_host_verification") && Boolean(activeMigrationId && entry.name !== activeMigrationId);
+      if (isTerminal || isSupersededApplied) {
+        prunable.push({ name: entry.name, full, mtime: statSync(jf).mtimeMs, bytes });
+      } else {
+        protectedNames.push(entry.name);
+      }
+    } catch {
+      protectedNames.push(entry.name);
+    }
+  }
+
+  prunable.sort((a, b) => b.mtime - a.mtime);
+  const kept = prunable.slice(0, keep).map((item) => item.name);
+  const toPrune = prunable.slice(keep);
+  let savedBytes = 0;
+  for (const item of toPrune) {
+    if (!dryRun) rmSync(item.full, { recursive: true, force: true });
+    savedBytes += item.bytes;
+  }
+  return {
+    targetRoot: root,
+    dryRun,
+    keep,
+    beforeBytes,
+    afterBytes: Math.max(0, beforeBytes - savedBytes),
+    savedBytes,
+    pruned: toPrune.map((item) => item.name),
+    kept,
+    protected: protectedNames
+  };
+}
+
 function arg(args: string[], name: string, fallback?: string) {
   const i = args.indexOf(name);
   return i < 0 ? fallback : args[i + 1];
 }
-const managerUsage = "Usage: inspect <root> | proposal <root> [--locale zh-CN|en] [--open-artifact-dir <relative-directory>] --output file | upgrade --plan <root> [--open-artifact-dir <relative-directory>] --output file | adopt --proposal file | upgrade --apply --proposal file | resume|rollback|finalize --proposal file";
+const managerUsage = "Usage: inspect <root> | proposal <root> [--locale zh-CN|en] [--open-artifact-dir <relative-directory>] --output file | upgrade --plan <root> [--open-artifact-dir <relative-directory>] --output file | adopt --proposal file | upgrade --apply --proposal file | resume|rollback|finalize --proposal file | prune-migrations <root> [--keep 3] [--dry-run]";
 async function main() {
   const a = process.argv.slice(2),
     command = a.shift();
@@ -1060,6 +1144,11 @@ async function main() {
     process.stdout.write(
       json({ ...p, operations: p.operations.map(({ content, ...op }) => op) }),
     );
+    return;
+  }
+  if (command === "prune-migrations") {
+    const keepRaw = arg(a, "--keep");
+    process.stdout.write(json(pruneMigrations(a[0], { keep: keepRaw !== undefined ? Number(keepRaw) : 3, dryRun: a.includes("--dry-run") })));
     return;
   }
   const proposal = arg(a, "--proposal");

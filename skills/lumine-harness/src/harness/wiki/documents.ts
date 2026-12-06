@@ -6,14 +6,39 @@ import { containedPath, hash, readJson, slash, wikiConfig } from './files.ts';
 import { parseSections } from './sections.ts';
 import { resolveAliasReference } from './references.ts';
 import { visibleText, visibleJson, statePath, withWikiReadScope, pendingDocumentPaths } from './transactions.ts';
-import type { Baseline, CheckIssue, Collection, Diagram, KnowledgeDocument, KnowledgeMeta, SourceRef } from './types.ts';
+import type { Baseline, CheckIssue, Collection, Diagram, KnowledgeDocument, KnowledgeMeta, SourceRef, WikiPillar } from './types.ts';
 
+export const WIKI_PILLARS: readonly WikiPillar[] = ['overview', 'structure', 'tech-stack', 'architecture', 'features', 'data-model', 'interfaces', 'decisions', 'operations'] as const;
+const WIKI_PILLAR_SET = new Set<string>(WIKI_PILLARS);
 const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 const text = (value: unknown, fallback = ''): string => typeof value === 'string' ? value : fallback;
 const SAFE_ID = /^[\p{L}\p{N}][\p{L}\p{N}_.:-]{0,159}$/u;
 const FRONT_FIELDS = ['id', 'title', 'summary', 'type', 'status', 'locale'] as const;
 const TAIL_MARKER = '\n<!-- lumine-wiki-metadata:v1\n';
 const TAIL_PATTERN = /\n<!-- lumine-wiki-metadata:v1\r?\n([\s\S]*?)\r?\n-->(?:\r?\n)?$/;
+
+/** Readable compact JSON: keeps one line per short item (sources/relations/sections/watchScopes) for clean Git diffs and low token overhead. */
+export function serializeMetadataAppendix(detail: Record<string, unknown>): string {
+  const entries = Object.entries(detail).filter(([, value]) => value !== undefined);
+  if (!entries.length) return '{}';
+  const formatValue = (value: unknown): string => {
+    if (Array.isArray(value)) {
+      if (!value.length) return '[]';
+      if (value.every((item) => typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean')) {
+        const inline = JSON.stringify(value);
+        if (inline.length <= 120) return inline;
+      }
+      return `[\n${value.map((item) => `    ${JSON.stringify(item)}`).join(',\n')}\n  ]`;
+    }
+    if (value && typeof value === 'object') {
+      const inline = JSON.stringify(value);
+      if (inline.length <= 120) return inline;
+      return JSON.stringify(value, null, 2).replace(/\n/g, '\n  ');
+    }
+    return JSON.stringify(value);
+  };
+  return `{\n${entries.map(([key, value]) => `  ${JSON.stringify(key)}: ${formatValue(value)}`).join(',\n')}\n}`;
+}
 export function assertId(id: string): string { if (!SAFE_ID.test(id)) throw new Error('DOCUMENT_ID_INVALID'); return id; }
 export function stateFile(root: string, id: string): string { return containedPath(root, `.lumine/wiki-state/documents/${hash(assertId(id))}.json`, false); }
 export function baselineFor(root: string, id: string): Baseline | null {
@@ -65,11 +90,51 @@ export function formatWikiDocument(markdown: string, relative: string): string {
   if (frontmatterHasComments(markdown)) throw new Error('DOCUMENT_FRONTMATTER_COMMENTS_PRESENT');
   const header = FRONT_FIELDS.filter((key) => Object.hasOwn(value, key)).map((key) => `${key}: ${JSON.stringify(value[key])}`).join('\n');
   const detail = Object.fromEntries(Object.entries(value).filter(([key]) => !FRONT_FIELDS.includes(key as typeof FRONT_FIELDS[number])));
-  const formatted = `---\n${header}\n---\n${body}${TAIL_MARKER}${JSON.stringify(detail, null, 2)}\n-->\n`;
+  const formatted = `---\n${header}\n---\n${body}${TAIL_MARKER}${serializeMetadataAppendix(detail)}\n-->\n`;
   const converted = parseDocument(formatted, relative, 'wiki');
   const project = ({ markdown: _markdown, revision: _revision, ...document }: KnowledgeDocument) => document;
   if (JSON.stringify(project(original)) !== JSON.stringify(project(converted))) throw new Error('DOCUMENT_FORMAT_NOT_LOSSLESS');
   return formatted;
+}
+
+/** Compacts trailing metadata by deduplicating watchScopes already covered by sources and omitting default kind: "source". */
+export function compactWikiDocument(markdown: string, relative: string): string {
+  if (markdown.length > 2_000_000) throw new Error('DOCUMENT_TOO_LARGE');
+  parseDocument(markdown, relative, 'wiki');
+  const { value, body, structured } = documentParts(markdown, 'wiki');
+  if (!structured && frontmatterHasComments(markdown)) throw new Error('DOCUMENT_FRONTMATTER_COMMENTS_PRESENT');
+  const header = FRONT_FIELDS.filter((key) => Object.hasOwn(value, key)).map((key) => `${key}: ${JSON.stringify(value[key])}`).join('\n');
+  const detail: Record<string, unknown> = Object.fromEntries(Object.entries(value).filter(([key]) => !FRONT_FIELDS.includes(key as typeof FRONT_FIELDS[number])));
+  const repos = strings(detail.repositories);
+  const singleRepo = repos.length === 1 ? repos[0] : null;
+  const sourceKeys = new Set<string>();
+  if (Array.isArray(detail.sources)) {
+    detail.sources = detail.sources.map((item) => {
+      if (!item || typeof item !== 'object') return item;
+      const entry = { ...(item as Record<string, unknown>) };
+      const repoId = typeof entry.repoId === 'string' ? entry.repoId : (singleRepo ?? '');
+      if (repoId && typeof entry.path === 'string') sourceKeys.add(`${repoId}:${entry.path}`);
+      if (entry.kind === 'source') delete entry.kind;
+      return entry;
+    });
+  }
+  if (Array.isArray(detail.watchScopes)) {
+    const rawScopes = detail.watchScopes.filter((item): item is { repoId: string; path: string } => Boolean(item && typeof item === 'object' && typeof (item as Record<string, unknown>).repoId === 'string' && typeof (item as Record<string, unknown>).path === 'string'));
+    const unique = [...new Map(rawScopes.map((s) => [`${s.repoId}:${s.path}`, { repoId: s.repoId, path: s.path }])).values()];
+    // Drop scopes strictly nested inside another explicit watchScope of the same repository.
+    const dedupedByParent = unique.filter((scope) => !unique.some((other) => other.repoId === scope.repoId && other.path !== scope.path && (other.path === '.' || scope.path.startsWith(`${other.path}/`))));
+    // Also drop file scopes that duplicate registered sources when at least one broader scope remains.
+    const withoutSourceDupes = dedupedByParent.filter((scope) => !sourceKeys.has(`${scope.repoId}:${scope.path}`));
+    const remaining = withoutSourceDupes.length ? withoutSourceDupes : dedupedByParent;
+    if (remaining.length) detail.watchScopes = remaining;
+    else delete detail.watchScopes;
+  }
+  for (const optionalArray of ['aliases', 'relations', 'diagrams', 'pillars'] as const) {
+    if (Array.isArray(detail[optionalArray]) && !(detail[optionalArray] as unknown[]).length) delete detail[optionalArray];
+  }
+  const compacted = `---\n${header}\n---\n${body}${TAIL_MARKER}${serializeMetadataAppendix(detail)}\n-->\n`;
+  parseDocument(compacted, relative, 'wiki');
+  return compacted;
 }
 export function parseDocument(markdown: string, relative: string, collection: Collection = 'wiki'): KnowledgeDocument {
   if (markdown.length > 2_000_000) throw new Error('DOCUMENT_TOO_LARGE');
@@ -89,18 +154,28 @@ export function parseDocument(markdown: string, relative: string, collection: Co
     if (!intent || typeof intent !== 'object' || Array.isArray(intent) || typeof intent.question !== 'string' || !intent.question.trim() || intent.question.length > 2000 || ['audience', 'purpose'].some(key => intent[key] !== undefined && (typeof intent[key] !== 'string' || !(intent[key] as string).trim() || (intent[key] as string).length > 2000))) throw new Error('READING_INTENT_INVALID');
     meta.reading = { question: intent.question, ...(typeof intent.audience === 'string' ? { audience: intent.audience } : {}), ...(typeof intent.purpose === 'string' ? { purpose: intent.purpose } : {}) };
   }
+  if (value.pillars !== undefined) {
+    if (!Array.isArray(value.pillars) || value.pillars.some((item) => typeof item !== 'string' || !WIKI_PILLAR_SET.has(item))) throw new Error('PILLAR_INVALID');
+    meta.pillars = [...new Set(value.pillars as WikiPillar[])];
+  }
   for (const relation of Array.isArray(value.relations) ? value.relations : []) {
     if (!relation || typeof relation !== 'object' || typeof relation.target !== 'string' || !['depends_on', 'decision', 'related'].includes(relation.kind)) throw new Error('RELATION_INVALID');
     meta.relations.push({ target: relation.target, kind: relation.kind, ...(typeof relation.note === 'string' ? { note: relation.note } : {}) });
   }
+  const defaultRepoId = meta.repositories.length === 1 ? meta.repositories[0] : undefined;
   for (const item of Array.isArray(value.sources) ? value.sources : []) {
     if (!item || typeof item !== 'object') throw new Error('SOURCE_METADATA_INVALID');
     const source = item as Record<string, unknown>;
-    if (typeof source.repoId !== 'string' || typeof source.path !== 'string') throw new Error('SOURCE_METADATA_INVALID');
-    const ref: SourceRef = { id: text(source.id, `source-${hash(`${source.repoId}:${source.path}`).slice(0, 12)}`), repoId: source.repoId, path: source.path };
+    const repoId = typeof source.repoId === 'string' ? source.repoId : defaultRepoId;
+    if (typeof repoId !== 'string' || !repoId || typeof source.path !== 'string') throw new Error('SOURCE_METADATA_INVALID');
+    const ref: SourceRef = { id: text(source.id, `source-${hash(`${repoId}:${source.path}`).slice(0, 12)}`), repoId, path: source.path };
     if (source.title !== undefined) {
       if (typeof source.title !== 'string' || !source.title.trim() || source.title.length > 300 || /[\r\n\x00-\x1f]/.test(source.title)) throw new Error('SOURCE_TITLE_INVALID');
       ref.title = source.title.trim();
+    }
+    if (source.symbol !== undefined) {
+      if (typeof source.symbol !== 'string' || !source.symbol.trim() || source.symbol.length > 200 || /[\r\n\x00-\x1f]/.test(source.symbol)) throw new Error('SOURCE_SYMBOL_INVALID');
+      ref.symbol = source.symbol.trim();
     }
     if (typeof source.startLine === 'number') ref.startLine = source.startLine;
     if (typeof source.endLine === 'number') ref.endLine = source.endLine;

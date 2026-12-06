@@ -3,13 +3,18 @@ import { parseDocument } from 'yaml';
 /** The sole, inert article-extension grammar. Ordinary Markdown is never interpreted as a directive. */
 export interface ViewCode { language: string; code: string; caption?: string; source?: string; }
 interface ViewBase { version: 1; id: string; title?: string; }
+export interface CodemapItem { layer: string; role: string; source: string; symbol?: string; note?: string; }
+export type CalloutTone = 'invariant' | 'boundary' | 'warning' | 'note';
 export type ViewBlock =
   | (ViewBase & { type: 'steps'; diagram?: string; items: { id: string; title: string; body: string; nodes?: string[]; source?: string; code?: ViewCode }[] })
   | (ViewBase & { type: 'comparison'; columns: { id: string; title: string }[]; rows: { label: string; values: string[] }[] })
   | (ViewBase & { type: 'term'; term: string; meaning: string })
   | (ViewBase & ViewCode & { type: 'code'; collapsed?: boolean })
   | (ViewBase & { type: 'details'; title: string; body: string })
-  | (ViewBase & { type: 'explainer'; asset: string; text: string; input?: Record<string, string | number | boolean>; height?: number });
+  | (ViewBase & { type: 'explainer'; asset: string; text: string; input?: Record<string, string | number | boolean>; height?: number })
+  | (ViewBase & { type: 'codemap'; items: CodemapItem[] })
+  | (ViewBase & { type: 'decision'; choice: string; alternatives?: string[]; rationale: string; tradeoffs?: string; basis?: 'documented' | 'inferred'; source?: string })
+  | (ViewBase & { type: 'callout'; tone: CalloutTone; body: string; source?: string });
 
 type Row = Record<string, unknown>;
 function object(value: unknown, label: string): Row {
@@ -103,6 +108,58 @@ export function parseViewBlock(yaml: string): ViewBlock {
       }
       return result;
     }
+    case 'codemap': {
+      keys(row, [...common, 'items'], 'codemap');
+      const items = array(row.items, 'items', 30).map((value) => {
+        const entry = object(value, 'codemap.item');
+        keys(entry, ['layer', 'role', 'source', 'symbol', 'note'], 'codemap.item');
+        const item: CodemapItem = {
+          layer: text(entry.layer, 'codemap.layer', 80),
+          role: text(entry.role, 'codemap.role', 500),
+          source: id(entry.source, 'codemap.source')
+        };
+        if (entry.symbol !== undefined) {
+          const sym = text(entry.symbol, 'codemap.symbol', 200);
+          if (/[\r\n\x00-\x1f]/.test(sym)) throw new Error('codemap.symbol: invalid characters');
+          item.symbol = sym.trim();
+        }
+        if (entry.note !== undefined) item.note = text(entry.note, 'codemap.note', 500);
+        return item;
+      });
+      return { ...base, type: 'codemap', items };
+    }
+    case 'decision': {
+      keys(row, [...common, 'choice', 'alternatives', 'rationale', 'tradeoffs', 'basis', 'source'], 'decision');
+      const result: Extract<ViewBlock, { type: 'decision' }> = {
+        ...base,
+        type: 'decision',
+        choice: text(row.choice, 'decision.choice', 2000),
+        rationale: text(row.rationale, 'decision.rationale', 8000)
+      };
+      if (row.alternatives !== undefined) {
+        result.alternatives = array(row.alternatives, 'decision.alternatives', 10).map((item) => text(item, 'decision.alternative', 1000));
+      }
+      if (row.tradeoffs !== undefined) result.tradeoffs = text(row.tradeoffs, 'decision.tradeoffs', 4000);
+      if (row.basis !== undefined) {
+        if (row.basis !== 'documented' && row.basis !== 'inferred') throw new Error('decision.basis: expected documented or inferred');
+        result.basis = row.basis;
+      }
+      if (row.source !== undefined) result.source = id(row.source, 'decision.source');
+      return result;
+    }
+    case 'callout': {
+      keys(row, [...common, 'tone', 'body', 'source'], 'callout');
+      const tone = row.tone;
+      if (tone !== 'invariant' && tone !== 'boundary' && tone !== 'warning' && tone !== 'note') throw new Error('callout.tone: expected invariant, boundary, warning or note');
+      const result: Extract<ViewBlock, { type: 'callout' }> = {
+        ...base,
+        type: 'callout',
+        tone,
+        body: text(row.body, 'callout.body', 12000)
+      };
+      if (row.source !== undefined) result.source = id(row.source, 'callout.source');
+      return result;
+    }
     default: throw new Error('view: unsupported type');
   }
 }
@@ -117,6 +174,9 @@ export function viewBlockText(block: ViewBlock): string {
     case 'code': return `${title}${block.caption ?? ''}\n${block.code}`;
     case 'details': return `${title}${block.body}`;
     case 'explainer': return `${title}${block.text}`;
+    case 'codemap': return title + block.items.map((item) => `[${item.layer}] ${item.role}${item.symbol ? ` (${item.symbol})` : ''}${item.note ? ` — ${item.note}` : ''}`).join('\n');
+    case 'decision': return `${title}选定方案：${block.choice}\n${block.alternatives?.length ? `备选方案：${block.alternatives.join('；')}\n` : ''}选型依据：${block.rationale}${block.tradeoffs ? `\n取舍与边界：${block.tradeoffs}` : ''}`;
+    case 'callout': return `${title}[${block.tone}] ${block.body}`;
   }
 }
 

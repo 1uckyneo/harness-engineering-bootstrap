@@ -286,3 +286,18 @@ test("Trae protocol subprocess rejects unbound work and accepts the explicitly d
     const passed = run("question-answered"); assert.equal(passed.status, 0, passed.stderr); assert.equal(passed.stdout, "");
   } finally { f.clean(); }
 });
+
+test("task-aware requestScopeMode allows non-implement Q&A turns without session begin while strict mode requires it", () => {
+  const f = fixture(); try {
+    // Default task-aware mode: fresh conversation with no active implement intent finishes cleanly on WORK_STATUS: done
+    const qa = evaluateStopPolicy(stop(f.root, "qa-answer"), { root: f.root, runCheck: () => ({ ok: false, output: "should not run global check on non-implement Q&A" }) });
+    assert.equal(qa.disposition, "finish");
+    // Explicit strict mode in project.json still enforces REQUEST_SCOPE_REQUIRED on every undeclared turn
+    const cfgPath = path.join(f.root, ".lumine/project.json");
+    const cfg = JSON.parse(readFileSync(cfgPath, "utf8"));
+    writeFileSync(cfgPath, JSON.stringify({ ...cfg, autonomy: { requestScopeMode: "strict" } }));
+    const strictReject = evaluateStopPolicy(stop(f.root, "strict-qa", { session_id: "strict-session" }), { root: f.root });
+    assert.equal(strictReject.disposition, "reject_completion");
+    assert.match(strictReject.message!, /REQUEST_SCOPE_REQUIRED/);
+  } finally { f.clean(); }
+});

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { Copy, Maximize, Minimize, X } from 'lucide-react';
 import type { Locale } from '../harness/wiki/types.ts';
-import { api, copyText, download, evidenceHref, formatDate, sourceTitle, translate, type CatalogDocument, type EvidencePanel, type ReferenceResult, type SourceResult } from './reader-common.ts';
+import { api, copyText, download, evidenceHref, fetchSourceData, formatDate, isStaticMode, sourceTitle, translate, type CatalogDocument, type EvidencePanel, type ReferenceResult, type SourceResult } from './reader-common.ts';
 import { CodeLines, CodeReadingContext, type CodeReading } from './reader-code.tsx';
 import { markdownFrontmatter, ReferenceMarkdown } from './reader-markdown.tsx';
 
@@ -45,7 +45,7 @@ function frontmatterLines(markdown: string) {
 export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, onSource, onReference }: {
   panel: ReaderPanel; catalog: CatalogDocument[]; locale: Locale; onClose: () => void;
   onDocument: (id: string, fragment?: string) => void;
-  onSource: (documentId: string, sourceId: string, focusStartLine?: number, focusEndLine?: number, replace?: boolean) => void;
+  onSource: (documentId: string, sourceId: string, symbol?: string, focusStartLine?: number, focusEndLine?: number, replace?: boolean) => void;
   onReference: (from: string, target: string) => void;
 }) {
   const t = (key: string) => translate(locale, key);
@@ -91,17 +91,19 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
     setSource(null); setReference(null); setError(''); setPending(false);
     if (panel.kind === 'text' || panel.kind === 'code') return;
     setPending(true);
-    const endpoint = panel.kind === 'source'
-      ? `/api/source?${new URLSearchParams({ document: panel.documentId, id: panel.sourceId })}`
-      : `/api/reference?${new URLSearchParams({ from: panel.from, target: panel.target })}`;
-    void api<SourceResult | ReferenceResult>(endpoint, controller.signal).then((result) => {
+    const requestPromise = panel.kind === 'source'
+      ? fetchSourceData(panel.documentId, panel.sourceId, panel.symbol, controller.signal)
+      : isStaticMode()
+        ? Promise.reject(new Error('REFERENCE_UNAVAILABLE_STATIC'))
+        : api<ReferenceResult>(`/api/reference?${new URLSearchParams({ from: panel.from, target: panel.target })}`, controller.signal);
+    void requestPromise.then((result) => {
       if (controller.signal.aborted) return;
       if (panel.kind === 'source') setSource(result as SourceResult);
       else {
         const resolved = result as ReferenceResult;
         if (resolved.kind === 'document' && resolved.id) { onDocument(resolved.id, resolved.fragment); return; }
         if (resolved.kind === 'source' && resolved.documentId && resolved.sourceId) {
-          onSource(resolved.documentId, resolved.sourceId, resolved.focusStartLine, resolved.focusEndLine, true);
+          onSource(resolved.documentId, resolved.sourceId, undefined, resolved.focusStartLine, resolved.focusEndLine, true);
           return;
         }
         setReference(resolved);
@@ -175,6 +177,7 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
     referenceFrom: reference.referenceFrom,
   } : null);
   const location = source ? `${source.source.repoId}:${source.source.path}#L${source.startLine}-L${source.endLine}` : '';
+  const pathLine = source ? `${source.source.path}:${source.resolvedSymbolLine ?? source.startLine}` : '';
   const comparison = source ? !source.baselineFingerprint ? 'sourceUnknown' : source.baselineFingerprint === source.fingerprint ? 'sourceSame' : 'sourceDrift' : '';
   const title = readingCode?.title ?? (panel.kind === 'source'
     ? source ? sourceTitle(source.source, catalog, locale, source.title) : t('sources')
@@ -206,6 +209,7 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
           </div>}
           {addressable && !readingCode && <button onClick={() => copy(window.location.href)}>{t('copyLink')}</button>}
           {readingCode && <button onClick={() => copy(readingCode.code)}><Copy size={15} aria-hidden="true" />{t('copyCode')}</button>}
+          {source && !readingCode && <button onClick={() => copy(pathLine)}><Copy size={15} aria-hidden="true" />{t('copyPathLine')}</button>}
           {source && !readingCode && <button onClick={() => copy(source.text)}><Copy size={15} aria-hidden="true" />{t('copySource')}</button>}
           {reference?.kind === 'markdown' && !readingCode && <button onClick={() => download(`${reference.title ?? 'reference'}.md`, reference.markdown ?? '', 'text/markdown;charset=utf-8')}>{t('exportMarkdown')}</button>}
           <span className="evidence-copy-status" role="status">{copyStatus}</span>
@@ -220,9 +224,10 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
             {source && panel.kind === 'source' && <>
               <p className={`source-comparison ${comparison === 'sourceDrift' ? 'warning' : ''}`}>{t(comparison)}</p>
               {(!documentBody || raw) && <>
-                <p className="source-location"><code>{source.source.path}</code><span> : {source.startLine}–{source.endLine}</span></p>
+                <p className="source-location"><code>{source.source.path}</code><span> : {source.startLine}–{source.endLine}</span>{source.resolvedSymbol && <code className="source-symbol-badge">{source.resolvedSymbol}</code>}</p>
+                {source.symbolMissing && <p className="source-comparison warning">{t('symbolMissing')}</p>}
                 {(source.startLine > 1 || source.endLine < source.totalLines) && <p className="dialog-message subtle-note">{t('sourceScope')}</p>}
-                <CodeLines code={source.text} start={source.startLine} highlighted={source.highlighted} focusStart={panel.focusStartLine} focusEnd={panel.focusEndLine} locale={locale} wrap={wrap} />
+                <CodeLines code={source.text} start={source.startLine} highlighted={source.highlighted} focusStart={panel.focusStartLine ?? source.resolvedSymbolLine} focusEnd={panel.focusEndLine ?? source.resolvedSymbolLine} locale={locale} wrap={wrap} />
               </>}
             </>}
             {documentBody && !raw && <CodeReadingContext.Provider value={readNestedCode}>

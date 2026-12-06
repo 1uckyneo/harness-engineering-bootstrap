@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Locale } from '../harness/wiki/types.ts';
 import { parseViewBlock, type ViewBlock } from '../harness/wiki/view-blocks.ts';
-import { translate, type HighlightResult } from './reader-common.ts';
+import { explainerUrl, translate, type HighlightResult } from './reader-common.ts';
 import { CodeReadingContext, CodeTokens, useCodeHighlight } from './reader-code.tsx';
 import styles from './article.module.css';
 
@@ -33,22 +33,27 @@ function Explainer({ block, documentId, locale, prose }: { block: Extract<ViewBl
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [available, setAvailable] = useState(false);
+  const [url, setUrl] = useState('');
   const [height, setHeight] = useState(block.height ?? 420);
   const frame = useRef<HTMLIFrameElement>(null);
   const zh = locale === 'zh-CN';
   const title = block.title || (zh ? '交互解释' : 'Interactive explanation');
-  const url = `/api/explainer?${new URLSearchParams({ document: documentId, asset: block.asset })}`;
   useEffect(() => {
-    if (!opened) { setAvailable(false); return; }
+    if (!opened) { setAvailable(false); setUrl(''); return; }
     const controller = new AbortController();
     setFailed(false); setLoaded(false);
-    void fetch(url, { method: 'HEAD', signal: controller.signal }).then((response) => {
+    void explainerUrl(documentId, block.asset).then((resolved) => {
       if (controller.signal.aborted) return;
-      if (response.ok && response.headers.get('content-type')?.includes('text/html')) setAvailable(true);
-      else setFailed(true);
+      if (!resolved) { setFailed(true); return; }
+      setUrl(resolved);
+      return fetch(resolved, { method: 'HEAD', signal: controller.signal }).then((response) => {
+        if (controller.signal.aborted) return;
+        if (response.ok && (response.headers.get('content-type')?.includes('text/html') ?? true)) setAvailable(true);
+        else setFailed(true);
+      });
     }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [opened, url]);
+  }, [opened, documentId, block.asset]);
   useEffect(() => {
     if (!opened) return;
     const receive = (event: MessageEvent) => {
@@ -101,20 +106,56 @@ function Steps({ block, locale, prose, onSource }: { block: Extract<ViewBlock, {
 }
 
 export function ArticleView({ value, documentId, locale, prose, onSource }: {
-  value: string; documentId: string; locale: Locale; prose: (text: string) => ReactNode; onSource: (id: string) => void;
+  value: string; documentId: string; locale: Locale; prose: (text: string) => ReactNode; onSource: (id: string, symbol?: string) => void;
 }) {
   let block: ViewBlock;
   try { block = parseViewBlock(value); }
   catch { return <aside className={styles.invalid} role="note"><p>{locale === 'zh-CN' ? '这段展示内容暂时无法排版，原文已保留。' : 'This content could not be formatted. Its original text is preserved.'}</p><details><summary>{locale === 'zh-CN' ? '查看原文' : 'View original'}</summary><pre>{value}</pre></details></aside>; }
+  const zh = locale === 'zh-CN';
   switch (block.type) {
-    case 'steps': return <Steps block={block} locale={locale} prose={prose} onSource={onSource} />;
-    case 'comparison': return <section id={block.id} tabIndex={-1} className={styles.comparison}>{block.title && <h3>{block.title}</h3>}<div className="table-scroll" tabIndex={0}><table><thead><tr><th scope="col">{locale === 'zh-CN' ? '比较项' : 'Aspect'}</th>{block.columns.map((column) => <th key={column.id} scope="col">{column.title}</th>)}</tr></thead><tbody>{block.rows.map((row, index) => <tr key={index}><th scope="row">{row.label}</th>{row.values.map((value, column) => <td key={column}>{prose(value)}</td>)}</tr>)}</tbody></table></div></section>;
+    case 'steps': return <Steps block={block} locale={locale} prose={prose} onSource={(id) => onSource(id)} />;
+    case 'comparison': return <section id={block.id} tabIndex={-1} className={styles.comparison}>{block.title && <h3>{block.title}</h3>}<div className="table-scroll" tabIndex={0}><table><thead><tr><th scope="col">{zh ? '比较项' : 'Aspect'}</th>{block.columns.map((column) => <th key={column.id} scope="col">{column.title}</th>)}</tr></thead><tbody>{block.rows.map((row, index) => <tr key={index}><th scope="row">{row.label}</th>{row.values.map((value, column) => <td key={column}>{prose(value)}</td>)}</tr>)}</tbody></table></div></section>;
     case 'term': return <details id={block.id} className={styles.term}><summary>{block.term}</summary>{prose(block.meaning)}</details>;
     case 'details': return <details id={block.id} className={styles.detail}><summary>{block.title}</summary>{prose(block.body)}</details>;
     case 'code': {
-      const snippet = <CodeSnippet {...block} locale={locale} onSource={onSource} />;
-      return block.collapsed ? <details id={block.id} className={styles.detail}><summary>{block.title || block.caption || (locale === 'zh-CN' ? '展开代码' : 'Show code')}</summary>{snippet}</details> : <section id={block.id}>{block.title && <h3>{block.title}</h3>}{snippet}</section>;
+      const snippet = <CodeSnippet {...block} locale={locale} onSource={(id) => onSource(id)} />;
+      return block.collapsed ? <details id={block.id} className={styles.detail}><summary>{block.title || block.caption || (zh ? '展开代码' : 'Show code')}</summary>{snippet}</details> : <section id={block.id}>{block.title && <h3>{block.title}</h3>}{snippet}</section>;
     }
     case 'explainer': return <Explainer block={block} documentId={documentId} locale={locale} prose={prose} />;
+    case 'codemap': return <section id={block.id} tabIndex={-1} className={styles.codemap} aria-label={block.title || (zh ? '代码落点地图' : 'Code map')}>
+      {block.title && <h3>{block.title}</h3>}
+      <ol className={styles.codemapList}>{block.items.map((item, index) => <li key={`${item.source}-${item.symbol ?? index}`} className={styles.codemapItem}>
+        <span className={styles.codemapLayer}>{item.layer}</span>
+        <div className={styles.codemapBody}>
+          <p>{item.role}</p>
+          {item.note && <p className={styles.codemapNote}>{item.note}</p>}
+        </div>
+        <div className={styles.codemapActions}>
+          {item.symbol && <code className={styles.codemapSymbol}>{item.symbol}</code>}
+          <button type="button" className={styles.codemapJump} onClick={() => onSource(item.source, item.symbol)}>{zh ? '定位源码' : 'Open code'}</button>
+        </div>
+      </li>)}</ol>
+    </section>;
+    case 'decision': return <section id={block.id} tabIndex={-1} className={styles.decision} aria-label={block.title || (zh ? '技术选型与架构决策' : 'Architecture decision')}>
+      <div className={styles.decisionHeader}>
+        <h3>{block.title || (zh ? '架构与技术选型' : 'Architecture decision')}</h3>
+        {block.basis && <span className={styles.decisionBadge}>{block.basis === 'documented' ? (zh ? '有据决策' : 'Documented') : (zh ? '代码推断' : 'Inferred')}</span>}
+      </div>
+      <dl className={styles.decisionGrid}>
+        <div className={styles.decisionRow}><dt>{zh ? '选定方案' : 'Choice'}</dt><dd>{prose(block.choice)}</dd></div>
+        {block.alternatives?.length ? <div className={styles.decisionRow}><dt>{zh ? '备选对比' : 'Alternatives'}</dt><dd><ul>{block.alternatives.map((alt, index) => <li key={index}>{alt}</li>)}</ul></dd></div> : null}
+        <div className={styles.decisionRow}><dt>{zh ? '选型依据' : 'Rationale'}</dt><dd>{prose(block.rationale)}</dd></div>
+        {block.tradeoffs && <div className={styles.decisionRow}><dt>{zh ? '代价与边界' : 'Trade-offs'}</dt><dd>{prose(block.tradeoffs)}</dd></div>}
+      </dl>
+      {block.source && <div className={styles.decisionFooter}><button type="button" onClick={() => onSource(block.source!)}>{zh ? '查看来源依据' : 'View source evidence'}</button></div>}
+    </section>;
+    case 'callout': {
+      const toneLabel = { invariant: zh ? '不变量' : 'Invariant', boundary: zh ? '边界' : 'Boundary', warning: zh ? '注意' : 'Warning', note: zh ? '说明' : 'Note' }[block.tone];
+      return <aside id={block.id} tabIndex={-1} className={styles.callout} data-tone={block.tone} role="note">
+        <div className={styles.calloutHeader}><span className={styles.calloutTone}>{toneLabel}</span>{block.title && <span>{block.title}</span>}</div>
+        <div className={styles.calloutBody}>{prose(block.body)}</div>
+        {block.source && <div className={styles.calloutFooter}><button type="button" onClick={() => onSource(block.source!)}>{zh ? '查看来源' : 'View source'}</button></div>}
+      </aside>;
+    }
   }
 }

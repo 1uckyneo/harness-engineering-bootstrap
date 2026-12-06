@@ -8,11 +8,13 @@ const createProposal = implementation ? implementation.createProposal : unavaila
 const applyProposal = implementation ? implementation.applyProposal : unavailableNodeRuntime;
 const rollbackProposal = implementation ? implementation.rollbackProposal : unavailableNodeRuntime;
 const finalizeProposal = implementation ? implementation.finalizeProposal : unavailableNodeRuntime;
+const pruneMigrations = implementation ? implementation.pruneMigrations : unavailableNodeRuntime;
 if (implementation && isMainModule(import.meta.url)) await implementation.runManagerCli();
 export {
   applyProposal,
   createProposal,
   finalizeProposal,
   inspectTarget,
+  pruneMigrations,
   rollbackProposal
 };

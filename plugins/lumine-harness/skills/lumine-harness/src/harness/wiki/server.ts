@@ -4,7 +4,7 @@ import path from 'node:path';
 import { resolveHarnessRuntimeRoot } from '../core/runtime-layout.ts';
 import { loadProjectConfig } from '../core/project-config.ts';
 import { containedPath, hash, isExcluded, readSource, slash, sourcePath, walkFiles, wikiConfig } from './files.ts';
-import { inspectKnowledge, mapKnowledge, navigationKnowledge, queryKnowledge, relatedKnowledge, resolveKnowledgeReference, showKnowledge } from './engine.ts';
+import { auditKnowledge, inspectKnowledge, mapKnowledge, navigationKnowledge, queryKnowledge, relatedKnowledge, resolveKnowledgeReference, showKnowledge } from './engine.ts';
 import { searchKnowledgePage } from './search.ts';
 import { isRegisteredValidationDocumentId, registeredValidationDocuments, showRegisteredValidation } from './validation-documents.ts';
 import { baselineFor, parseDocument } from './documents.ts';
@@ -80,6 +80,19 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
         json(response, 200, { issues: [...primary.issues, ...validation.issues], documents: [...primary.documents, ...validation.documents].map(({ markdown: _markdown, body: _body, diagrams, sections, ...document }) => ({ ...document, sections: sections.map(({ body: _sectionBody, ...section }) => section), diagrams: diagrams.map(({ code: _code, ...diagram }) => diagram) })) }); return;
       }
       if (url.pathname === '/api/map') { json(response, 200, mapKnowledge(root)); return; }
+      if (url.pathname === '/api/blueprint') {
+        const audit = auditKnowledge(root);
+        json(response, 200, {
+          blueprint: {
+            topology: audit.blueprint.topology,
+            stack: audit.blueprint.stack.slice(0, 24),
+            pillars: audit.blueprint.pillars,
+            summary: audit.blueprint.summary
+          },
+          auditSummary: audit.summary
+        });
+        return;
+      }
       if (url.pathname === '/api/navigation') { json(response, 200, navigationKnowledge(root)); return; }
       if (url.pathname === '/api/related') {
         const id = url.searchParams.get('id') ?? '';
@@ -195,8 +208,10 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
       }
       if (url.pathname === '/api/source') {
         const document = showKnowledge(root, url.searchParams.get('document') ?? '');
-        const source = document.sources.find((item) => item.id === url.searchParams.get('id'));
-        if (!source) throw new Error('SOURCE_NOT_IN_DOCUMENT');
+        const baseSource = document.sources.find((item) => item.id === url.searchParams.get('id'));
+        if (!baseSource) throw new Error('SOURCE_NOT_IN_DOCUMENT');
+        const requestedSymbol = url.searchParams.get('symbol')?.trim();
+        const source = requestedSymbol && baseSource.startLine === undefined ? { ...baseSource, symbol: requestedSymbol } : baseSource;
         const baseline = baselineFor(root, document.id);
         const excerpt = readSource(root, config, source);
         const repository = config.repositories.find((item) => item.id === source.repoId)!;

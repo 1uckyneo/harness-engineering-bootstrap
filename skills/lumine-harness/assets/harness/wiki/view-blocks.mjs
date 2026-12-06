@@ -204,6 +204,81 @@ function parseViewBlock(yaml) {
 			}
 			return result;
 		}
+		case "codemap": {
+			keys(row, [...common, "items"], "codemap");
+			const items = array(row.items, "items", 30).map((value) => {
+				const entry = object(value, "codemap.item");
+				keys(entry, [
+					"layer",
+					"role",
+					"source",
+					"symbol",
+					"note"
+				], "codemap.item");
+				const item = {
+					layer: text(entry.layer, "codemap.layer", 80),
+					role: text(entry.role, "codemap.role", 500),
+					source: id(entry.source, "codemap.source")
+				};
+				if (entry.symbol !== undefined) {
+					const sym = text(entry.symbol, "codemap.symbol", 200);
+					if (/[\r\n\x00-\x1f]/.test(sym)) throw new Error("codemap.symbol: invalid characters");
+					item.symbol = sym.trim();
+				}
+				if (entry.note !== undefined) item.note = text(entry.note, "codemap.note", 500);
+				return item;
+			});
+			return {
+				...base,
+				type: "codemap",
+				items
+			};
+		}
+		case "decision": {
+			keys(row, [
+				...common,
+				"choice",
+				"alternatives",
+				"rationale",
+				"tradeoffs",
+				"basis",
+				"source"
+			], "decision");
+			const result = {
+				...base,
+				type: "decision",
+				choice: text(row.choice, "decision.choice", 2e3),
+				rationale: text(row.rationale, "decision.rationale", 8e3)
+			};
+			if (row.alternatives !== undefined) {
+				result.alternatives = array(row.alternatives, "decision.alternatives", 10).map((item) => text(item, "decision.alternative", 1e3));
+			}
+			if (row.tradeoffs !== undefined) result.tradeoffs = text(row.tradeoffs, "decision.tradeoffs", 4e3);
+			if (row.basis !== undefined) {
+				if (row.basis !== "documented" && row.basis !== "inferred") throw new Error("decision.basis: expected documented or inferred");
+				result.basis = row.basis;
+			}
+			if (row.source !== undefined) result.source = id(row.source, "decision.source");
+			return result;
+		}
+		case "callout": {
+			keys(row, [
+				...common,
+				"tone",
+				"body",
+				"source"
+			], "callout");
+			const tone = row.tone;
+			if (tone !== "invariant" && tone !== "boundary" && tone !== "warning" && tone !== "note") throw new Error("callout.tone: expected invariant, boundary, warning or note");
+			const result = {
+				...base,
+				type: "callout",
+				tone,
+				body: text(row.body, "callout.body", 12e3)
+			};
+			if (row.source !== undefined) result.source = id(row.source, "callout.source");
+			return result;
+		}
 		default: throw new Error("view: unsupported type");
 	}
 }
@@ -217,6 +292,9 @@ function viewBlockText(block) {
 		case "code": return `${title}${block.caption ?? ""}\n${block.code}`;
 		case "details": return `${title}${block.body}`;
 		case "explainer": return `${title}${block.text}`;
+		case "codemap": return title + block.items.map((item) => `[${item.layer}] ${item.role}${item.symbol ? ` (${item.symbol})` : ""}${item.note ? ` — ${item.note}` : ""}`).join("\n");
+		case "decision": return `${title}选定方案：${block.choice}\n${block.alternatives?.length ? `备选方案：${block.alternatives.join("；")}\n` : ""}选型依据：${block.rationale}${block.tradeoffs ? `\n取舍与边界：${block.tradeoffs}` : ""}`;
+		case "callout": return `${title}[${block.tone}] ${block.body}`;
 	}
 }
 function viewFences(markdown) {

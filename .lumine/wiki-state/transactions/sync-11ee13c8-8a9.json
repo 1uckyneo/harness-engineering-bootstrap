@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 3,
+  "kind": "lumine-wiki-state",
+  "value": {
+    "schemaVersion": 1,
+    "id": "sync-11ee13c8-8a9",
+    "status": "complete",
+    "storageReceipt": true,
+    "mutations": [],
+    "mutationHashes": [
+      {
+        "path": "docs/repo-wiki/知识树、图解与来源阅读.md",
+        "beforeHash": "e6680726e3480d81e6948e860c72d6d4c941b61888887a48cdd5e4e1dc3c6eb2",
+        "afterHash": "ed62a7cab692755eb86539af88588f053141c9ecaf48bb821a952f62ca95ce3b"
+      },
+      {
+        "path": ".lumine/wiki-state/documents/898a5b13231c2c9c18873ec4012a34e8f2d6d47b30a94972fdcdc0d909d347e9.json",
+        "beforeHash": "17eca8fbaab5ed68e4b8393b6dad20c342fad9a7fcf73e00d9685053b3c7d006",
+        "afterHash": "40c24c1de73bd431e7a527d094978bcdc5628c631e7a1b7b8e7050c9a753f437"
+      },
+      {
+        "path": ".lumine/wiki-state/observations/898a5b13231c2c9c18873ec4012a34e8f2d6d47b30a94972fdcdc0d909d347e9.json",
+        "beforeHash": "fba8cfaece0187dabef1a1562fcb432bb1be8aa975bc7b249d208c705a360248",
+        "afterHash": "349c975925c1e2ce092d5ed61908ffc4c2cf873ef9905fdf07eaa735034f66f4"
+      }
+    ]
+  }
+}

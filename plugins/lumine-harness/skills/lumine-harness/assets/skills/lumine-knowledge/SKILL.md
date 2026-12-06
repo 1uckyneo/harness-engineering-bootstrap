@@ -12,12 +12,12 @@ description: 定位实现、查询和维护 Repo Wiki，或打开、启动、重
 围绕当前问题自主选择目录、章节检索、直接读 Markdown 或源码；不要求先查 Wiki，不按调用次数判断合规。需要项目背景时可用 `wiki context` 准备问题相关章节、完整规范入口及上下游，再用 `wiki map / query / show / related` 沿需要调查。变化后可用 `wiki impact` 定位影响候选；命令结果不替代语义判断。结果最多六条并受上下文预算限制；检查范围、来源和时效，必要时重述中英文或代码标识符查询。详见[调查与检索](references/investigation.md)。
 
 <!-- LH-KNOWLEDGE-03 -->
-首次建库读取[理解项目与建库](references/building.md)，默认深入覆盖所有主要模块，目录由项目决定；用户可以缩小范围或延后。采用／升级同时读取[采用交付与验收](references/delivery.md)，服务扩展按需读取[服务指导](references/services.md)。维护读取[知识维护](references/maintenance.md)，写作与结构调整同时读取[写作与编排](references/写作与编排.md)中的七步方法和三类完整示范。Agent／模型理解来源、判断过期影响、撰写正文和 Mermaid；`scan` 只提供变化线索，`update` 只校验并保护性保存 Agent 的文本，不调用模型生产知识。无活动 Agent 时只登记待处理内容。
+首次建库或全面体检先运行 `./.lumine/cli wiki blueprint --json` 获取确定性技术栈、模块清单与 9 大自适应知识支柱缺口，再读取[理解项目与建库](references/building.md)。采用／升级同时读取[采用交付与验收](references/delivery.md)，服务扩展按需读取[服务指导](references/services.md)。日常维护读取[知识维护](references/maintenance.md)与[写作与编排](references/写作与编排.md)；直接编辑已有 Markdown 后可用 `./.lumine/cli wiki sync` 单步校验并同步基线，修订完成后必跑 `./.lumine/cli wiki audit` 检查支柱缺口、符号失效与文字墙，定期用 `wiki storage prune` 收口历史收据，团队分享可用 `wiki export --out <dir>` 导出零服务端静态 HTML 站点。
 
 按要求检查或更新拉取、合并或补丁影响的知识时，读取[同步代码后按需维护知识](references/maintenance.md#同步代码后按需维护知识)。
 
 <!-- LH-KNOWLEDGE-04 -->
-正文、摘要、Mermaid 文本和来源是人／Agent 共用的一份内容。需要图文联动、比较或就地代码时使用明确的 `lumine-view` 声明块，格式见[阅读表达](references/阅读表达.md)；专用交互资源经登记、隔离显示并提供完整文字，不能触发真实写入。卡片由 HTML DOM 呈现，图由浏览器即时渲染。知识扫描、生成、更新、查询和审阅只接收文本，不调用图片生成、截图识别或视觉模型，不生成卡片图片或缩略图文件，不把渲染后的 SVG 送入模型。文本复制／导出使用 Markdown 或 Mermaid。浏览器专项 UI 验证与知识流水线分开。
+正文、摘要、Mermaid 文本和来源是人／Agent 共用的一份内容。按支柱页型使用 `lumine-view` 声明块（`codemap` 分层代码落点、`decision` 技术选型 ADR、`callout` 不变量边界、`steps`、`comparison`、`term`、`code`、`details`、`explainer`），大文件来源（>300 行）须填 `symbol` 或精确 `startLine` 与可读 `title`，格式见[阅读表达](references/阅读表达.md)。知识扫描、生成、更新、查询和审阅只接收文本，不生成图片或把渲染 SVG 送入模型。
 
 <!-- LH-KNOWLEDGE-05 -->
 语义审阅须核对实际来源和重要关系。Product Spec 描述产品方案、目标、范围、场景、规则与验收，Exec Plan 承接 Spec／AC 的技术方案、取舍、执行安排、进度及记录；Wiki 区分已知实现、已确认领域语言与长期决定、使用指南、AGENTS 授权规范及讲解示例。确认的语言不证明实现已落地，拟议方案不能写成现状。普通知识同步不得据遗留代码放宽规范或授权；规范变化复核相关内容。设计理由缺乏记录时标为推断，源码不能证明部署与运行结果。

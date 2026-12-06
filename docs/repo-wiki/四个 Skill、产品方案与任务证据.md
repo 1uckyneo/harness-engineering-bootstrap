@@ -144,358 +144,69 @@ lumine-plan 遇到关键歧义、规则冲突和重要取舍时读取内置 gril
 
 <!-- lumine-wiki-metadata:v1
 {
-  "tags": [
-    "工作流",
-    "产品方案",
-    "执行计划",
-    "四个Skill",
-    "任务证据",
-    "product spec",
-    "exec plan",
-    "acceptance",
-    "task mode"
-  ],
-  "aliases": [
-    "工作流",
-    "产品方案",
-    "执行计划",
-    "四个Skill",
-    "任务证据",
-    "product spec",
-    "exec plan",
-    "acceptance",
-    "task mode"
-  ],
-  "repositories": [
-    "project"
-  ],
+  "tags": ["工作流","产品方案","执行计划","四个Skill","任务证据","product spec","exec plan","acceptance","task mode"],
+  "aliases": ["工作流","产品方案","执行计划","四个Skill","任务证据","product spec","exec plan","acceptance","task mode"],
+  "repositories": ["project"],
   "sources": [
-    {
-      "id": "plan-skill",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/SKILL.md",
-      "kind": "source",
-      "title": "需求与方案规划"
-    },
-    {
-      "id": "run-skill",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-run/SKILL.md",
-      "kind": "source",
-      "title": "实施、恢复与验证"
-    },
-    {
-      "id": "knowledge-skill",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md",
-      "kind": "source",
-      "title": "项目知识"
-    },
-    {
-      "id": "design-skill",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-design/SKILL.md",
-      "kind": "source",
-      "title": "视觉与交互设计"
-    },
-    {
-      "id": "routing",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/phase-router.ts",
-      "kind": "source",
-      "title": "任务能力与规范读取路由"
-    },
-    {
-      "id": "skill-read",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/phase-router.ts",
-      "kind": "source",
-      "title": "任务能力与规范读取路由"
-    },
-    {
-      "id": "doc-identity",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/documents.ts",
-      "kind": "source",
-      "title": "文档身份与内容解析"
-    },
-    {
-      "id": "acceptance",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/documents.ts",
-      "kind": "source",
-      "title": "文档身份与内容解析"
-    },
-    {
-      "id": "task-storage",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/task-contract.ts",
-      "kind": "source",
-      "title": "任务与验证证据合同"
-    },
-    {
-      "id": "task-evidence",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/task-contract.ts",
-      "kind": "source",
-      "title": "任务与验证证据合同"
-    },
-    {
-      "id": "task-cli",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/task-cli.ts",
-      "kind": "source",
-      "title": "任务记录命令"
-    },
-    {
-      "id": "session-guidance",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/session-context.ts",
-      "kind": "source",
-      "title": "会话上下文与当前请求"
-    },
-    {
-      "id": "stage-handoff",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md",
-      "kind": "source",
-      "title": "阶段判断与交接"
-    },
-    {
-      "id": "knowledge-sync",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/task-contract.ts",
-      "kind": "source",
-      "title": "任务与验证证据合同"
-    },
-    {
-      "id": "grilling",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/vendor/grilling/INSTRUCTIONS.md",
-      "title": "Grilling — Lumine adaptation"
-    },
-    {
-      "id": "domain-modeling",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/vendor/domain-modeling/INSTRUCTIONS.md",
-      "title": "Domain Modeling"
-    },
-    {
-      "id": "document-contract",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/docs-seed/index.md",
-      "title": "文档导航与维护约定"
-    },
-    {
-      "id": "writeback",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/references/grill.md",
-      "title": "内置 grill 与回写"
-    },
-    {
-      "id": "task-cli-main",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/task-cli-main.ts",
-      "kind": "source",
-      "title": "任务命令入口"
-    },
-    {
-      "id": "knowledge-maintenance",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-knowledge/references/maintenance.md",
-      "kind": "source",
-      "title": "维护与阅读知识",
-      "note": "以读者问题检查正文、图解、摘要、导航与来源的语义维护方法。"
-    }
+    {"id":"plan-skill","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/SKILL.md","title":"需求与方案规划"},
+    {"id":"run-skill","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-run/SKILL.md","title":"实施、恢复与验证"},
+    {"id":"knowledge-skill","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md","title":"项目知识"},
+    {"id":"design-skill","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-design/SKILL.md","title":"视觉与交互设计"},
+    {"id":"routing","repoId":"project","path":"skills/lumine-harness/src/harness/core/phase-router.ts","title":"任务能力与规范读取路由"},
+    {"id":"skill-read","repoId":"project","path":"skills/lumine-harness/src/harness/core/phase-router.ts","title":"任务能力与规范读取路由"},
+    {"id":"doc-identity","repoId":"project","path":"skills/lumine-harness/src/harness/core/documents.ts","title":"文档身份与内容解析"},
+    {"id":"acceptance","repoId":"project","path":"skills/lumine-harness/src/harness/core/documents.ts","title":"文档身份与内容解析"},
+    {"id":"task-storage","repoId":"project","path":"skills/lumine-harness/src/harness/core/task-contract.ts","title":"任务与验证证据合同"},
+    {"id":"task-evidence","repoId":"project","path":"skills/lumine-harness/src/harness/core/task-contract.ts","title":"任务与验证证据合同"},
+    {"id":"task-cli","repoId":"project","path":"skills/lumine-harness/src/harness/core/task-cli.ts","title":"任务记录命令"},
+    {"id":"session-guidance","repoId":"project","path":"skills/lumine-harness/src/harness/core/session-context.ts","title":"会话上下文与当前请求"},
+    {"id":"stage-handoff","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md","title":"阶段判断与交接"},
+    {"id":"knowledge-sync","repoId":"project","path":"skills/lumine-harness/src/harness/core/task-contract.ts","title":"任务与验证证据合同"},
+    {"id":"grilling","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/vendor/grilling/INSTRUCTIONS.md","title":"Grilling — Lumine adaptation"},
+    {"id":"domain-modeling","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/vendor/domain-modeling/INSTRUCTIONS.md","title":"Domain Modeling"},
+    {"id":"document-contract","repoId":"project","path":"skills/lumine-harness/assets/docs-seed/index.md","title":"文档导航与维护约定"},
+    {"id":"writeback","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/grill.md","title":"内置 grill 与回写"},
+    {"id":"task-cli-main","repoId":"project","path":"skills/lumine-harness/src/harness/core/task-cli-main.ts","title":"任务命令入口"},
+    {"id":"knowledge-maintenance","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/references/maintenance.md","title":"维护与阅读知识","note":"以读者问题检查正文、图解、摘要、导航与来源的语义维护方法。"}
   ],
   "relations": [
-    {
-      "target": "lumine-architecture",
-      "kind": "related",
-      "note": "理解 Skill、Core 与分发职责"
-    },
-    {
-      "target": "lumine-root-config",
-      "kind": "depends_on",
-      "note": "文档和证据依赖项目及仓库身份"
-    },
-    {
-      "target": "lumine-task-check",
-      "kind": "related",
-      "note": "结束请求如何读取任务证据"
-    },
-    {
-      "target": "lumine-wiki",
-      "kind": "related",
-      "note": "稳定实现结论如何沉淀为可检索知识"
-    }
+    {"target":"lumine-architecture","kind":"related","note":"理解 Skill、Core 与分发职责"},
+    {"target":"lumine-root-config","kind":"depends_on","note":"文档和证据依赖项目及仓库身份"},
+    {"target":"lumine-task-check","kind":"related","note":"结束请求如何读取任务证据"},
+    {"target":"lumine-wiki","kind":"related","note":"稳定实现结论如何沉淀为可检索知识"}
   ],
   "diagrams": [
-    {
-      "id": "intent-to-evidence",
-      "title": "从用户目标到当前任务证据",
-      "caption": "能力按问题组合；下方身份和证据是可恢复记录。本图不表示阶段授权，正式产品工作的阶段交接以适用指导和人的确认为准。",
-      "sources": [
-        "routing",
-        "plan-skill",
-        "run-skill",
-        "task-storage",
-        "task-evidence"
-      ]
-    },
-    {
-      "id": "task-acceptance-links",
-      "title": "一个产品方案服务多个执行计划",
-      "caption": "任务只绑定承担的验收项。验收内容变化通过独立基线影响引用者，不以整份 Spec 文件哈希使所有计划一齐失效。",
-      "sources": [
-        "acceptance",
-        "task-storage",
-        "task-evidence"
-      ]
-    }
+    {"id":"intent-to-evidence","title":"从用户目标到当前任务证据","caption":"能力按问题组合；下方身份和证据是可恢复记录。本图不表示阶段授权，正式产品工作的阶段交接以适用指导和人的确认为准。","sources":["routing","plan-skill","run-skill","task-storage","task-evidence"]},
+    {"id":"task-acceptance-links","title":"一个产品方案服务多个执行计划","caption":"任务只绑定承担的验收项。验收内容变化通过独立基线影响引用者，不以整份 Spec 文件哈希使所有计划一齐失效。","sources":["acceptance","task-storage","task-evidence"]}
   ],
   "sections": [
-    {
-      "id": "workflow-answer",
-      "sources": [
-        "plan-skill",
-        "run-skill",
-        "knowledge-skill",
-        "design-skill",
-        "stage-handoff"
-      ]
-    },
-    {
-      "id": "workflow-routing",
-      "sources": [
-        "routing",
-        "skill-read"
-      ]
-    },
-    {
-      "id": "workflow-docs",
-      "sources": [
-        "plan-skill",
-        "run-skill",
-        "design-skill"
-      ]
-    },
-    {
-      "id": "workflow-identity",
-      "sources": [
-        "doc-identity",
-        "acceptance"
-      ]
-    },
-    {
-      "id": "workflow-record",
-      "sources": [
-        "task-storage",
-        "task-cli",
-        "knowledge-sync",
-        "run-skill",
-        "task-cli-main"
-      ]
-    },
-    {
-      "id": "workflow-evidence",
-      "sources": [
-        "task-evidence",
-        "knowledge-sync"
-      ]
-    },
-    {
-      "id": "workflow-resume",
-      "sources": [
-        "session-guidance",
-        "task-storage",
-        "stage-handoff"
-      ]
-    },
-    {
-      "id": "workflow-quality",
-      "sources": [
-        "run-skill",
-        "knowledge-skill",
-        "knowledge-maintenance"
-      ]
-    },
-    {
-      "id": "feature-knowledge-delivery",
-      "sources": [
-        "plan-skill",
-        "run-skill",
-        "knowledge-skill",
-        "design-skill",
-        "knowledge-maintenance"
-      ]
-    }
+    {"id":"workflow-answer","sources":["plan-skill","run-skill","knowledge-skill","design-skill","stage-handoff"]},
+    {"id":"workflow-routing","sources":["routing","skill-read"]},
+    {"id":"workflow-docs","sources":["plan-skill","run-skill","design-skill"]},
+    {"id":"workflow-identity","sources":["doc-identity","acceptance"]},
+    {"id":"workflow-record","sources":["task-storage","task-cli","knowledge-sync","run-skill","task-cli-main"]},
+    {"id":"workflow-evidence","sources":["task-evidence","knowledge-sync"]},
+    {"id":"workflow-resume","sources":["session-guidance","task-storage","stage-handoff"]},
+    {"id":"workflow-quality","sources":["run-skill","knowledge-skill","knowledge-maintenance"]},
+    {"id":"feature-knowledge-delivery","sources":["plan-skill","run-skill","knowledge-skill","design-skill","knowledge-maintenance"]}
   ],
   "watchScopes": [
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/docs-seed/index.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-design/SKILL.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/SKILL.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/references/grill.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/vendor/domain-modeling/INSTRUCTIONS.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/vendor/grilling/INSTRUCTIONS.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-run/SKILL.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/documents.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/phase-router.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/session-context.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/task-cli.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/task-contract.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/task-cli-main.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-knowledge/references/maintenance.md"
-    }
+    {"repoId":"project","path":"skills/lumine-harness/assets/docs-seed/index.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-design/SKILL.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/SKILL.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/grill.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/vendor/domain-modeling/INSTRUCTIONS.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/vendor/grilling/INSTRUCTIONS.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-run/SKILL.md"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/documents.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/phase-router.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/session-context.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/task-cli.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/task-contract.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/task-cli-main.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/references/maintenance.md"}
   ]
 }
 -->

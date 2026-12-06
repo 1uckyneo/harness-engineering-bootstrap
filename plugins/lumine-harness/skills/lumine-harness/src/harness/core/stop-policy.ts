@@ -101,7 +101,9 @@ function evaluateLockedStopPolicy(input: RuntimeHookInput, options: StopPolicyOp
   if (report?.status === "blocked") return persist(decision("pause_for_human", { ...common, shouldDeliver: false, message: [report.reason, report.nextStep].filter(Boolean).join("\n") }));
   if (report?.status === "done") {
     const scope = currentRequestScope(state);
-    const diagnostic = scope?.mode && scope.mode === state.requestedActivity && ["plan", "verify", "diagnose", "check"].includes(scope.mode);
+    const requestScopeMode = loadProjectConfig(root).autonomy.requestScopeMode;
+    const taskAwareNonImplement = !scope?.mode && requestScopeMode === "task-aware" && !state.requestedActivity && !(state.taskId && state.taskUserTurnRevision === Number(state.userTurnRevision ?? 0));
+    const diagnostic = Boolean((scope?.mode && scope.mode === state.requestedActivity && ["plan", "verify", "diagnose", "check"].includes(scope.mode)) || taskAwareNonImplement);
     const scopedCheck = checkSessionCompletion(root, state);
     const check = !scopedCheck.ok || diagnostic || !options.runCheck ? scopedCheck : options.runCheck(root);
     if (check.ok) return persist(decision("finish", common), { repeatedFailureFingerprint: null, repeatedFailureCount: 0 });

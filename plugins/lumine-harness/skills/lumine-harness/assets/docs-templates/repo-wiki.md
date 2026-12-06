@@ -18,7 +18,7 @@ locale: zh-CN
 
 {{依据实际来源解释过程、条件、结果及重要例外}}
 
-<!-- 只增加有解释价值的章节、图或声明式内容块。Mermaid 在文末 diagrams 中按顺序登记 id/title/caption/sources，前置稳定锚点；显式 lumine-view 可表达步骤、比较、术语、代码、补充与已登记解释器。来源的显示标题用读者可理解的职责，技术路径保持准确；内部来源编号不进入叙述。不要把写作检查单、评分和模板注释保留到交付正文。 -->
+<!-- 只增加有解释价值的章节、图或声明式内容块。Mermaid 在文末 diagrams 中按顺序登记 id/title/caption/sources，前置稳定锚点；显式 lumine-view 可表达 steps、comparison、term、code、details、codemap（分层代码落点地图）、decision（架构/技术选型卡）、callout（不变量/边界）与 explainer。超过 300 行的代码来源应填写 symbol（或 startLine）和可读 title；watchScopes 只需登记额外目录级监控，无需重复抄写 sources 文件。不要把写作检查单、评分和模板注释保留到交付正文。 -->
 
 <!-- lumine-wiki-metadata:v1
 {
@@ -27,18 +27,18 @@ locale: zh-CN
     "audience": "{{读者及已有背景}}",
     "purpose": "{{读完能理解或完成什么}}"
   },
+  "pillars": ["architecture"],
   "tags": [],
-  "aliases": [],
   "repositories": ["{{repo_id}}"],
   "sources": [
-    { "id": "source-1", "repoId": "{{repo_id}}", "path": "{{relative_source_path}}", "title": "{{来源职责}}" }
+    {"id":"source-1","repoId":"{{repo_id}}","path":"{{relative_source_path}}","title":"{{来源职责}}","symbol":"{{primary_symbol}}"}
   ],
   "relations": [],
   "sections": [
-    { "id": "{{stable_section_id}}", "sources": ["source-1"] }
+    {"id":"{{stable_section_id}}","sources":["source-1"]}
   ],
   "watchScopes": [
-    { "repoId": "{{repo_id}}", "path": "{{module_relative_path}}" }
+    {"repoId":"{{repo_id}}","path":"{{module_relative_path}}"}
   ],
   "diagrams": []
 }

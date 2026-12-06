@@ -24,22 +24,27 @@
 ## CLI 与知识字段
 
 ```bash
+./.lumine/cli wiki blueprint --json
 ./.lumine/cli wiki map
 ./.lumine/cli wiki scan
 ./.lumine/cli wiki classify <repo:path> --topic <id> --scope <repo:path> --fingerprint <sha256> --decision covered --reason <text>
 ./.lumine/cli wiki query "目标问题" --limit 6
 ./.lumine/cli wiki show <id-or-path>#<section-or-diagram-id>
 ./.lumine/cli wiki related <id>
+./.lumine/cli wiki sync [doc-id...] [--all] [--compact] [--dry-run]
 ./.lumine/cli wiki update prepare <id>
 ./.lumine/cli wiki update apply <packet-id> --candidate <candidate.json>
 ./.lumine/cli wiki format plan
 ./.lumine/cli wiki format apply <document-id>
 ./.lumine/cli wiki check
+./.lumine/cli wiki audit
+./.lumine/cli wiki export --out <dir> [--no-sources] [--include-history]
+./.lumine/cli wiki storage prune [--keep 5] [--dry-run]
 ```
 
-支持 `--root <root>` 与 `--json`。`classify` 的决定还可为 `needs-explanation` 或 `deferred`；理由与范围、文件指纹一同持久保存。`format plan` 只读列出逐篇资格，`format apply` 以事务转换一篇，未解决更新包对应页面保持旧格式。prepare 保存工作包并返回身份；update apply 的候选文件是 `{ "candidates": [{ "id": "knowledge-id", "markdown": "完整 Markdown" }] }`。候选保留为可恢复状态，不当作已应用正文。
+支持 `--root <root>` 与 `--json`。`wiki blueprint` 确定性测绘仓库拓扑、技术栈版本、模块清单与 9 大知识支柱缺口；`wiki sync` 在人或 Agent 直接编辑已有 Markdown 后单步完成校验、来源重抓、基线/观察更新与自动历史收口（支持 `--compact` 去重紧凑化尾注）；`wiki export` 导出零服务端静态 HTML 站点供团队离线或内网共享；`wiki storage prune` 清理已完成的旧历史收据与孤儿对象（保留活基线与未完成记录）。`classify` 的决定还可为 `needs-explanation` 或 `deferred`；理由与范围、文件指纹一同持久保存。`format plan` 只读列出逐篇资格，`format apply` 以事务转换一篇，未解决更新包对应页面保持旧格式。prepare 保存工作包并返回身份；update apply 的候选文件是 `{ "candidates": [{ "id": "knowledge-id", "markdown": "完整 Markdown" }] }`。候选保留为可恢复状态，不当作已应用正文。
 
-参考 `docs/templates/repo-wiki.md`。知识页顶部只放 `id`、`title`、`summary`、`type`、`status`、`locale`；来源、监控范围、关系、章节和图声明放在同一 Markdown 文末的 `lumine-wiki-metadata:v1` 结构化注释块。原始 Markdown 打开后应先看到主要解释；阅读器、目录和检索会剥离文末块。状态为 current／proposed／historical。来源使用 `repoId` 和相对 `path`。图在 `diagrams` 数组中用 `id`、`title`、`caption`、`sources` 声明，按正文 Mermaid 块顺序对应；图身份不能依赖渲染 DOM ID。旧页的详细 frontmatter 可读，正常新建或修订输出新格式；格式迁移须保护正文、基线、人工差异和待处理候选。
+参考 `docs/templates/repo-wiki.md`。知识页顶部只放 `id`、`title`、`summary`、`type`、`status`、`locale`；来源、可选 `pillars`、附加目录监控范围、关系、章节和图声明放在同一 Markdown 文末的 `lumine-wiki-metadata:v1` 结构化注释块。Runtime 会自动把 `sources` 纳入文件监控范围，**无需在 `watchScopes` 里重复抄写每个源文件**，`watchScopes` 只写需要发现新增文件的目录范围。来源超过 300 行代码时应填 `symbol`（或精确 `startLine`）与可读 `title`。原始 Markdown 打开后应先看到主要解释；阅读器、目录和检索会剥离文末块。状态为 current／proposed／historical。来源使用 `repoId`（单仓可默认）和相对 `path`。图在 `diagrams` 数组中用 `id`、`title`、`caption`、`sources` 声明，按正文 Mermaid 块顺序对应；图身份不能依赖渲染 DOM ID。旧页的详细 frontmatter 可读，正常新建或修订输出新格式；格式迁移须保护正文、基线、人工差异和待处理候选。
 
 ## 章节、目录与变更组
 

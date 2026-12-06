@@ -171,12 +171,14 @@ function evaluateLockedStopPolicy(input, options) {
 	}));
 	if (report?.status === "done") {
 		const scope = currentRequestScope(state);
-		const diagnostic = scope?.mode && scope.mode === state.requestedActivity && [
+		const requestScopeMode = loadProjectConfig(root).autonomy.requestScopeMode;
+		const taskAwareNonImplement = !scope?.mode && requestScopeMode === "task-aware" && !state.requestedActivity && !(state.taskId && state.taskUserTurnRevision === Number(state.userTurnRevision ?? 0));
+		const diagnostic = Boolean(scope?.mode && scope.mode === state.requestedActivity && [
 			"plan",
 			"verify",
 			"diagnose",
 			"check"
-		].includes(scope.mode);
+		].includes(scope.mode) || taskAwareNonImplement);
 		const scopedCheck = checkSessionCompletion(root, state);
 		const check = !scopedCheck.ok || diagnostic || !options.runCheck ? scopedCheck : options.runCheck(root);
 		if (check.ok) return persist(decision("finish", common), {

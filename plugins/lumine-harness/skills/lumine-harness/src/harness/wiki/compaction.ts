@@ -1,11 +1,11 @@
 /** Explicit, recoverable storage conversion. Reads never migrate project assets. */
 import { createHash, randomUUID } from 'node:crypto';
-import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { containedPath, hash, withWikiLock } from './files.ts';
-import { collectStorageReferences, decodeStorageRecord, encodeStorageRecord, validateStorageRecord, type ObjectRef } from './storage.ts';
+import { collectStorageReferences, decodeStorageRecord, encodeStorageRecord, gcStorageObjects, storageEnabled, validateStorageRecord, type ObjectRef } from './storage.ts';
 
 const STATE = '.lumine/wiki-state';
 const CONFIG = '.lumine/project.json';
@@ -382,3 +382,139 @@ function recoverUnlocked(root: string, operationId: string, rollback: boolean, s
   return applyReady(root, plan, journal, step);
 }
 export function recoverCompaction(root: string, operationId: string, options: CompactionOptions & { rollback?: boolean } = {}): CompactionResult { return withWikiLock(root, () => recoverUnlocked(root, operationId, Boolean(options.rollback), steps(options))); }
+
+export interface WikiStoragePruneResult {
+  dryRun: boolean;
+  keepCompleted: number;
+  beforeFiles: number;
+  afterFiles: number;
+  beforeBytes: number;
+  afterBytes: number;
+  savedBytes: number;
+  prunedTransactions: number;
+  prunedUpdates: number;
+  prunedOperations: number;
+  prunedObjects: number;
+  keptProtected: number;
+}
+
+function pruneWikiStorageUnlocked(root: string, options: { keepCompleted?: number; dryRun?: boolean }): WikiStoragePruneResult {
+  const dryRun = Boolean(options.dryRun);
+  const keepCompleted = Math.max(0, Math.min(200, Number.isInteger(options.keepCompleted) ? options.keepCompleted! : 5));
+  const beforeList = walk(root, STATE);
+  const beforeFiles = beforeList.length;
+  const beforeBytes = beforeList.reduce((sum, item) => sum + item.bytes, 0);
+
+  let prunedTransactions = 0, prunedUpdates = 0, prunedOperations = 0, keptProtected = 0;
+
+  // 1. Prune completed transactions beyond keepCompleted (newest mtime kept; pending/failed/unreadable always protected)
+  const txDir = safe(root, `${STATE}/transactions`);
+  if (existsSync(txDir)) {
+    const completedTx: { file: string; mtime: number }[] = [];
+    for (const entry of readdirSync(txDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
+      const full = path.join(txDir, entry.name);
+      try {
+        const raw = JSON.parse(readFileSync(full, 'utf8'));
+        const tx = decodeStorageRecord<{ status?: string }>(root, raw);
+        if (tx?.status === 'complete') completedTx.push({ file: full, mtime: statSync(full).mtimeMs });
+        else keptProtected++;
+      } catch { keptProtected++; }
+    }
+    completedTx.sort((a, b) => b.mtime - a.mtime);
+    for (const item of completedTx.slice(keepCompleted)) {
+      if (!dryRun) unlinkSync(item.file);
+      prunedTransactions++;
+    }
+  }
+
+  // 2. Prune fully applied update packets without retained candidates or keep/defer decisions
+  const updatesDir = safe(root, `${STATE}/updates`);
+  if (existsSync(updatesDir)) {
+    const completedUpdates: { dir: string; sortKey: number }[] = [];
+    for (const entry of readdirSync(updatesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+      const dir = path.join(updatesDir, entry.name);
+      const packetFile = path.join(dir, 'packet.json');
+      if (!existsSync(packetFile)) { keptProtected++; continue; }
+      try {
+        const raw = JSON.parse(readFileSync(packetFile, 'utf8'));
+        const packet = (raw?.kind === 'lumine-wiki-state' && raw.schemaVersion === 3 ? raw.value : raw) as {
+          status?: string; createdAt?: string;
+          retainedCandidates?: unknown[];
+          decisions?: { action?: string }[];
+        };
+        const hasProtectedDecision = Boolean(packet?.decisions?.some((d) => d.action === 'defer' || d.action === 'keep-current'));
+        const hasRetained = Boolean(packet?.retainedCandidates?.length);
+        const candidatesDir = path.join(dir, 'candidates');
+        const hasLooseCandidates = existsSync(candidatesDir) && readdirSync(candidatesDir).some((name) => name.endsWith('.md'));
+        if (packet?.status === 'applied' && !hasProtectedDecision && !hasRetained && !hasLooseCandidates) {
+          const parsedTime = packet.createdAt ? Date.parse(packet.createdAt) : NaN;
+          completedUpdates.push({ dir, sortKey: Number.isFinite(parsedTime) ? parsedTime : statSync(packetFile).mtimeMs });
+        } else {
+          keptProtected++;
+        }
+      } catch { keptProtected++; }
+    }
+    completedUpdates.sort((a, b) => b.sortKey - a.sortKey);
+    for (const item of completedUpdates.slice(keepCompleted)) {
+      if (!dryRun) rmSync(item.dir, { recursive: true, force: true });
+      prunedUpdates++;
+    }
+  }
+
+  // 3. Prune completed document-operations beyond keepCompleted
+  const opsDir = safe(root, `${STATE}/document-operations`);
+  if (existsSync(opsDir)) {
+    const completedOps: { file: string; mtime: number }[] = [];
+    for (const entry of readdirSync(opsDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
+      const full = path.join(opsDir, entry.name);
+      try {
+        const raw = JSON.parse(readFileSync(full, 'utf8'));
+        const op = decodeStorageRecord<{ status?: string }>(root, raw);
+        if (op?.status === 'complete' || op?.status === 'applied' || op?.status === 'done') {
+          completedOps.push({ file: full, mtime: statSync(full).mtimeMs });
+        } else {
+          keptProtected++;
+        }
+      } catch { keptProtected++; }
+    }
+    completedOps.sort((a, b) => b.mtime - a.mtime);
+    for (const item of completedOps.slice(keepCompleted)) {
+      if (!dryRun) unlinkSync(item.file);
+      prunedOperations++;
+    }
+  }
+
+  // 4. Garbage-collect orphaned content-addressed objects (only live baselines/observations/reviews/retained history keep objects alive)
+  let prunedObjects = 0;
+  if (storageEnabled(root)) {
+    const gc = gcStorageObjects(root, { dryRun });
+    prunedObjects = gc.unreferenced.length;
+  }
+
+  const afterList = dryRun ? beforeList : walk(root, STATE);
+  const afterFiles = dryRun ? Math.max(0, beforeFiles - prunedTransactions - prunedOperations - prunedObjects) : afterList.length;
+  const afterBytes = dryRun ? beforeBytes : afterList.reduce((sum, item) => sum + item.bytes, 0);
+  return {
+    dryRun,
+    keepCompleted,
+    beforeFiles,
+    afterFiles,
+    beforeBytes,
+    afterBytes,
+    savedBytes: Math.max(0, beforeBytes - afterBytes),
+    prunedTransactions,
+    prunedUpdates,
+    prunedOperations,
+    prunedObjects,
+    keptProtected
+  };
+}
+
+/** Safely prunes completed historical Wiki receipts/transactions/updates and collects orphaned objects while strictly preserving live baselines, observations, reviews, navigation, coverage, and active/conflict packets. */
+export function pruneWikiStorage(root: string, options: { keepCompleted?: number; dryRun?: boolean; locked?: boolean } = {}): WikiStoragePruneResult {
+  if (options.dryRun || options.locked) return pruneWikiStorageUnlocked(root, options);
+  return withWikiLock(root, () => pruneWikiStorageUnlocked(root, options));
+}

@@ -6,8 +6,9 @@ import { NAVIGATION_PATH, validateNavigation, validateNormativeChanges } from ".
 import { assertStorageWritable, decodeStorageRecord, gcStorageObjects, readStorageRecord, storageEnabled, storageRecordText, writeStorageRecord } from "./storage.mjs";
 import { applyTransaction, diskText, jsonText, pendingTransactions, recoverTransactions, statePath, visibleJson, withWikiReadScope } from "./transactions.mjs";
 import { COVERAGE_PATH, readCoverage, validateCoverage } from "./coverage.mjs";
+import { pruneWikiStorage } from "./compaction.mjs";
 import { resolveAliasReference } from "./references.mjs";
-import { assertId, baselineFor, findDocument, formatWikiDocument, isStructuredWikiDocument, listDocuments, parseDocument } from "./documents.mjs";
+import { assertId, baselineFor, compactWikiDocument, findDocument, formatWikiDocument, isStructuredWikiDocument, listDocuments, parseDocument } from "./documents.mjs";
 import { threeWayMerge } from "./merge.mjs";
 import { parseViewBlock, viewFences } from "./view-blocks.mjs";
 import { readExplainer } from "./explainers.mjs";
@@ -15,6 +16,8 @@ import { searchKnowledge } from "./search.mjs";
 import { readerOnlyLinks } from "./prose-links.mjs";
 import { sourceDispositionStatuses } from "./dispositions.mjs";
 import { assertNormativeChanges, editorialPlacement, readNavigation, validateNavigationTargets } from "./navigation.mjs";
+import { analyzeWikiBlueprint } from "./blueprint.mjs";
+import { buildWikiAuditReport, checkDocumentSymbolsAndViews } from "./audit.mjs";
 import path from "node:path";
 import { existsSync, readFileSync, readdirSync, realpathSync, unlinkSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -169,12 +172,9 @@ function observed(root, document, conflicts, context = localObservationContext(r
 	const fingerprint = observation?.sourceFingerprint ?? (baseline ? sourceFingerprint(baseline.sources) : null);
 	let freshness = observation?.freshness ?? (baseline ? "current" : "unverified");
 	if (baseline?.appliedRevision !== document.revision && freshness === "current") freshness = "unverified";
+	if (observation && observation.revision !== document.revision && freshness === "current") freshness = "unverified";
 	const repositories = new Set([...document.sources.map((source) => source.repoId), ...scopesFor(root, document).map((scope) => scope.repoId)]);
 	if ([...repositories].some((id) => !context.repositories[id])) freshness = "missing-source";
-	else if (freshness === "current") {
-		const receipt = context.receipts?.observations[document.id];
-		if (!receipt || receipt.revision !== document.revision || receipt.checkedAt !== checkedAt || receipt.sourceFingerprint !== fingerprint) freshness = "unverified";
-	}
 	if (conflicts.has(document.id)) freshness = "conflict";
 	const review = visibleJson(root, statePath("reviews", document.id), null);
 	const semanticReview = review ? {
@@ -444,6 +444,7 @@ function sameSourceRefs(left, right) {
 		repoId: ref.repoId,
 		path: ref.path,
 		title: ref.title ?? null,
+		symbol: ref.symbol ?? null,
 		startLine: ref.startLine ?? null,
 		endLine: ref.endLine ?? null,
 		kind: ref.kind ?? null,
@@ -955,7 +956,12 @@ function applyUpdate(root, packetId, candidates, options = {}) {
 		packet.status = packet.units.every((unit) => results.get(unit.id)?.status === "applied") ? "applied" : "partial";
 		writeStorageRecord(root, file, packet, { receipt: true });
 		finishPacket(root, packet);
-		collectGarbage(root);
+		if (packet.status === "applied") pruneWikiStorage(root, {
+			keepCompleted: 10,
+			dryRun: false,
+			locked: true
+		});
+		else collectGarbage(root);
 		const saved = readStorageRecord(root, file, packet);
 		return {
 			packetId,
@@ -991,6 +997,7 @@ function checkWikiInScope(root) {
 	});
 	issues.push(...readNavigation(root, allWiki).issues);
 	const wikiPaths = new Map(allWiki.map((doc) => [doc.id, doc.path]));
+	const symbolFileCache = new Map();
 	for (const document of documents) {
 		issues.push(...readerOnlyLinks(root, document, wikiPaths));
 		const blockIds = new Set([...document.sections, ...document.diagrams].map((item) => item.id));
@@ -1011,6 +1018,8 @@ function checkWikiInScope(root) {
 					}
 				}
 				if (block.type === "code") source(block.source);
+				if (block.type === "codemap") for (const item of block.items) source(item.source);
+				if (block.type === "decision" || block.type === "callout") source(block.source);
 				if (block.type === "explainer") readExplainer(root, document.id, block.asset);
 			} catch (error) {
 				const detail = error instanceof Error ? error.message : "VIEW_BLOCK_INVALID";
@@ -1023,6 +1032,7 @@ function checkWikiInScope(root) {
 				});
 			}
 		}
+		issues.push(...checkDocumentSymbolsAndViews(root, document, symbolFileCache));
 		for (const issue of document.issues) issues.push({
 			code: issue.split(":")[0],
 			severity: "error",
@@ -1081,29 +1091,215 @@ function checkWikiInScope(root) {
 		]
 	};
 }
-/** Read-only editorial signals, with source and link diagnostics from the regular Wiki check. */
-function auditKnowledge(root) {
-	const checked = checkWiki(root);
-	const navigation = navigationKnowledge(root);
-	if (navigation.mode === "legacy" && !navigation.issues.length) {
-		checked.issues.push({
-			code: "NAVIGATION_LEGACY",
-			severity: "warning",
-			message: "Use an editorial manifest to record actual reader journeys and authorized standards."
+/** Lightweight single-step sync after directly editing docs/repo-wiki/*.md: validates structure, view blocks, symbols, snapshots sources, and atomically updates baseline & observation. */
+function syncWiki(root, references = [], options = {}) {
+	const execute = () => {
+		if (!options.dryRun) recoverTransactions(root);
+		const allWiki = listDocuments(root, ["wiki"], {
+			includeHistorical: true,
+			issues: []
 		});
-	}
-	try {
-		for (const topic of readCoverage(root).topics) if (topic.status === "planned" || topic.status === "partial") {
-			checked.issues.push({
-				code: "COVERAGE_OPEN",
-				severity: "warning",
-				document: topic.id,
-				message: topic.title
+		const wikiPaths = new Map(allWiki.map((doc) => [doc.id, doc.path]));
+		const inspected = inspectKnowledge(root, ["wiki"], { includeHistoricalWiki: true }).documents;
+		const targets = references.length ? references.map((ref) => findDocument(root, ref, ["wiki"])) : options.all ? inspected : inspected.filter((doc) => {
+			const baseline = baselineFor(root, doc.id);
+			return !baseline || baseline.appliedRevision !== doc.revision || doc.freshness !== "current" || options.compact;
+		});
+		const synced = [], skipped = [], failed = [];
+		const cache = new Map();
+		const symbolFileCache = new Map();
+		const environment = localObservationContext(root).environment;
+		const observations = [];
+		const checkedAt = new Date().toISOString();
+		for (const doc of targets) {
+			const currentText = diskText(root, doc.path);
+			if (currentText === null) {
+				failed.push({
+					id: doc.id,
+					path: doc.path,
+					status: "failed",
+					reason: "DOCUMENT_NOT_FOUND"
+				});
+				continue;
+			}
+			let nextText = currentText;
+			let compacted = false;
+			try {
+				if (options.compact) {
+					const candidate = compactWikiDocument(currentText, doc.path);
+					if (candidate !== currentText) {
+						nextText = candidate;
+						compacted = true;
+					}
+				}
+				const parsed = parseDocument(nextText, doc.path, "wiki");
+				if (parsed.issues.length) throw new Error(parsed.issues.join(", "));
+				const linkErrors = readerOnlyLinks(root, parsed, wikiPaths).filter((item) => item.severity === "error");
+				if (linkErrors.length) throw new Error(`${linkErrors[0].code}: ${linkErrors[0].message}`);
+				const blockIds = new Set([...parsed.sections, ...parsed.diagrams].map((item) => item.id));
+				for (const fence of viewFences(parsed.body)) {
+					const block = parseViewBlock(fence.value);
+					if (blockIds.has(block.id)) throw new Error(`VIEW_ID_DUPLICATE:${block.id}`);
+					blockIds.add(block.id);
+					const checkSrc = (id) => {
+						if (id && !parsed.sources.some((s) => s.id === id)) throw new Error(`VIEW_SOURCE_UNKNOWN:${id}`);
+					};
+					if (block.type === "steps") {
+						if (block.diagram && !parsed.diagrams.some((d) => d.id === block.diagram)) throw new Error(`VIEW_DIAGRAM_UNKNOWN:${block.diagram}`);
+						for (const step of block.items) {
+							checkSrc(step.source);
+							checkSrc(step.code?.source);
+						}
+					}
+					if (block.type === "code") checkSrc(block.source);
+					if (block.type === "codemap") for (const item of block.items) checkSrc(item.source);
+					if (block.type === "decision" || block.type === "callout") checkSrc(block.source);
+					if (block.type === "explainer") readExplainer(root, parsed.id, block.asset);
+				}
+				const symIssues = checkDocumentSymbolsAndViews(root, parsed, symbolFileCache).filter((item) => item.severity === "error");
+				if (symIssues.length) throw new Error(`${symIssues[0].code}: ${symIssues[0].message}`);
+				for (const relation of parsed.relations) {
+					try {
+						showKnowledge(root, relation.target);
+					} catch {
+						throw new Error(`RELATION_NOT_FOUND:${relation.target}`);
+					}
+				}
+				const sources = snapshotSources(root, parsed.sources, scopesFor(root, parsed), cache);
+				if (sources.missing.length) throw new Error(`UPDATE_SOURCES_MISSING:${sources.missing.join(",")}`);
+				const baseline = baselineFor(root, parsed.id);
+				const alreadyCurrent = !compacted && baseline && baseline.appliedRevision === parsed.revision && snapshotEqual(baseline.sources, sources) && doc.freshness === "current";
+				if (alreadyCurrent) {
+					skipped.push({
+						id: parsed.id,
+						path: parsed.path,
+						status: "skipped",
+						reason: "Already synced and current."
+					});
+					continue;
+				}
+				if (options.dryRun) {
+					synced.push({
+						id: parsed.id,
+						path: parsed.path,
+						status: "would-sync",
+						reason: compacted ? "Would compact metadata and update baseline/observation." : "Would update baseline and source observation.",
+						compacted
+					});
+					continue;
+				}
+				const nextBaseline = {
+					schemaVersion: 2,
+					id: parsed.id,
+					path: parsed.path,
+					generation: (baseline?.generation ?? 0) + 1,
+					generatedMarkdown: nextText,
+					appliedRevision: parsed.revision,
+					sources,
+					updatedAt: checkedAt
+				};
+				const observation = stableObservation(root, {
+					id: parsed.id,
+					revision: parsed.revision,
+					freshness: "current",
+					checkedAt,
+					sourceFingerprint: sourceFingerprint(sources),
+					sources
+				});
+				const baselinePath = statePath("documents", parsed.id);
+				const observationPath = statePath("observations", parsed.id);
+				const mutations = [
+					...compacted ? [{
+						path: parsed.path,
+						before: currentText,
+						after: nextText
+					}] : [],
+					{
+						path: baselinePath,
+						before: diskText(root, baselinePath),
+						after: storageRecordText(root, nextBaseline)
+					},
+					{
+						path: observationPath,
+						before: diskText(root, observationPath),
+						after: storageRecordText(root, observation)
+					}
+				].filter((item) => item.before !== item.after);
+				if (mutations.length) {
+					applyTransaction(root, {
+						schemaVersion: 1,
+						id: `sync-${randomUUID().slice(0, 12)}`,
+						status: "pending",
+						mutations
+					});
+				}
+				observations.push(observation);
+				synced.push({
+					id: parsed.id,
+					path: parsed.path,
+					status: "synced",
+					reason: compacted ? "Compacted metadata and synced baseline/observation." : "Synced baseline and source observation.",
+					compacted
+				});
+			} catch (error) {
+				failed.push({
+					id: doc.id,
+					path: doc.path,
+					status: "failed",
+					reason: error instanceof Error ? error.message : "SYNC_FAILED"
+				});
+			}
+		}
+		if (!options.dryRun && observations.length) {
+			recordLocalObservations(root, observations, environment);
+			pruneWikiStorage(root, {
+				keepCompleted: 10,
+				dryRun: false,
+				locked: true
 			});
 		}
-	} catch {}
-	return checked;
+		return {
+			dryRun: Boolean(options.dryRun),
+			synced,
+			skipped,
+			failed
+		};
+	};
+	return options.dryRun ? execute() : withWikiLock(root, execute);
+}
+/** Deterministic repository profiler: stack, modules, and 9 adaptive knowledge pillar coverage. */
+function blueprintKnowledge(root) {
+	return withWikiReadScope(root, () => analyzeWikiBlueprint(root, inspectKnowledgeInScope(root, ["wiki"], {}).documents));
+}
+/** Dual-level editorial and quality audit: macro pillar/module coverage plus micro per-page diagnostics. */
+function auditKnowledge(root) {
+	return withWikiReadScope(root, () => {
+		const checked = checkWikiInScope(root);
+		const documents = inspectKnowledgeInScope(root, ["wiki"], {}).documents;
+		const navigation = readNavigation(root, listDocuments(root, ["wiki"], {
+			includeHistorical: true,
+			issues: []
+		}));
+		if (navigation.mode === "legacy" && !navigation.issues.length) {
+			checked.issues.push({
+				code: "NAVIGATION_LEGACY",
+				severity: "warning",
+				message: "Use an editorial manifest to record actual reader journeys and authorized standards."
+			});
+		}
+		try {
+			for (const topic of readCoverage(root).topics) if (topic.status === "planned" || topic.status === "partial") {
+				checked.issues.push({
+					code: "COVERAGE_OPEN",
+					severity: "warning",
+					document: topic.id,
+					message: topic.title
+				});
+			}
+		} catch {}
+		return buildWikiAuditReport(root, documents, checked);
+	});
 }
 
 //#endregion
-export { applyUpdate, auditKnowledge, checkWiki, inspectKnowledge, listKnowledge, loadWikiConfig, mapKnowledge, navigationKnowledge, outlineKnowledge, prepareUpdate, queryKnowledge, recordSemanticReview, recordUpdateDecision, recoverWiki, relatedKnowledge, resolveKnowledgeReference, scanWiki, showKnowledge, sourceFingerprint };
+export { applyUpdate, auditKnowledge, blueprintKnowledge, checkWiki, inspectKnowledge, listKnowledge, loadWikiConfig, mapKnowledge, navigationKnowledge, outlineKnowledge, prepareUpdate, queryKnowledge, recordSemanticReview, recordUpdateDecision, recoverWiki, relatedKnowledge, resolveKnowledgeReference, scanWiki, showKnowledge, sourceFingerprint, syncWiki };

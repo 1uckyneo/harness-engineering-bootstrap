@@ -73,7 +73,7 @@ git clone https://gitee.com/thrulife2gether/lumine-harness.git
 - **开始开发一项功能。** “我想做［功能名称］。先查项目现在怎么处理，再帮我写 Product Spec，把待定规则和验收条件列出来。”你可以和 Agent 一起修订这份方案，再决定下一步。
 - **先弄懂已有项目。** 有了第一批知识页，可以说：“打开知识库，带我找到主要功能和对应源码。”从首页进入一个主题，展开文章里的来源，就能核实它描述的实现。
 
-默认知识目录是 `docs/repo-wiki/`。已有正文可直接在仓库里阅读。随项目安装的本地阅读器还支持搜索、图文联动、就地展开源码和宽屏阅读。它使用本机 Node 和随包资源，无需单独安装前端依赖或连接模型。第一次接入的详细步骤与中断恢复见[接入与恢复指南](docs/repo-wiki/首次采用、升级与迁移恢复.md)。
+默认知识目录是 `docs/repo-wiki/`。已有正文可直接在仓库里阅读；随项目安装的 HTML 阅读器（`./.lumine/cli wiki serve`）与零服务端静态 HTML 站点导出（`./.lumine/cli wiki export --out <dir>`）支持团队离线或内网共享。Repo Wiki 通过零 LLM 项目画像（`wiki blueprint`）保障 **9 大自适应知识支柱**覆盖，提供符号级源码定位（`symbol`）、分层代码落点地图（`codemap`）、架构选型卡（`decision`）、红线边界块（`callout`）、双层质量审计雷达（`wiki audit`）、直改一键同步（`wiki sync`）与历史状态收口（`wiki storage prune`），无需单独安装前端依赖或连接模型。第一次接入的详细步骤与中断恢复见[接入与恢复指南](docs/repo-wiki/首次采用、升级与迁移恢复.md)。
 
 ## 日常开发怎么使用
 

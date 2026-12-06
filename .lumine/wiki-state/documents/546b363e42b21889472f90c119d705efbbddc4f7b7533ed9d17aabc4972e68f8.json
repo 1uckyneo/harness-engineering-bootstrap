@@ -5,18 +5,18 @@
     "schemaVersion": 2,
     "id": "lumine-task-check",
     "path": "docs/repo-wiki/任务检查、停止状态与继续条件.md",
-    "generation": 11,
+    "generation": 12,
     "generatedMarkdown": {
-      "$lumineObject": "903f7f84495b92a812b262f492c5d87f7199c2953a69c4051d02d8fcfdb73791",
+      "$lumineObject": "7e29e00ed2beb0407d8a007f9b0908817cdf9d08d260394fab115231ee78c28f",
       "kind": "text",
-      "bytes": 22880
+      "bytes": 22300
     },
-    "appliedRevision": "903f7f84495b92a812b262f492c5d87f7199c2953a69c4051d02d8fcfdb73791",
+    "appliedRevision": "7e29e00ed2beb0407d8a007f9b0908817cdf9d08d260394fab115231ee78c28f",
     "sources": {
-      "$lumineObject": "2b170c44d35895039ca01b8849fdb494362db301e8bad420966f8bad430e1623",
+      "$lumineObject": "8e88aa3e22430e01b54c0a529dbfcbba284c24ed31129d109bfc110c1d66de27",
       "kind": "json",
       "bytes": 6867
     },
-    "updatedAt": "2026-11-04T11:17:52.201Z"
+    "updatedAt": "2026-12-06T17:36:41.638Z"
   }
 }

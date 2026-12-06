@@ -5,18 +5,18 @@
     "schemaVersion": 2,
     "id": "lumine-project-overview",
     "path": "docs/repo-wiki/README.md",
-    "generation": 4,
+    "generation": 5,
     "generatedMarkdown": {
-      "$lumineObject": "c8a130008ed83a1e40bccd52bc047244420a0f49fa14f05ee61160695341d826",
+      "$lumineObject": "d1822c7e6128c180ea59b27574ef4a3aa6ceb17dc2b6a0e5505601acef763050",
       "kind": "text",
-      "bytes": 5033
+      "bytes": 4318
     },
-    "appliedRevision": "c8a130008ed83a1e40bccd52bc047244420a0f49fa14f05ee61160695341d826",
+    "appliedRevision": "d1822c7e6128c180ea59b27574ef4a3aa6ceb17dc2b6a0e5505601acef763050",
     "sources": {
-      "$lumineObject": "6cd22eb33fbd89884e6dcea281c9c2a0e6243580d63b7dc5cd7269defc77e030",
+      "$lumineObject": "3627502b29dfac39a97d14676ecfa3f40c76bdb55a580616904da5ceceb120ae",
       "kind": "json",
-      "bytes": 24869
+      "bytes": 24864
     },
-    "updatedAt": "2026-11-30T10:22:45.908Z"
+    "updatedAt": "2026-12-06T17:36:41.638Z"
   }
 }

@@ -102,6 +102,8 @@ function loadProjectConfig(root) {
 	const adapters = raw.selectedAdapters ?? [];
 	if (!Array.isArray(adapters) || adapters.some((item) => !isHarnessProduct(item))) throw new Error("selectedAdapters contains an unsupported product");
 	const autonomy = raw.autonomy === undefined ? {} : object(raw.autonomy, "autonomy");
+	const requestScopeMode = autonomy.requestScopeMode ?? "task-aware";
+	if (requestScopeMode !== "task-aware" && requestScopeMode !== "strict") throw new Error("autonomy.requestScopeMode must be task-aware or strict");
 	return {
 		...raw,
 		schemaVersion: raw.schemaVersion === 4 ? 4 : raw.schemaVersion === 3 ? 3 : 2,
@@ -121,7 +123,8 @@ function loadProjectConfig(root) {
 		extensions: raw.extensions === undefined ? {} : object(raw.extensions, "extensions"),
 		autonomy: {
 			maxContinuationChain: positive(autonomy.maxContinuationChain, 20, "autonomy.maxContinuationChain"),
-			noProgressThreshold: positive(autonomy.noProgressThreshold, 2, "autonomy.noProgressThreshold")
+			noProgressThreshold: positive(autonomy.noProgressThreshold, 2, "autonomy.noProgressThreshold"),
+			requestScopeMode
 		}
 	};
 }

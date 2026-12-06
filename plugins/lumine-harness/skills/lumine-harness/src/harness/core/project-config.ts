@@ -15,7 +15,7 @@ export interface ProjectConfig {
   wiki: { root: string; watchScopes: Array<{ repoId: string; path: string }>; maxCards: number; maxContextChars: number; searchValidationFiles: string[] };
   selectedAdapters: HarnessProduct[];
   extensions: Record<string, unknown>;
-  autonomy: { maxContinuationChain: number; noProgressThreshold: number };
+  autonomy: { maxContinuationChain: number; noProgressThreshold: number; requestScopeMode: "task-aware" | "strict" };
   [key: string]: unknown;
 }
 
@@ -111,12 +111,14 @@ export function loadProjectConfig(root: string): ProjectConfig {
   const adapters = raw.selectedAdapters ?? [];
   if (!Array.isArray(adapters) || adapters.some((item) => !isHarnessProduct(item))) throw new Error("selectedAdapters contains an unsupported product");
   const autonomy = raw.autonomy === undefined ? {} : object(raw.autonomy, "autonomy");
+  const requestScopeMode = autonomy.requestScopeMode ?? "task-aware";
+  if (requestScopeMode !== "task-aware" && requestScopeMode !== "strict") throw new Error("autonomy.requestScopeMode must be task-aware or strict");
   return {
     ...raw, schemaVersion: raw.schemaVersion === 4 ? 4 : raw.schemaVersion === 3 ? 3 : 2, locale, displayName: typeof raw.displayName === "string" ? raw.displayName.trim() : undefined, workflowVersion: 2, repositories,
     design: resolveDesignConfig(root, raw.design),
     wiki: { root: wikiRoot, watchScopes, maxCards: positive(wiki.maxCards, 6, "wiki.maxCards"), maxContextChars: positive(wiki.maxContextChars, 12000, "wiki.maxContextChars"), searchValidationFiles: [...validationFiles] as string[] },
     selectedAdapters: [...new Set(adapters)] as HarnessProduct[],
     extensions: raw.extensions === undefined ? {} : object(raw.extensions, "extensions"),
-    autonomy: { maxContinuationChain: positive(autonomy.maxContinuationChain, 20, "autonomy.maxContinuationChain"), noProgressThreshold: positive(autonomy.noProgressThreshold, 2, "autonomy.noProgressThreshold") }
+    autonomy: { maxContinuationChain: positive(autonomy.maxContinuationChain, 20, "autonomy.maxContinuationChain"), noProgressThreshold: positive(autonomy.noProgressThreshold, 2, "autonomy.noProgressThreshold"), requestScopeMode }
   };
 }

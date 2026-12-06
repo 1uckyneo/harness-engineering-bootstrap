@@ -86,18 +86,16 @@ export function publishReaderAssets(stage: string, dest: string): void {
   const staged = walk(stage).map((file) => path.relative(stage, file).split(path.sep).join("/")).sort();
   if (!staged.includes("reader.js") || !staged.includes("manifest.json")) throw new Error("Reader entry or manifest missing");
   mkdirSync(dest, { recursive: true });
-  // All new dependencies are in place while the old entry and its retained chunks remain readable.
+  // Install new dependencies first, then switch the entry and manifest, then prune obsolete chunks/assets.
   for (const relative of staged.filter((file) => file !== "reader.js" && file !== "manifest.json"))
     atomicCopy(path.join(stage, relative), path.join(dest, relative));
+  atomicCopy(path.join(stage, "reader.js"), path.join(dest, "reader.js"));
+  atomicCopy(path.join(stage, "manifest.json"), path.join(dest, "manifest.json"));
   for (const file of walk(dest)) {
     const relative = path.relative(dest, file).split(path.sep).join("/");
     if (staged.includes(relative)) continue;
-    if (CHUNK_PATH.test(relative)) throw new Error(`Unregistered reader chunk: ${relative}`);
     rmSync(file);
   }
-  atomicCopy(path.join(stage, "reader.js"), path.join(dest, "reader.js"));
-  // The manifest records the completed asset set, after the executable entry has switched.
-  atomicCopy(path.join(stage, "manifest.json"), path.join(dest, "manifest.json"));
 }
 
 async function main(): Promise<void> {
@@ -160,7 +158,6 @@ async function main(): Promise<void> {
       path.join(stage, "THIRD-PARTY-LICENSES.txt"),
       licenses.join(LICENSE_SEPARATOR),
     );
-    retainPreviousReaderChunks(stage, dest);
     const manifest = Object.fromEntries(
       walk(stage).sort().map((f) => [
         path.relative(stage, f).split(path.sep).join("/"),

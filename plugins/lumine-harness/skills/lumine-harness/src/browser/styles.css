@@ -379,3 +379,26 @@ kbd { display: inline-block; min-width: 21px; padding: 1px 5px; border: 1px soli
 
 .document-source-note { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 14px; margin: 0 0 12px; }
 .document-source-note button { padding: 2px 0; min-height: 28px; border: 0; color: var(--muted); background: transparent; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.static-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; margin-bottom: 18px; border: 1px solid #d9d0c0; border-radius: 8px; background: #f6f1e6; font-size: 13px; color: var(--muted); }
+.static-banner strong { color: var(--ink); }
+.static-banner code { padding: 1px 6px; border-radius: 4px; background: #e8e0cf; font-size: 12px; }
+.pillar-overview { margin: 22px 0 28px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 14px 18px; }
+.pillar-overview > summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; font-size: 15px; }
+.pillar-overview > summary span { color: var(--muted); font-size: 13px; }
+.pillar-stack { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 12px; }
+.pillar-stack > span { padding: 3px 9px; border-radius: 999px; background: #f2ede2; font-size: 12px; color: #3d3730; }
+.pillar-stack code { font-size: 11px; color: var(--muted); }
+.pillar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 12px; }
+.pillar-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fcfaf6; }
+.pillar-card[data-status="missing"] { border-color: #e6c9b8; background: #fcf6f2; }
+.pillar-card[data-status="not_applicable"] { opacity: 0.65; }
+.pillar-card-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; margin-bottom: 6px; font-size: 14px; }
+.pillar-badge { flex: none; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #ebe5d9; color: #4c453c; }
+.pillar-badge[data-status="covered"] { background: #e3f0e5; color: #265934; }
+.pillar-badge[data-status="partial"] { background: #f8edd6; color: #7c5210; }
+.pillar-badge[data-status="missing"] { background: #f7e3dc; color: #8c341d; }
+.pillar-links { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.pillar-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.source-group { padding-top: 8px; }
+.source-group-label { margin: 4px 0 2px; font: 600 12px/1.4 var(--mono); color: var(--muted); text-transform: none; }
+.source-symbol-badge { margin-left: 8px; padding: 1px 6px; border-radius: 4px; background: #efe9dc; color: #4a3f33; font: 500 12px/1.4 var(--mono); }

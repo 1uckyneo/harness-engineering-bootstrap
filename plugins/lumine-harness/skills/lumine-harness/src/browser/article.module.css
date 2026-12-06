@@ -36,4 +36,35 @@
 .invalid { margin: 24px 0; padding: 16px 18px; background: #f1eee7; border-left: 3px solid #a79a80; }
 .invalid p { margin: 0 0 10px; }
 .invalid pre { overflow: auto; max-height: 350px; white-space: pre-wrap; }
-@media (max-width: 700px) { .steps li { grid-template-columns: 32px minmax(0,1fr); gap: 12px; } .stepNumber { width: 30px; height: 30px; } .codeToolbar { flex-wrap: wrap; gap: 6px; } }
+.codemap { margin: 28px 0; border: 1px solid var(--line,#e5e0d7); border-radius: 10px; background: #fbf9f4; overflow: hidden; }
+.codemap h3 { margin: 0; padding: 14px 18px; font: 600 16px/1.5 'Noto Sans SC Variable',sans-serif; border-bottom: 1px solid var(--line,#e5e0d7); background: #f4efe4; }
+.codemapList { list-style: none; margin: 0; padding: 0; }
+.codemapItem { display: grid; grid-template-columns: 120px minmax(0,1fr) auto; gap: 14px; align-items: start; padding: 14px 18px; border-bottom: 1px solid var(--line,#e5e0d7); }
+.codemapItem:last-child { border-bottom: 0; }
+.codemapLayer { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #e9e2d3; color: #3a342c; font: 500 12px/1.4 'Noto Sans SC Variable',sans-serif; text-align: center; }
+.codemapBody p { margin: 0; font-size: 15px; line-height: 1.6; }
+.codemapNote { margin-top: 4px !important; color: var(--muted,#68625b); font-size: 13px !important; }
+.codemapActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.codemapSymbol { font: 500 12px/1.4 'IBM Plex Mono','Noto Sans SC Variable',monospace; padding: 2px 8px; border-radius: 5px; background: #efeae0; color: #473f35; }
+.codemapJump { border: 1px solid #d5cbb8; border-radius: 6px; padding: 4px 10px; background: #fff; color: var(--accent,#9a472f); font: 500 13px/1.4 'Noto Sans SC Variable',sans-serif; cursor: pointer; }
+.codemapJump:hover { background: #f9f1ec; border-color: var(--accent,#9a472f); }
+.decision { margin: 28px 0; padding: 18px 20px; border: 1px solid #dcd3c2; border-left: 4px solid var(--accent,#9a472f); border-radius: 8px; background: #fbf8f1; }
+.decisionHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.decisionHeader h3 { margin: 0; font: 600 17px/1.5 'Noto Sans SC Variable',sans-serif; }
+.decisionBadge { font: 500 12px/1.4 'Noto Sans SC Variable',sans-serif; padding: 2px 8px; border-radius: 999px; background: #ede5d6; color: #4d453b; }
+.decisionGrid { display: grid; gap: 10px; margin: 0; }
+.decisionRow { display: grid; grid-template-columns: 96px minmax(0,1fr); gap: 12px; }
+.decisionRow dt { font: 600 13px/1.6 'Noto Sans SC Variable',sans-serif; color: var(--muted,#68625b); }
+.decisionRow dd { margin: 0; font-size: 15px; line-height: 1.65; }
+.decisionRow ul { margin: 0; padding-left: 18px; }
+.decisionFooter { margin-top: 12px; }
+.decisionFooter button, .calloutFooter button { padding: 0; color: var(--accent,#9a472f); border: 0; background: transparent; text-decoration: underline; text-underline-offset: 4px; font: inherit; font-size: 13px; cursor: pointer; }
+.callout { margin: 24px 0; padding: 15px 18px; border-radius: 8px; border: 1px solid #e0d7c7; border-left: 4px solid #8a7b63; background: #f8f5ee; }
+.callout[data-tone="invariant"] { border-left-color: #9a472f; background: #fbf3ef; border-color: #ebd5ca; }
+.callout[data-tone="boundary"] { border-left-color: #3d6478; background: #f2f7f9; border-color: #cfe0e8; }
+.callout[data-tone="warning"] { border-left-color: #b5731a; background: #fdf7eb; border-color: #eddcb8; }
+.calloutHeader { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font: 600 14px/1.4 'Noto Sans SC Variable',sans-serif; }
+.calloutTone { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 4px; background: rgba(0,0,0,0.06); }
+.calloutBody p:last-child { margin-bottom: 0; }
+.calloutFooter { margin-top: 8px; }
+@media (max-width: 700px) { .steps li { grid-template-columns: 32px minmax(0,1fr); gap: 12px; } .stepNumber { width: 30px; height: 30px; } .codeToolbar { flex-wrap: wrap; gap: 6px; } .codemapItem, .decisionRow { grid-template-columns: 1fr; gap: 6px; } }

@@ -62,7 +62,7 @@ function establish(root, markdown) {
 	}]);
 	assert.equal(result.results[0].status, "applied");
 }
-test("cold cache preserves bilingual knowledge and review but requires local source verification", () => {
+test("cold cache preserves bilingual knowledge, review and committed source freshness across checkouts", () => {
 	const data = fixture();
 	try {
 		establish(data.root, data.markdown);
@@ -88,7 +88,7 @@ test("cold cache preserves bilingual knowledge and review but requires local sou
 			force: true
 		});
 		const cold = showKnowledge(data.root, "登录与会话");
-		assert.equal(cold.freshness, "unverified");
+		assert.equal(cold.freshness, "current");
 		assert.equal(cold.semanticReview.status, "reviewed");
 		assert.match(cold.body, /登录创建会话/);
 		assert.equal(queryKnowledge(data.root, "登录").cards[0].id, "login-flow");
@@ -96,8 +96,8 @@ test("cold cache preserves bilingual knowledge and review but requires local sou
 		const response = JSON.stringify(queryKnowledge(data.root, "login"));
 		assert.doesNotMatch(response, /<svg|data:image|base64|<img/);
 		assert.equal(showKnowledge(data.root, "login-flow").diagrams[0].id, "login-sequence");
-		scanWiki(data.root);
-		assert.equal(showKnowledge(data.root, "login-flow").freshness, "current");
+		writeFileSync(data.file, data.markdown.replace("登录创建会话。", "直接手工修订。"));
+		assert.equal(showKnowledge(data.root, "login-flow").freshness, "unverified");
 	} finally {
 		data.close();
 	}

@@ -55,9 +55,9 @@ Markdown 页面是三方合并主要单位。重要章节在标题前用 `<a id=
 
 浏览器默认只搜 Wiki 正文；主动切到全部范围时，才会同时搜索 Spec、Plan，以及在 `wiki.searchValidationFiles` 中逐文件登记的 Validation Markdown。验证记录以历史材料标识，不因此成为现状结论；目录或通配符不能代替逐文件登记。这不是任意跨语言语义检索。问法与术语不一致时，可重述查询或直接看目录／源码。卡片片段不能代替完整限定条件，Agent 修改前按需要 `wiki show 文档ID#片段ID` 展开；代码位置已知时直接读文件合理。
 
-查询读取已保存正文与状态，不逐页扫描源码。同一操作复用文档解析与事务视图，关联查询在同一份目录快照中查找摘要；普通阅读不解码完成事务的历史全文。操作开始重新核对文件与事务清单，外部编辑和CLI应用会改变下一次读取的内容。正文索引和导航可从持久文本重建，缺少缓存不需要重新调用模型。持久的核对时间与来源指纹描述历史观察；本机还通过 `.lumine/local/wiki/observation-receipts.json` 确认该观察适用于当前真实项目根、登记仓库根与配置。清缓存或换 clone 后，无匹配记录时显示尚待核对；登记仓库根缺失时直接显示来源缺失，已有正文和历史语义审阅继续保留。
+查询读取已保存正文与状态，不逐页扫描源码。同一操作复用文档解析与事务视图，关联查询在同一份目录快照中查找摘要；普通阅读不解码完成事务的历史全文。操作开始重新核对文件与事务清单，外部编辑和 CLI 应用会改变下一次读取的内容。正文索引和导航可从持久文本重建，缺少缓存不需要重新调用模型。已提交且与当前正文版本一致的 `observations/` 在新克隆或清除 `.lumine/local/` 后保持 `current`，不再触发全员 `KNOWLEDGE_UNVERIFIED` 假警报；直接手工改文未同步时准确显示 `unverified`，真实源码变化显示 `stale`，登记仓库缺失显示 `missing-source`。
 
-查询只核对根存在、身份及本机记录，不哈希或遍历整仓源码。显式 scan、成功应用候选或语义核实会重新检查适用来源并建立本机记录；缓存写入失败不回滚已经可靠保存的正文，只使后续读取继续保持未知。即使本机记录存在，时效仍指上次观察，当前任务的关键行为应按需要核实源码。
+查询只核对根存在与已提交状态，不哈希或遍历整仓源码。显式 `wiki scan`、`wiki sync`、成功应用候选或语义核实会重新检查适用来源并更新观察。即使状态显示 `current`，时效仍指上次观察，当前任务的关键行为应按需要核实源码。
 
 <a id="task-context-and-impact"></a>
 ## 开始任务与完成变更时怎样找到相关知识
@@ -114,369 +114,148 @@ Wiki 的磁盘存储将正文与来源快照按 SHA-256 保存为不可变对象
 
 旧项目先升级双读 Runtime，再用 `wiki storage compact --plan --output <plan.json>` 审阅预计收益和精确清单，`--apply <plan.json> --expect <plan-sha256>` 应用；`inspect/check` 提供用量与完整性，`recover <operation-id>` 续跑，`--rollback` 回滚。迁移先将 project schemaVersion 提升为 3 阻止旧 writer，workflowVersion 保持 2；最后核验引用并回收。忽略的 `.lumine-migrations/` 保存原始字节，回滚遇后来人工修改停止覆盖。普通提交只减小当前状态和后续增长，恢复备份及 Git 历史需单独计量。启用编辑编排使用同一迁移预演加 `--editorial`，在锁内设置项目 schema 4。使用显式候选提交新导航，保留 workflowVersion 2 与对象格式。
 
+<a id="quality-export-prune"></a>
+## 9 大支柱画像、双层质量审计、直改同步与静态 HTML 导出
+
+为了同时保证知识库覆盖完整度、HTML 可读性、函数级代码精准定位与团队共享，Wiki 引擎在确定性层补齐了五项能力：
+
+- **确定性项目画像（`wiki blueprint`）**：零 LLM 解析 manifest、目录树、入口与子系统信号，输出锁定技术栈版本、未覆盖源码模块及 9 大自适应知识支柱覆盖矩阵（不适用支柱自动标为 `not_applicable`）。
+- **双层质量雷达（`wiki audit`）**：同时检测宏观缺口（`PILLAR_MISSING`、`MODULE_COVERAGE_GAP`）与微观质量问题（`WALL_OF_TEXT`、`SOURCE_UNANCHORED_LARGE_FILE`、`SOURCE_ORPHAN`、`ARCHITECTURE_MISSING_CODEMAP`、`ARCHITECTURE_MISSING_DECISION`），并把失效符号（`SOURCE_SYMBOL_MISSING`）与断联图节点（`DIAGRAM_NODES_UNMATCHED`）作为硬错误阻断。
+- **符号级源码锚定（`symbol`）**：在 `SourceRef` 与 `codemap` 中声明函数/类/方法符号，由多语言定位器动态定位完整代码块，突破整文件前 200 行截断且抗行号漂移。
+- **直接编辑一键同步（`wiki sync`）**：人或 Agent 直接修订 Markdown 后单步完成结构/视图/符号校验、来源快照、紧凑尾注格式化与基线更新。
+- **零服务端静态 HTML 导出（`wiki export --out <dir>`）与自动存储收口（`wiki storage prune`）**：导出的静态站点自带 9 支柱全景面板、预计算代码高亮与客户端全文检索；`applyUpdate`/`syncWiki` 完成后自动收口已完成的历史收据并回收孤儿对象。
+
+```lumine-view
+version: 1
+type: codemap
+id: wiki-engine-codemap
+title: Wiki 核心引擎与持久化代码落点
+items:
+  - layer: 确定性画像
+    role: 解析仓库拓扑、锁定依赖与 9 大支柱覆盖矩阵
+    source: blueprint
+    symbol: analyzeWikiBlueprint
+  - layer: 质量雷达
+    role: 执行宏观支柱覆盖与微观单页结构/符号/文字墙审计
+    source: audit
+    symbol: buildWikiAuditReport
+  - layer: 符号锚定
+    role: 跨语言动态定位声明起点与完整代码块范围
+    source: files
+    symbol: locateSourceSymbol
+  - layer: 直改同步
+    role: 校验 Markdown/视图/符号并原子更新基线与观察记录
+    source: engine
+    symbol: syncWiki
+  - layer: 静态导出
+    role: 生成零服务端静态 HTML 站点与预计算高亮源码片段
+    source: export
+    symbol: exportWikiSite
+  - layer: 存储收口
+    role: 安全清理历史已完成事务/更新包并回收孤儿内容对象
+    source: compaction
+    symbol: pruneWikiStorage
+```
+
+```lumine-view
+version: 1
+type: decision
+id: wiki-pillar-symbol-decision
+title: 为什么用“确定性画像 + 符号锚定 + 静态导出”而非纯 Markdown 或云端 SaaS
+choice: Git 仓内 Markdown 唯一真源 + 零 LLM blueprint/audit + symbol 动态定位 + 可离线导出的 HTML 阅读器
+alternatives:
+  - 仅依赖 LLM 自由建页与整文件引用（易遗漏结构/技术栈/数据模型支柱，且大文件被截断在前 200 行）
+  - 全部托管到云端代码 Wiki SaaS（无法内网离线共享，且难以与仓内人工修订和受权规范统一演进）
+rationale: 确定性工具兜底事实版本、覆盖盲区与函数定位精度，Agent 专注语义解释与技术取舍，HTML 负责高密度人类阅读与团队共享
+tradeoffs: 仍需在修订后执行 wiki audit 并结合冷启动人工/独立 Agent 复核语义准确性
+basis: documented
+source: blueprint
+```
+
+```lumine-view
+version: 1
+type: callout
+tone: invariant
+id: wiki-prune-safety-invariant
+title: 历史收口绝不触碰活基线与未完成现场
+body: wiki storage prune 只清理超出保留窗口的已完成 transactions、无保留候选/延后决定的 applied updates 与已完成 document-operations，随后仅回收无引用孤儿对象；documents/ 基线、observations/、reviews/、navigation.json、coverage.json 及全部未完成/冲突包受严格保护。
+source: compaction
+```
+
 <!-- lumine-wiki-metadata:v1
 {
-  "tags": [
-    "repo wiki",
-    "knowledge",
-    "知识库",
-    "Agentic Search"
-  ],
-  "aliases": [
-    "repo wiki",
-    "knowledge",
-    "知识库",
-    "Agentic Search",
-    "检索",
-    "threeWayMerge",
-    "prepareUpdate",
-    "coverage"
-  ],
-  "repositories": [
-    "project"
-  ],
+  "reading": {
+    "question": "Lumine Repo Wiki 如何在保证 9 大支柱完整度、函数级源码定位与 HTML 共享的同时防止历史状态膨胀？",
+    "audience": "使用或维护 Lumine Harness 的研发与架构师",
+    "purpose": "掌握 Wiki 扫描、画像、审计、同步、静态导出与对象存储收口机制"
+  },
+  "pillars": ["architecture","data-model","decisions"],
+  "tags": ["repo wiki","knowledge","知识库","Agentic Search"],
+  "aliases": ["repo wiki","knowledge","知识库","Agentic Search","检索","threeWayMerge","prepareUpdate","coverage"],
+  "repositories": ["project"],
   "sources": [
-    {
-      "id": "engine",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/engine.ts",
-      "startLine": 1,
-      "endLine": 484,
-      "kind": "source",
-      "title": "知识扫描、更新与审阅"
-    },
-    {
-      "id": "files",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/files.ts",
-      "startLine": 1,
-      "endLine": 203,
-      "kind": "source",
-      "title": "来源快照与路径边界"
-    },
-    {
-      "id": "merge",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/merge.ts",
-      "startLine": 1,
-      "endLine": 41,
-      "kind": "source",
-      "title": "生成内容与人工修订合并"
-    },
-    {
-      "id": "documents",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/documents.ts",
-      "startLine": 1,
-      "endLine": 139,
-      "kind": "source",
-      "title": "文档身份与内容解析"
-    },
-    {
-      "id": "sections",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/sections.ts",
-      "startLine": 1,
-      "endLine": 32,
-      "kind": "source",
-      "title": "章节定位与检索文本"
-    },
-    {
-      "id": "coverage",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/coverage.ts",
-      "startLine": 1,
-      "endLine": 42,
-      "kind": "source",
-      "title": "主题覆盖记录"
-    },
-    {
-      "id": "search",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/search.ts",
-      "startLine": 1,
-      "endLine": 110,
-      "kind": "source",
-      "title": "知识检索与排序"
-    },
-    {
-      "id": "transactions",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/transactions.ts",
-      "startLine": 1,
-      "endLine": 63,
-      "kind": "source",
-      "title": "知识事务与中断恢复"
-    },
-    {
-      "id": "skill",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md",
-      "startLine": 1,
-      "endLine": 33,
-      "kind": "source",
-      "title": "项目知识"
-    },
-    {
-      "id": "server-search",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/server.ts",
-      "startLine": 64,
-      "endLine": 86,
-      "kind": "source",
-      "title": "本地阅读服务与来源读取"
-    },
-    {
-      "id": "dispositions",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/dispositions.ts",
-      "startLine": 1,
-      "endLine": 80,
-      "kind": "source",
-      "title": "新增来源的处置记录"
-    },
-    {
-      "id": "validation-allowlist",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/validation-documents.ts",
-      "startLine": 1,
-      "endLine": 57,
-      "kind": "source",
-      "title": "验证资料的检索范围"
-    },
-    {
-      "id": "server-document",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/server.ts",
-      "startLine": 86,
-      "endLine": 93,
-      "kind": "source",
-      "title": "本地阅读服务与来源读取"
-    },
-    {
-      "id": "reference-alias",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/references.ts",
-      "startLine": 1,
-      "endLine": 19,
-      "kind": "source",
-      "title": "文档与章节引用解析"
-    },
-    {
-      "id": "knowledge-contract",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md",
-      "title": "项目知识"
-    },
-    {
-      "id": "document-contract",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/docs-seed/index.md",
-      "title": "文档导航与维护约定"
-    },
-    {
-      "id": "storage",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/storage.ts",
-      "title": "内容对象与持久基线"
-    },
-    {
-      "id": "compaction",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/compaction.ts",
-      "title": "存储迁移与恢复"
-    },
-    {
-      "id": "navigation",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/navigation.ts",
-      "kind": "source",
-      "title": "阅读目录与规范入口"
-    },
-    {
-      "id": "knowledge-maintenance",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-knowledge/references/maintenance.md",
-      "kind": "source",
-      "title": "维护与阅读知识",
-      "note": "以读者问题检查正文、图解、摘要、导航与来源的语义维护方法。"
-    },
-    {
-      "id": "context",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/context.ts",
-      "title": "任务上下文与变化影响"
-    },
-    {
-      "id": "writing",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-knowledge/references/写作与编排.md",
-      "title": "写作与编排方法"
-    }
+    {"id":"engine","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/engine.ts","symbol":"syncWiki","title":"知识扫描、更新、直改同步与审阅"},
+    {"id":"files","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/files.ts","symbol":"locateSourceSymbol","title":"来源快照、符号定位与路径边界"},
+    {"id":"blueprint","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/blueprint.ts","symbol":"analyzeWikiBlueprint","title":"项目画像与 9 大知识支柱测绘"},
+    {"id":"audit","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/audit.ts","symbol":"buildWikiAuditReport","title":"双层 Wiki 质量诊断雷达"},
+    {"id":"export","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/export.ts","symbol":"exportWikiSite","title":"静态 HTML 知识站点导出"},
+    {"id":"merge","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/merge.ts","startLine":1,"endLine":41,"title":"生成内容与人工修订合并"},
+    {"id":"documents","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/documents.ts","startLine":1,"endLine":139,"title":"文档身份与内容解析"},
+    {"id":"sections","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/sections.ts","startLine":1,"endLine":32,"title":"章节定位与检索文本"},
+    {"id":"coverage","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/coverage.ts","startLine":1,"endLine":42,"title":"主题覆盖记录"},
+    {"id":"search","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/search.ts","startLine":1,"endLine":110,"title":"知识检索与排序"},
+    {"id":"transactions","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/transactions.ts","startLine":1,"endLine":63,"title":"知识事务与中断恢复"},
+    {"id":"skill","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md","startLine":1,"endLine":33,"title":"项目知识"},
+    {"id":"server-search","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/server.ts","startLine":64,"endLine":86,"title":"本地阅读服务与来源读取"},
+    {"id":"dispositions","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/dispositions.ts","startLine":1,"endLine":80,"title":"新增来源的处置记录"},
+    {"id":"validation-allowlist","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/validation-documents.ts","startLine":1,"endLine":57,"title":"验证资料的检索范围"},
+    {"id":"server-document","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/server.ts","startLine":86,"endLine":93,"title":"本地阅读服务与来源读取"},
+    {"id":"reference-alias","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/references.ts","startLine":1,"endLine":19,"title":"文档与章节引用解析"},
+    {"id":"knowledge-contract","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md","title":"项目知识"},
+    {"id":"document-contract","repoId":"project","path":"skills/lumine-harness/assets/docs-seed/index.md","title":"文档导航与维护约定"},
+    {"id":"storage","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/storage.ts","title":"内容对象与持久基线"},
+    {"id":"compaction","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/compaction.ts","title":"存储迁移与恢复"},
+    {"id":"navigation","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/navigation.ts","title":"阅读目录与规范入口"},
+    {"id":"knowledge-maintenance","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/references/maintenance.md","title":"维护与阅读知识","note":"以读者问题检查正文、图解、摘要、导航与来源的语义维护方法。"},
+    {"id":"context","repoId":"project","path":"skills/lumine-harness/src/harness/wiki/context.ts","title":"任务上下文与变化影响"},
+    {"id":"writing","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/references/写作与编排.md","title":"写作与编排方法"}
   ],
   "relations": [
-    {
-      "target": "lumine-architecture",
-      "kind": "related",
-      "note": "知识生产与工具构建的职责"
-    },
-    {
-      "target": "lumine-wiki-reader",
-      "kind": "related",
-      "note": "同一文本的浏览器阅读"
-    },
-    {
-      "target": "lumine-adoption",
-      "kind": "related",
-      "note": "格式转换保留当前正文与真实基线"
-    },
-    {
-      "target": "lumine-workflow",
-      "kind": "related",
-      "note": "知识与任务产物的权威分工"
-    }
+    {"target":"lumine-architecture","kind":"related","note":"知识生产与工具构建的职责"},
+    {"target":"lumine-wiki-reader","kind":"related","note":"同一文本的浏览器阅读"},
+    {"target":"lumine-adoption","kind":"related","note":"格式转换保留当前正文与真实基线"},
+    {"target":"lumine-workflow","kind":"related","note":"知识与任务产物的权威分工"}
   ],
   "watchScopes": [
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/docs-seed/index.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/coverage.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/dispositions.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/documents.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/engine.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/files.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/merge.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/references.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/search.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/sections.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/server.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/transactions.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/validation-documents.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/storage.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/wiki/compaction.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-knowledge/references/maintenance.md"
-    }
+    {"repoId":"project","path":"skills/lumine-harness/assets/docs-seed/index.md"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/coverage.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/dispositions.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/documents.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/engine.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/files.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/merge.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/references.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/search.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/sections.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/server.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/transactions.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/validation-documents.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/storage.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/wiki/compaction.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-knowledge/references/maintenance.md"}
   ],
   "diagrams": [
-    {
-      "id": "knowledge",
-      "title": "调查所得进入持久知识",
-      "caption": "写正文与判断影响由Agent完成；扫描只提供线索，工具负责输入检查和安全保存。",
-      "sources": [
-        "engine",
-        "skill",
-        "files"
-      ]
-    },
-    {
-      "id": "merge",
-      "title": "生成基线、人工内容与候选的三方比较",
-      "caption": "生成基线保留真实全文。正文、基线、目录等依赖组通过事务一起生效；冲突不作为成功。",
-      "sources": [
-        "engine",
-        "merge",
-        "transactions"
-      ]
-    }
+    {"id":"knowledge","title":"调查所得进入持久知识","caption":"写正文与判断影响由Agent完成；扫描只提供线索，工具负责输入检查和安全保存。","sources":["engine","skill","files"]},
+    {"id":"merge","title":"生成基线、人工内容与候选的三方比较","caption":"生成基线保留真实全文。正文、基线、目录等依赖组通过事务一起生效；冲突不作为成功。","sources":["engine","merge","transactions"]}
   ],
   "sections": [
-    {
-      "id": "retrieval-and-budget",
-      "sources": [
-        "search",
-        "server-search",
-        "validation-allowlist"
-      ]
-    },
-    {
-      "id": "source-and-review",
-      "sources": [
-        "files",
-        "engine",
-        "dispositions",
-        "knowledge-maintenance"
-      ]
-    },
-    {
-      "id": "hierarchy-and-sections",
-      "sources": [
-        "engine",
-        "documents",
-        "sections",
-        "server-document",
-        "reference-alias"
-      ]
-    },
-    {
-      "id": "storage-lifecycle",
-      "sources": [
-        "storage",
-        "compaction"
-      ]
-    },
-    {
-      "id": "knowledge-producer",
-      "sources": [
-        "knowledge-contract",
-        "knowledge-maintenance"
-      ]
-    },
-    {
-      "id": "reader-question-maintenance",
-      "sources": [
-        "knowledge-maintenance",
-        "knowledge-contract"
-      ]
-    }
+    {"id":"retrieval-and-budget","sources":["search","server-search","validation-allowlist"]},
+    {"id":"source-and-review","sources":["files","engine","dispositions","knowledge-maintenance"]},
+    {"id":"hierarchy-and-sections","sources":["engine","documents","sections","server-document","reference-alias"]},
+    {"id":"storage-lifecycle","sources":["storage","compaction"]},
+    {"id":"knowledge-producer","sources":["knowledge-contract","knowledge-maintenance"]},
+    {"id":"reader-question-maintenance","sources":["knowledge-maintenance","knowledge-contract"]}
   ]
 }
 -->

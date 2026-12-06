@@ -9,7 +9,7 @@ import { planKnowledgeMigration } from "../migration/knowledge.mjs";
 import { backupLegacy, convertLegacyProject, convertLegacySessions, finishLegacy, inspectLegacy, legacyRetirementConflicts, legacyRetirements, legacyTransition, pruneRetiredSkillDirectories, restoreLegacy } from "../migration/legacy.mjs";
 import { convertWorkStatusSession, planWorkStatusMigration } from "../migration/work-status.mjs";
 import path from "node:path";
-import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -222,12 +222,13 @@ function createProposal(input, options = {}) {
 			else if (rel.startsWith("docs/") || rel === ".gitignore" || ["AGENTS.md", "ARCHITECTURE.md"].includes(rel) || rel.startsWith(".agents/skills/")) action = "preserve";
 			else action = "conflict";
 		}
+		const keepContent = before !== after || rel === ".lumine/project.json";
 		operations.push({
 			path: rel,
 			action,
 			before,
 			after,
-			content: Buffer.from(body).toString("base64"),
+			...keepContent ? { content: Buffer.from(body).toString("base64") } : {},
 			mode,
 			source,
 			sourceHash: source ? fingerprint(source) ?? undefined : undefined
@@ -239,11 +240,6 @@ function createProposal(input, options = {}) {
 		if (options.sourceSelfUse && (rel.startsWith(".agents/skills/") || rel.startsWith(".lumine/"))) continue;
 		if (!existsSync(f)) throw new Error("Missing distribution asset: " + rel);
 		let body = readFileSync(f);
-		if (rel === ".lumine/wiki-reader/THIRD-PARTY-LICENSES.txt") {
-			const oldLicense = target(root, rel);
-			const oldHash = fingerprint(oldLicense);
-			if (oldHash && previous[rel]?.hash === oldHash) body = Buffer.from(mergeReaderLicenses(body.toString("utf8"), readFileSync(oldLicense, "utf8")));
-		}
 		if (rel === "AGENTS.md" || rel === "ARCHITECTURE.md" || rel === "docs/index.md") {
 			body = Buffer.from(renderRootTemplate(body.toString(), root, project, locale));
 		}
@@ -332,7 +328,7 @@ function createProposal(input, options = {}) {
 		if (!ownedAndUnchanged) retirementWarnings.push(locale === "zh-CN" ? `取消选择 ${adapter} 时保留 ${rel}：文件已修改或缺少安装器所有权记录。请通过已审阅的提案覆盖指定最终内容，仅移除 Lumine 入口并保留其他设置。` : `Deselecting ${adapter} preserves ${rel}: the file was modified or has no installer ownership record. Supply a reviewed proposal override containing the final configuration, removing only the Lumine entry and preserving other settings.`);
 	}
 	for (const [rel, meta] of Object.entries(previous)) {
-		if (operations.some((o) => o.path === rel) || !rel.startsWith(".lumine/") || RETAINED_READER_ASSET.test(rel) || rel.startsWith(".lumine/wiki-state/") || rel.startsWith(".lumine/tasks/") || rel.startsWith(".lumine/project-checks/") || rel.startsWith(".lumine/local/")) continue;
+		if (operations.some((o) => o.path === rel) || !rel.startsWith(".lumine/") || rel.startsWith(".lumine/wiki-state/") || rel.startsWith(".lumine/tasks/") || rel.startsWith(".lumine/project-checks/") || rel.startsWith(".lumine/local/")) continue;
 		const before = fingerprint(target(root, rel));
 		if (before && meta.hash === before) operations.push({
 			path: rel,
@@ -374,30 +370,35 @@ function createProposal(input, options = {}) {
 			});
 		}
 	}
-	const preservedReaderAssets = Object.entries(previous).filter(([rel, meta]) => RETAINED_READER_ASSET.test(rel) && !operations.some((o) => o.path === rel) && meta?.source === "lumine-harness" && fingerprint(target(root, rel)) === meta.hash);
 	const managed = {
 		schemaVersion: 2,
-		files: {
-			...Object.fromEntries(preservedReaderAssets),
-			...Object.fromEntries(operations.filter((o) => o.action === "write" && (!!o.source || o.path === ".lumine/project.json" || o.path === ".lumine/root.json") && !o.path.startsWith(".lumine/tasks/") && !o.path.startsWith(".lumine/wiki-state/") && !o.path.startsWith(".lumine/local/")).map((o) => [o.path, {
-				hash: o.after,
-				source: "lumine-harness"
-			}]))
-		}
+		files: { ...Object.fromEntries(operations.filter((o) => o.action === "write" && (!!o.source || o.path === ".lumine/project.json" || o.path === ".lumine/root.json") && !o.path.startsWith(".lumine/tasks/") && !o.path.startsWith(".lumine/wiki-state/") && !o.path.startsWith(".lumine/local/")).map((o) => [o.path, {
+			hash: o.after,
+			source: "lumine-harness"
+		}])) }
 	};
 	add(".lumine/managed.json", Buffer.from(json(managed)), undefined, 420, true);
+	const mode = options.mode ?? (legacy.exists ? "migrate" : "adopt");
+	const previousAdapters = Array.isArray(current.selectedAdapters) ? [...current.selectedAdapters].sort() : [];
+	const nextAdapters = [...project.selectedAdapters].sort();
+	const sameAdapters = previousAdapters.length === nextAdapters.length && previousAdapters.every((item, idx) => item === nextAdapters[idx]);
+	const adapterEntryTargets = new Set(Object.values(ROOT_ADAPTER_ENTRIES).filter((entry) => Boolean(entry)).map((entry) => entry.target));
+	adapterEntryTargets.add(".lumine/adapters/deepseek-harness/hooks.json");
+	const adapterEntriesUnchanged = operations.every((op) => !adapterEntryTargets.has(op.path) || op.action === "write" && op.before === op.after);
+	const routineUpgradeWithoutAdapterChange = mode === "upgrade" && !legacy.exists && !Object.keys(transition.bridges).length && sameAdapters && adapterEntriesUnchanged;
+	const requiresHostVerification = project.selectedAdapters.length > 0 && !routineUpgradeWithoutAdapterChange;
 	const p = {
 		schemaVersion: 2,
 		legacy: transition,
 		proposalId,
 		targetRoot: root,
-		mode: options.mode ?? (legacy.exists ? "migrate" : "adopt"),
+		mode,
 		locale,
 		createdAt: new Date().toISOString(),
 		project,
 		inspect,
 		operations,
-		retainedReaderAssets: Object.fromEntries(preservedReaderAssets.map(([rel, meta]) => [rel, meta.hash])),
+		requiresHostVerification,
 		knowledgeMode,
 		integrity: "",
 		warnings: [...legacy.exists ? [locale === "zh-CN" ? "历史文档保留，项目专有约束通过已审阅内容转换。迁移完成前需要刷新宿主并核实新入口的实际调用。" : "Historical documents are preserved; project-specific workflow and Skill constraints require reviewed conversion. Host configuration must be refreshed before finalization."] : [], ...retirementWarnings]
@@ -537,8 +538,9 @@ function applyVerifiedProposal(p, options) {
 	}
 	verifyKnowledgeInputs(p, true);
 	pruneRetiredSkillDirectories(p.targetRoot);
+	const needsHostVerification = p.requiresHostVerification ?? p.project.selectedAdapters.length > 0;
 	journal.appliedAt ??= new Date().toISOString();
-	journal.status = p.project.selectedAdapters.length ? "awaiting_host_verification" : "applied";
+	journal.status = needsHostVerification ? "awaiting_host_verification" : "applied";
 	atomic(jf, Buffer.from(json(journal)), 384);
 	return {
 		status: journal.status,
@@ -619,7 +621,8 @@ function finalizeVerifiedProposal(p, evidenceFile) {
 		status: "complete",
 		proposalId: p.proposalId
 	};
-	if (p.project.selectedAdapters.length) {
+	const needsHostVerification = p.requiresHostVerification ?? p.project.selectedAdapters.length > 0;
+	if (needsHostVerification || p.project.selectedAdapters.length > 0 && evidenceFile) {
 		if (!evidenceFile) throw new Error("Real host evidence is required for selected adapters");
 		const evidence = readJson(evidenceFile);
 		for (const adapter of p.project.selectedAdapters) {
@@ -683,11 +686,101 @@ function finalizeVerifiedProposal(p, evidenceFile) {
 		proposalId: p.proposalId
 	};
 }
+function dirBytes(dir) {
+	if (!existsSync(dir)) return 0;
+	let total = 0;
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+		const full = path.join(dir, entry.name);
+		if (entry.isSymbolicLink()) continue;
+		if (entry.isDirectory()) total += dirBytes(full);
+		else if (entry.isFile()) total += statSync(full).size;
+	}
+	return total;
+}
+/** Safely prunes older completed, rolled-back, or superseded .lumine-migrations/<id> directories while protecting the active migration and any in-progress/conflicted journals. */
+function pruneMigrations(targetRoot, options = {}) {
+	const root = realpathSync(path.resolve(targetRoot));
+	const keep = Math.max(0, Math.min(100, Number.isInteger(options.keep) ? options.keep : 3));
+	const dryRun = Boolean(options.dryRun);
+	const migrationsDir = target(root, ".lumine-migrations");
+	if (!existsSync(migrationsDir)) {
+		return {
+			targetRoot: root,
+			dryRun,
+			keep,
+			beforeBytes: 0,
+			afterBytes: 0,
+			savedBytes: 0,
+			pruned: [],
+			kept: [],
+			protected: []
+		};
+	}
+	const activeMigrationId = existsSync(target(root, ".lumine/root.json")) ? readJson(target(root, ".lumine/root.json")).migrationId ?? null : null;
+	const prunable = [];
+	const protectedNames = [];
+	let beforeBytes = 0;
+	for (const entry of readdirSync(migrationsDir, { withFileTypes: true })) {
+		if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+		const full = path.join(migrationsDir, entry.name);
+		const bytes = dirBytes(full);
+		beforeBytes += bytes;
+		if (entry.name === activeMigrationId) {
+			protectedNames.push(entry.name);
+			continue;
+		}
+		const jf = path.join(full, "journal.json");
+		if (!existsSync(jf)) {
+			protectedNames.push(entry.name);
+			continue;
+		}
+		try {
+			const journal = readJson(jf);
+			const status = String(journal.status ?? "");
+			const isTerminal = status === "complete" || status === "rolled_back";
+			const isSupersededApplied = (status === "applied" || status === "awaiting_host_verification") && Boolean(activeMigrationId && entry.name !== activeMigrationId);
+			if (isTerminal || isSupersededApplied) {
+				prunable.push({
+					name: entry.name,
+					full,
+					mtime: statSync(jf).mtimeMs,
+					bytes
+				});
+			} else {
+				protectedNames.push(entry.name);
+			}
+		} catch {
+			protectedNames.push(entry.name);
+		}
+	}
+	prunable.sort((a, b) => b.mtime - a.mtime);
+	const kept = prunable.slice(0, keep).map((item) => item.name);
+	const toPrune = prunable.slice(keep);
+	let savedBytes = 0;
+	for (const item of toPrune) {
+		if (!dryRun) rmSync(item.full, {
+			recursive: true,
+			force: true
+		});
+		savedBytes += item.bytes;
+	}
+	return {
+		targetRoot: root,
+		dryRun,
+		keep,
+		beforeBytes,
+		afterBytes: Math.max(0, beforeBytes - savedBytes),
+		savedBytes,
+		pruned: toPrune.map((item) => item.name),
+		kept,
+		protected: protectedNames
+	};
+}
 function arg(args, name, fallback) {
 	const i = args.indexOf(name);
 	return i < 0 ? fallback : args[i + 1];
 }
-const managerUsage = "Usage: inspect <root> | proposal <root> [--locale zh-CN|en] [--open-artifact-dir <relative-directory>] --output file | upgrade --plan <root> [--open-artifact-dir <relative-directory>] --output file | adopt --proposal file | upgrade --apply --proposal file | resume|rollback|finalize --proposal file";
+const managerUsage = "Usage: inspect <root> | proposal <root> [--locale zh-CN|en] [--open-artifact-dir <relative-directory>] --output file | upgrade --plan <root> [--open-artifact-dir <relative-directory>] --output file | adopt --proposal file | upgrade --apply --proposal file | resume|rollback|finalize --proposal file | prune-migrations <root> [--keep 3] [--dry-run]";
 async function main() {
 	const a = process.argv.slice(2), command = a.shift();
 	if (command === "--help" || command === "help" || a.includes("--help")) {
@@ -744,6 +837,14 @@ async function main() {
 		}));
 		return;
 	}
+	if (command === "prune-migrations") {
+		const keepRaw = arg(a, "--keep");
+		process.stdout.write(json(pruneMigrations(a[0], {
+			keep: keepRaw !== undefined ? Number(keepRaw) : 3,
+			dryRun: a.includes("--dry-run")
+		})));
+		return;
+	}
 	const proposal = arg(a, "--proposal");
 	if (proposal) {
 		if (command === "adopt" || command === "upgrade" && a[0] === "--apply" || command === "resume") process.stdout.write(json(applyProposal(proposal)));
@@ -770,4 +871,4 @@ async function runManagerCli() {
 }
 
 //#endregion
-export { applyProposal, createProposal, finalizeProposal, inspectTarget, rollbackProposal, runManagerCli };
+export { applyProposal, createProposal, finalizeProposal, inspectTarget, pruneMigrations, rollbackProposal, runManagerCli };

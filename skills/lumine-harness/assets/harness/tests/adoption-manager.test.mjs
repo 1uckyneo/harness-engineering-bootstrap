@@ -6,7 +6,7 @@ import { getSessionStatePath } from "../core/work-status.mjs";
 import { checkMethodModuleIntegrity } from "../core/method-modules.mjs";
 import { runChecks } from "../check.mjs";
 import { resolveSkillPackageRoot } from "../core/runtime-layout.mjs";
-import { applyProposal, createProposal, finalizeProposal, rollbackProposal } from "../../../scripts/harness-manager.mjs";
+import { applyProposal, createProposal, finalizeProposal, pruneMigrations, rollbackProposal } from "../../../scripts/harness-manager.mjs";
 import path from "node:path";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -333,7 +333,7 @@ test("proposal integrity rejects locale tampering", () => {
 		f.clean();
 	}
 });
-test("reader upgrade preserves older managed chunks and writes the entry after its assets", () => {
+test("reader upgrade deletes obsolete managed chunks, keeps rollback reversible, and omits unchanged file content", () => {
 	const f = fixture();
 	try {
 		applyProposal(f.save(createProposal(f.root, { locale: "en" })));
@@ -356,43 +356,66 @@ test("reader upgrade preserves older managed chunks and writes the entry after i
 			hash: noticeHash,
 			source: "lumine-harness"
 		};
-		const licensePath = path.join(f.root, ".lumine/wiki-reader/THIRD-PARTY-LICENSES.txt");
-		const olderNotice = "older-reader-package@1.0.0 (MIT)\nOlder reader license.";
-		const olderLicenses = readFileSync(licensePath, "utf8") + "\n\n--------------------\n\n" + olderNotice;
-		writeFileSync(licensePath, olderLicenses);
-		managed.files[".lumine/wiki-reader/THIRD-PARTY-LICENSES.txt"].hash = createHash("sha256").update(olderLicenses).digest("hex");
 		writeFileSync(managedPath, JSON.stringify(managed));
 		const proposal = createProposal(f.root, {
 			locale: "en",
 			mode: "upgrade"
 		});
-		assert.equal(proposal.operations.some((op) => op.path === oldChunk), false);
-		assert.equal(proposal.operations.some((op) => op.path === oldNotice), false);
+		assert.equal(proposal.operations.find((op) => op.path === oldChunk)?.action, "delete");
+		assert.equal(proposal.operations.find((op) => op.path === oldNotice)?.action, "delete");
+		const unchangedStyles = proposal.operations.find((op) => op.path === ".lumine/wiki-reader/styles.css");
+		assert.equal(unchangedStyles?.before, unchangedStyles?.after);
+		assert.equal(unchangedStyles?.content, undefined);
 		const paths = proposal.operations.map((op) => op.path);
 		const entry = paths.indexOf(".lumine/wiki-reader/reader.js");
 		assert.ok(entry > paths.indexOf(".lumine/wiki-reader/styles.css"));
-		assert.ok(entry > Math.max(...paths.map((rel, index) => rel.startsWith(".lumine/wiki-reader/chunks/") ? index : -1)));
 		const upgradeFile = f.save(proposal);
-		writeFileSync(path.join(f.root, oldChunk), "changed after planning");
-		assert.throws(() => applyProposal(upgradeFile), /Retained reader asset changed/);
-		writeFileSync(path.join(f.root, oldChunk), oldContent);
 		applyProposal(upgradeFile);
+		assert.equal(existsSync(path.join(f.root, oldChunk)), false);
+		assert.equal(existsSync(path.join(f.root, oldNotice)), false);
+		const upgraded = JSON.parse(readFileSync(managedPath, "utf8"));
+		assert.equal(upgraded.files[oldChunk], undefined);
+		assert.equal(upgraded.files[oldNotice], undefined);
+		assert.deepEqual(rollbackProposal(upgradeFile).conflicts, []);
 		assert.equal(readFileSync(path.join(f.root, oldChunk), "utf8"), oldContent);
 		assert.equal(readFileSync(path.join(f.root, oldNotice), "utf8"), oldNoticeContent);
-		assert.match(readFileSync(licensePath, "utf8"), /older-reader-package@1\.0\.0/);
-		const upgraded = JSON.parse(readFileSync(managedPath, "utf8"));
-		assert.deepEqual(upgraded.files[oldChunk], {
-			hash: oldHash,
-			source: "lumine-harness"
+	} finally {
+		f.clean();
+	}
+});
+test("routine upgrade with unchanged adapters finalizes smoothly and pruneMigrations cleans older backups safely", () => {
+	const f = fixture();
+	try {
+		const adoptProposal = createProposal(f.root, {
+			locale: "en",
+			adapters: "codex"
 		});
-		assert.deepEqual(upgraded.files[oldNotice], {
-			hash: noticeHash,
-			source: "lumine-harness"
+		assert.equal(adoptProposal.requiresHostVerification, true);
+		const adoptFile = f.save(adoptProposal);
+		assert.equal(applyProposal(adoptFile).status, "awaiting_host_verification");
+		assert.throws(() => finalizeProposal(adoptFile), /Real host evidence is required/);
+		const upgradeProposal = createProposal(f.root, {
+			locale: "en",
+			adapters: "codex",
+			mode: "upgrade"
 		});
-		writeFileSync(path.join(f.root, oldNotice), "changed after upgrade");
-		assert.throws(() => rollbackProposal(upgradeFile), /Retained reader asset changed/);
-		writeFileSync(path.join(f.root, oldNotice), oldNoticeContent);
-		assert.deepEqual(rollbackProposal(upgradeFile).conflicts, []);
+		assert.equal(upgradeProposal.requiresHostVerification, false);
+		const upgradeFile = f.save(upgradeProposal);
+		assert.equal(applyProposal(upgradeFile).status, "applied");
+		assert.equal(finalizeProposal(upgradeFile).status, "complete");
+		const dry = pruneMigrations(f.root, {
+			keep: 0,
+			dryRun: true
+		});
+		assert.ok(dry.protected.includes(upgradeProposal.proposalId));
+		assert.ok(dry.pruned.includes(adoptProposal.proposalId));
+		const pruned = pruneMigrations(f.root, {
+			keep: 0,
+			dryRun: false
+		});
+		assert.ok(pruned.pruned.includes(adoptProposal.proposalId));
+		assert.equal(existsSync(path.join(f.root, ".lumine-migrations", adoptProposal.proposalId)), false);
+		assert.equal(existsSync(path.join(f.root, ".lumine-migrations", upgradeProposal.proposalId)), true);
 	} finally {
 		f.clean();
 	}

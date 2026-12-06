@@ -3,12 +3,12 @@
   "kind": "lumine-wiki-state",
   "value": {
     "id": "lumine-command-guide",
-    "revision": "a8d2c6e3fb3e31739d8918e50ed5c259396187a15e21456106ee899c2d0aeb78",
+    "revision": "f966a15392ea704e624b6a01cb7925012bf28bd5bb32564e244072b9906ca04e",
     "freshness": "current",
-    "checkedAt": "2026-11-17T10:17:28.979Z",
-    "sourceFingerprint": "5a79b5e440c258907ec71245a4db2101df68178f5d7fc5868784a7d1c2ccda2a",
+    "checkedAt": "2026-12-06T17:36:41.638Z",
+    "sourceFingerprint": "b4713b0f97367f596502158b318d18055b7d55b3bb73bcc9134d2b57bbbf83e1",
     "sources": {
-      "$lumineObject": "5a79b5e440c258907ec71245a4db2101df68178f5d7fc5868784a7d1c2ccda2a",
+      "$lumineObject": "b4713b0f97367f596502158b318d18055b7d55b3bb73bcc9134d2b57bbbf83e1",
       "kind": "json",
       "bytes": 2119
     }

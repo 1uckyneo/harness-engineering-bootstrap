@@ -24,7 +24,7 @@ function fixture() {
 }
 function establish(root: string, markdown: string): void { const packet=prepareUpdate(root); const result=applyUpdate(root, packet.id,[{id:'login-flow',markdown}]); assert.equal(result.results[0].status,'applied'); }
 
-test('cold cache preserves bilingual knowledge and review but requires local source verification',()=>{
+test('cold cache preserves bilingual knowledge, review and committed source freshness across checkouts',()=>{
   const data=fixture(); try {
     establish(data.root,data.markdown);
     assert.equal(queryKnowledge(data.root,'登录').cards[0].id,'login-flow');
@@ -33,7 +33,7 @@ test('cold cache preserves bilingual knowledge and review but requires local sou
     recordSemanticReview(data.root,{documentId:before.id,revision:before.revision,sourceFingerprint:before.sourceObservation.sourceFingerprint!,reviewedAt:new Date().toISOString(),reviewer:{kind:'agent',role:'author'},outcome:'reviewed',scope:['登录与会话源码边界'],findings:[],limitations:['未核实部署']});
     rmSync(path.join(data.root,'.lumine/local'),{recursive:true,force:true});
     const cold=showKnowledge(data.root,'登录与会话');
-    assert.equal(cold.freshness,'unverified');
+    assert.equal(cold.freshness,'current');
     assert.equal(cold.semanticReview.status,'reviewed');
     assert.match(cold.body,/登录创建会话/);
     assert.equal(queryKnowledge(data.root,'登录').cards[0].id,'login-flow');
@@ -41,8 +41,9 @@ test('cold cache preserves bilingual knowledge and review but requires local sou
     const response=JSON.stringify(queryKnowledge(data.root,'login'));
     assert.doesNotMatch(response,/<svg|data:image|base64|<img/);
     assert.equal(showKnowledge(data.root,'login-flow').diagrams[0].id,'login-sequence');
-    scanWiki(data.root);
-    assert.equal(showKnowledge(data.root,'login-flow').freshness,'current');
+    // Direct unsynced edit to the markdown file still marks freshness unverified.
+    writeFileSync(data.file,data.markdown.replace('登录创建会话。','直接手工修订。'));
+    assert.equal(showKnowledge(data.root,'login-flow').freshness,'unverified');
   }finally{data.close();}
 });
 

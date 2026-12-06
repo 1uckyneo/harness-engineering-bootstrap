@@ -1,29 +1,41 @@
-import type { CoverageMap, Diagram, KnowledgeCard, KnowledgeDocument, Locale, Section, SourceRef } from '../harness/wiki/types.ts';
+import type { BlueprintPillarEntry, BlueprintStackEntry, CoverageMap, Diagram, KnowledgeCard, KnowledgeDocument, KnowledgeMap, Locale, Section, SourceRef, WikiAuditSummary } from '../harness/wiki/types.ts';
 
 export type CatalogDocument = Omit<KnowledgeDocument, 'markdown' | 'body' | 'diagrams' | 'sections'> & {
   diagrams: Omit<Diagram, 'code'>[];
   sections: Omit<Section, 'body'>[];
 };
-export type ReaderConfig = { locale: Locale; projectId: string | null; displayName: string | null; repositories: { id: string }[] };
+export type ReaderConfig = { locale: Locale; projectId: string | null; displayName: string | null; repositories: { id: string }[]; staticMode?: boolean; exportedAt?: string; snapshotId?: string };
 export type Catalog = { documents: CatalogDocument[]; issues?: { code: string; document?: string; message: string }[] };
 export type ReaderMap = CoverageMap;
+export type ReaderBlueprint = { topology: string[]; stack: BlueprintStackEntry[]; pillars: BlueprintPillarEntry[]; summary: { documents: number; requiredPillars: number; coveredRequiredPillars: number; partialRequiredPillars: number; missingRequiredPillars: number; notApplicablePillars: number; totalModules: number; uncoveredModules: number } };
+export type BlueprintPayload = { blueprint: ReaderBlueprint; auditSummary: WikiAuditSummary };
 export type SearchPage = { query: string; cards: KnowledgeCard[]; total: number; hasMore: boolean; nextCursor: string | null };
 export type RelatedResult = { id: string; relations: { target: string; kind: string; note?: string; direction: string; title?: string; path?: string; summary?: string }[] };
 export type ReferenceResult = { kind: 'document' | 'markdown' | 'attachment' | 'source'; id?: string; path: string; markdown?: string; title?: string; revision?: string; fragment?: string; referenceFrom?: string; sections?: Section[]; documentId?: string; sourceId?: string; focusStartLine?: number; focusEndLine?: number };
 export type HighlightResult = { tokens: { content: string; color?: string }[][]; background?: string; foreground?: string };
-export type SourceResult = { source: SourceRef; title?: string; markdown?: { body: string; sections: Section[]; title: string; path: string; referenceFrom?: string }; text: string; highlighted?: HighlightResult; startLine: number; endLine: number; totalLines: number; fingerprint: string; baselineFingerprint: string | null; observedAt: string | null; readAt: string };
+export type SourceResult = { source: SourceRef; title?: string; markdown?: { body: string; sections: Section[]; title: string; path: string; referenceFrom?: string }; text: string; highlighted?: HighlightResult; startLine: number; endLine: number; totalLines: number; resolvedSymbol?: string; resolvedSymbolLine?: number; symbolMissing?: boolean; fingerprint: string; baselineFingerprint: string | null; observedAt: string | null; readAt: string };
 
-export type EvidencePanel = { kind: 'source'; documentId: string; sourceId: string; focusStartLine?: number; focusEndLine?: number }
+export type EvidencePanel = { kind: 'source'; documentId: string; sourceId: string; symbol?: string; focusStartLine?: number; focusEndLine?: number }
   | { kind: 'reference'; from: string; target: string };
+
+export function isStaticMode(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.dataset.lumineMode === 'static';
+}
+
+export function homeHref(): string {
+  if (typeof location === 'undefined') return '/';
+  return isStaticMode() ? location.pathname || './' : '/';
+}
 
 /** Evidence is an addressable reading state, including when opened in another tab. */
 export function evidenceHref(panel: EvidencePanel, base: string): string {
   const url = new URL(base, 'http://reader.local/');
-  for (const key of ['source', 'sourceStart', 'sourceEnd', 'reference', 'from']) url.searchParams.delete(key);
+  for (const key of ['source', 'symbol', 'sourceStart', 'sourceEnd', 'reference', 'from']) url.searchParams.delete(key);
   if (panel.kind === 'source') {
     url.searchParams.set('doc', panel.documentId);
     for (const key of ['section', 'topic', 'search', 'q', 'collection']) url.searchParams.delete(key);
     url.searchParams.set('source', panel.sourceId);
+    if (panel.symbol) url.searchParams.set('symbol', panel.symbol);
     if (panel.focusStartLine) url.searchParams.set('sourceStart', String(panel.focusStartLine));
     if (panel.focusEndLine) url.searchParams.set('sourceEnd', String(panel.focusEndLine));
   } else {
@@ -37,14 +49,14 @@ export function parseEvidence(url: string): EvidencePanel | null {
   const params = new URL(url, 'http://reader.local/').searchParams;
   const documentId = params.get('doc'), sourceId = params.get('source');
   const line = (key: string) => { const raw = params.get(key); const n = raw && /^\d+$/.test(raw) ? Number(raw) : 0; return Number.isSafeInteger(n) && n > 0 ? n : undefined; };
-  if (documentId && sourceId) return { kind: 'source', documentId, sourceId, focusStartLine: line('sourceStart'), focusEndLine: line('sourceEnd') };
+  if (documentId && sourceId) return { kind: 'source', documentId, sourceId, symbol: params.get('symbol') || undefined, focusStartLine: line('sourceStart'), focusEndLine: line('sourceEnd') };
   const from = params.get('from'), target = params.get('reference');
   return from && target ? { kind: 'reference', from, target } : null;
 }
 
 export function withoutEvidence(url: string): string {
   const target = new URL(url, 'http://reader.local/');
-  for (const key of ['source', 'sourceStart', 'sourceEnd', 'reference', 'from']) target.searchParams.delete(key);
+  for (const key of ['source', 'symbol', 'sourceStart', 'sourceEnd', 'reference', 'from']) target.searchParams.delete(key);
   if (decode(target.hash.slice(1)).startsWith('source:')) target.hash = '';
   return `${target.pathname}${target.search}${target.hash}`;
 }
@@ -92,7 +104,11 @@ const dictionary: Record<Locale, Record<string, string>> = {
     sourceUnknown: '没有这项来源的知识基线，无法判断是否变化。',
     sourceVersion: '当前文件指纹', baselineVersion: '知识基线指纹', checkedAt: '来源上次观察',
     readAt: '本次读取', scope: '覆盖范围', limitations: '限制与未覆盖', findings: '发现',
-    copiedReference: '复制引用', copyLocation: '复制源码定位', copyEdit: '复制修订指令',
+    copiedReference: '复制引用', copyLocation: '复制完整定位', copyPathLine: '复制 path:line', copyEdit: '复制修订指令',
+    symbolMissing: '声明的符号在当前源码中未找到，已降级展示文件顶部。',
+    staticSnapshot: '静态快照模式', exportedAt: '导出时间',
+    pillarOverview: '9 大知识支柱与健康全景', pillarCovered: '已覆盖', pillarPartial: '部分覆盖', pillarMissing: '待补齐', pillarNA: '不适用',
+    readerUpdated: '阅读器资源已更新，请刷新页面以载入最新脚本。',
     exportMarkdown: '导出 Markdown', exportMermaid: '导出 Mermaid', exportSvg: '导出 SVG',
     viewMermaid: '查看 Mermaid 源码', copyMermaid: '复制 Mermaid 源码', diagram: '图解', openDiagram: '放大图解',
     diagramError: '图解暂时无法显示。文字说明和 Mermaid 源码仍可阅读。',
@@ -147,7 +163,11 @@ const dictionary: Record<Locale, Record<string, string>> = {
     sourceUnknown: 'No knowledge baseline exists for this source, so changes cannot be determined.',
     sourceVersion: 'Current file fingerprint', baselineVersion: 'Knowledge baseline fingerprint', checkedAt: 'Sources last observed',
     readAt: 'Read at', scope: 'Review scope', limitations: 'Limitations and exclusions', findings: 'Findings',
-    copiedReference: 'Copy reference', copyLocation: 'Copy source location', copyEdit: 'Copy revision prompt',
+    copiedReference: 'Copy reference', copyLocation: 'Copy full location', copyPathLine: 'Copy path:line', copyEdit: 'Copy revision prompt',
+    symbolMissing: 'The declared symbol was not found in the source file; showing the top of the file instead.',
+    staticSnapshot: 'Static snapshot', exportedAt: 'Exported',
+    pillarOverview: '9 Knowledge Pillars & Health Overview', pillarCovered: 'Covered', pillarPartial: 'Partial', pillarMissing: 'Missing', pillarNA: 'N/A',
+    readerUpdated: 'Reader assets were updated. Reload to load the latest scripts.',
     exportMarkdown: 'Export Markdown', exportMermaid: 'Export Mermaid', exportSvg: 'Export SVG',
     viewMermaid: 'View Mermaid source', copyMermaid: 'Copy Mermaid source', diagram: 'Diagram', openDiagram: 'Open diagram',
     diagramError: 'This diagram could not be displayed. Its explanation and Mermaid text remain available.',
@@ -226,4 +246,130 @@ export async function copyText(value: string): Promise<boolean> {
 }
 export function documentHref(id: string, fragment = ''): string {
   return `?doc=${encodeURIComponent(id)}${fragment ? `#${encodeURIComponent(fragment)}` : ''}`;
+}
+
+export interface StaticBootstrapPayload {
+  mode: 'static';
+  exportedAt: string;
+  snapshotId: string;
+  config: ReaderConfig;
+  catalog: Catalog;
+  map: KnowledgeMap;
+  blueprint?: ReaderBlueprint;
+  auditSummary?: WikiAuditSummary;
+  documentFiles: Record<string, string>;
+  aliases?: Record<string, string>;
+  explainerFiles?: Record<string, string>;
+}
+
+interface StaticDocPayload extends KnowledgeDocument {
+  canonicalReference?: string;
+  related?: RelatedResult;
+  sourceFiles?: Record<string, string>;
+}
+
+interface StaticSearchEntry {
+  id: string; title: string; summary: string; type: string; collection: string; status: string;
+  freshness: string; repositories: string[]; tags: string[]; aliases: string[];
+  editorialRole?: string; normativeScope?: string; text: string;
+  sections: { id: string; title: string; text: string }[];
+}
+
+let staticBootstrapCache: Promise<StaticBootstrapPayload> | null = null;
+let staticSearchCache: Promise<StaticSearchEntry[]> | null = null;
+const staticDocCache = new Map<string, Promise<StaticDocPayload>>();
+
+export function loadStaticBootstrap(force = false): Promise<StaticBootstrapPayload> {
+  if (force || !staticBootstrapCache) {
+    staticDocCache.clear();
+    staticSearchCache = null;
+    staticBootstrapCache = api<StaticBootstrapPayload>('./data/bootstrap.json');
+  }
+  return staticBootstrapCache;
+}
+
+export async function fetchDocumentData(id: string, fragment = '', signal?: AbortSignal): Promise<StaticDocPayload> {
+  if (!isStaticMode()) {
+    return api<StaticDocPayload>(`/api/document?${new URLSearchParams({ id, fragment, full: '1' })}`, signal);
+  }
+  const boot = await loadStaticBootstrap();
+  const resolvedId = boot.aliases?.[id] ? boot.aliases[id].split('#')[0] : id;
+  const rel = boot.documentFiles[resolvedId] ?? boot.documentFiles[id];
+  if (!rel) throw new Error('DOCUMENT_NOT_FOUND');
+  let cached = staticDocCache.get(resolvedId);
+  if (!cached) {
+    cached = api<StaticDocPayload>(`./${rel}`, signal);
+    staticDocCache.set(resolvedId, cached);
+  }
+  return cached;
+}
+
+export async function fetchRelatedData(id: string, signal?: AbortSignal): Promise<RelatedResult> {
+  if (!isStaticMode()) return api<RelatedResult>(`/api/related?id=${encodeURIComponent(id)}`, signal);
+  const doc = await fetchDocumentData(id, '', signal);
+  return doc.related ?? { id, relations: [] };
+}
+
+export async function fetchSourceData(documentId: string, sourceId: string, symbol?: string, signal?: AbortSignal): Promise<SourceResult> {
+  if (!isStaticMode()) {
+    const params = new URLSearchParams({ document: documentId, id: sourceId });
+    if (symbol) params.set('symbol', symbol);
+    return api<SourceResult>(`/api/source?${params}`, signal);
+  }
+  const doc = await fetchDocumentData(documentId, '', signal);
+  const files = doc.sourceFiles ?? {};
+  const rel = (symbol ? files[`${sourceId}#${symbol}`] : undefined) ?? files[sourceId];
+  if (!rel) throw new Error('SOURCE_UNAVAILABLE');
+  return api<SourceResult>(`./${rel}`, signal);
+}
+
+export async function explainerUrl(documentId: string, asset: string): Promise<string> {
+  if (!isStaticMode()) return `/api/explainer?${new URLSearchParams({ document: documentId, asset })}`;
+  const boot = await loadStaticBootstrap();
+  const rel = boot.explainerFiles?.[`${documentId}:${asset}`];
+  return rel ? `./${rel}` : '';
+}
+
+export async function searchStaticData(query: string, filters: { scope: 'wiki' | 'all'; repo: string; type: string; freshness: string }, catalog: CatalogDocument[], signal?: AbortSignal): Promise<SearchPage> {
+  if (!staticSearchCache) staticSearchCache = api<StaticSearchEntry[]>('./data/search-index.json', signal);
+  const index = await staticSearchCache;
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const byId = new Map(catalog.map((doc) => [doc.id, doc]));
+  const scored: { score: number; card: KnowledgeCard }[] = [];
+  for (const entry of index) {
+    if (filters.scope !== 'all' && entry.collection !== 'wiki') continue;
+    if (filters.repo && !entry.repositories.includes(filters.repo)) continue;
+    if (filters.type && entry.type !== filters.type) continue;
+    if (filters.freshness && entry.freshness !== filters.freshness) continue;
+    const titleLow = entry.title.toLowerCase(), summaryLow = entry.summary.toLowerCase(), textLow = entry.text.toLowerCase();
+    const tagsLow = `${entry.tags.join(' ')} ${entry.aliases.join(' ')}`.toLowerCase();
+    let score = 0;
+    for (const term of terms) {
+      if (titleLow.includes(term)) score += 10;
+      if (tagsLow.includes(term)) score += 6;
+      if (summaryLow.includes(term)) score += 5;
+      if (textLow.includes(term)) score += 2;
+    }
+    if (!score) continue;
+    const matches = entry.sections
+      .filter((s) => terms.some((t) => s.title.toLowerCase().includes(t) || s.text.toLowerCase().includes(t)))
+      .slice(0, 3)
+      .map((s) => ({ sectionId: s.id, title: s.title, excerpt: s.text.slice(0, 220), reference: `${entry.id}#${s.id}` }));
+    const meta = byId.get(entry.id);
+    if (!meta) continue;
+    scored.push({
+      score,
+      card: {
+        id: meta.id, title: meta.title, summary: meta.summary, type: meta.type, status: meta.status,
+        collection: meta.collection, locale: meta.locale, path: meta.path, revision: meta.revision,
+        freshness: meta.freshness, repositories: meta.repositories, tags: meta.tags, sources: meta.sources,
+        relations: meta.relations, diagramIds: meta.diagrams.map((d) => d.id), diagramTypes: [],
+        reason: '', matches, checkedAt: meta.checkedAt, sourceObservation: meta.sourceObservation,
+        semanticReview: meta.semanticReview, editorialRole: meta.editorialRole, normativeScope: meta.normativeScope
+      }
+    });
+  }
+  scored.sort((a, b) => b.score - a.score || a.card.title.localeCompare(b.card.title));
+  const cards = scored.slice(0, 50).map((s) => s.card);
+  return { query, cards, total: scored.length, hasMore: false, nextCursor: null };
 }

@@ -174,7 +174,7 @@ export function MarkdownBody({ doc, catalog, locale, fragment, titleId, onDocume
   doc: KnowledgeDocument; catalog: CatalogDocument[]; locale: Locale; fragment: string; titleId?: string;
   onDocument: (id: string, fragment?: string) => void;
   onFragment: (fragment: string) => void;
-  onSource: (documentId: string, sourceId: string) => void;
+  onSource: (documentId: string, sourceId: string, symbol?: string) => void;
   onReference: (from: string, target: string) => void;
   onDiagram: (diagram: Diagram) => void;
   onMissing: () => void;
@@ -183,7 +183,7 @@ export function MarkdownBody({ doc, catalog, locale, fragment, titleId, onDocume
   const root = useRef<HTMLDivElement>(null);
   const plugins = useMemo(() => [remarkGfm, editorialMarkup(doc.sections, doc.diagrams)], [doc.sections, doc.diagrams]);
   const components = useMemo(() => {
-    const source = (id: string) => onSource(doc.id, id);
+    const source = (id: string, symbol?: string) => onSource(doc.id, id, symbol);
     const resolve: ResolveLink = (href) => {
       if (href.startsWith('source:')) {
         const id = decode(href.slice(7));

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { KnowledgeCard, Locale } from '../harness/wiki/types.ts';
-import { api, documentHref, safeRead, safeWrite, translate, typeLabel, documentLabel, type CatalogDocument, type SearchPage } from './reader-common.ts';
+import { api, documentHref, isStaticMode, safeRead, safeWrite, searchStaticData, translate, typeLabel, documentLabel, type CatalogDocument, type SearchPage } from './reader-common.ts';
 
 type Filters = { scope: 'wiki' | 'all'; repo: string; type: string; freshness: string };
 const initialFilters: Filters = { scope: 'wiki', repo: '', type: '', freshness: '' };
@@ -50,7 +50,9 @@ export function SearchView({ locale, projectId, catalog, initialQuery, legacyCol
     if (filters.type) params.set('type', filters.type);
     if (filters.freshness) params.set('freshness', filters.freshness);
     try {
-      const result = await api<SearchPage>(`/api/search?${params}`, signal);
+      const result = isStaticMode()
+        ? await searchStaticData(term, filters, catalog, signal)
+        : await api<SearchPage>(`/api/search?${params}`, signal);
       if (version !== request.current) return;
       setHits((previous) => nextCursor ? [...previous, ...result.cards.filter((card) => !previous.some((entry) => entry.id === card.id))] : result.cards);
       setTotal(result.total); setHasMore(result.hasMore); setCursor(result.nextCursor); setError('');

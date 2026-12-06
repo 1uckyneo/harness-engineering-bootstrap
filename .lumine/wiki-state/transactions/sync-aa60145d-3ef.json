@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 3,
+  "kind": "lumine-wiki-state",
+  "value": {
+    "schemaVersion": 1,
+    "id": "sync-aa60145d-3ef",
+    "status": "complete",
+    "storageReceipt": true,
+    "mutations": [],
+    "mutationHashes": [
+      {
+        "path": "docs/repo-wiki/guides/常用指令与阅读器.md",
+        "beforeHash": "a8d2c6e3fb3e31739d8918e50ed5c259396187a15e21456106ee899c2d0aeb78",
+        "afterHash": "f966a15392ea704e624b6a01cb7925012bf28bd5bb32564e244072b9906ca04e"
+      },
+      {
+        "path": ".lumine/wiki-state/documents/3c1059fda4f05f22f01f8513fc04010a924e26a84e5d87f5731e034b3a4f6894.json",
+        "beforeHash": "e2d25241773195131c4d95b97ce8c7aca9a0dc260d66a6f30c8e17803e659802",
+        "afterHash": "79f884673ac6c55b319fa15e51f93959a15c666f5dcd67818a0b00347d1005c1"
+      },
+      {
+        "path": ".lumine/wiki-state/observations/3c1059fda4f05f22f01f8513fc04010a924e26a84e5d87f5731e034b3a4f6894.json",
+        "beforeHash": "59f97123196e19788e1424470715e1c5e66ab231230eaff86bcdd2d27ddd0fa8",
+        "afterHash": "ab00cc704d16723156691616428bf4f8d1334d230e9a93bfc4b05566bece23d4"
+      }
+    ]
+  }
+}

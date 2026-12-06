@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 3,
+  "kind": "lumine-wiki-state",
+  "value": {
+    "schemaVersion": 1,
+    "id": "sync-e5458aa3-455",
+    "status": "complete",
+    "storageReceipt": true,
+    "mutations": [],
+    "mutationHashes": [
+      {
+        "path": "docs/repo-wiki/项目配置、根解析与多仓身份.md",
+        "beforeHash": "0f8fd8a1d1c02ce553cb5336ae3692c7afd192408bef86ea19d02ede80b3efc3",
+        "afterHash": "44a08bdaaf498e44b966104b044a7612af3039edc3d6acaa29b67bc314ccc767"
+      },
+      {
+        "path": ".lumine/wiki-state/documents/b68f47ff2dcac4fc52acc8a29454668a3e9aecddb2c87cdb5773908c648c0e79.json",
+        "beforeHash": "2f472dbf4fc0999c5f9b9c3de61f8f0802eea747b997ce6d3d07cf35ca18663d",
+        "afterHash": "07754eb0cd019eebb46e437c30025ecdf7ae9ba5c6e3ad30a725ce0df694500e"
+      },
+      {
+        "path": ".lumine/wiki-state/observations/b68f47ff2dcac4fc52acc8a29454668a3e9aecddb2c87cdb5773908c648c0e79.json",
+        "beforeHash": "ec407a72dc25eb980fcc95f499dc7587dfa403663d44214c2fb687ebbd572415",
+        "afterHash": "78d00209c42585877d23074098178a7d0b81dd645fbfab4ab99a5cd9c50876be"
+      }
+    ]
+  }
+}

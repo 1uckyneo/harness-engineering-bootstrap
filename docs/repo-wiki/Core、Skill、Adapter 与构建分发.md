@@ -68,9 +68,9 @@ YAML 与忽略规则打包成本地 vendor。Mermaid 的绘图依赖由 `build-r
 version: 1
 type: details
 id: reader-asset-lifecycle
-title: "阅读资源的升级、缓存与回滚"
+title: "阅读资源的构建、清理与升级回滚"
 body: |
-  浏览器入口是 `reader.tsx`，React 只负责本地阅读界面；Markdown 清洗、Mermaid 渲染和资源仍在浏览器包内。构建先核对并保留旧清单登记的 chunk 与许可旁文件，合并既有许可汇总后生成完整清单；先原子写入依赖，再切换入口，最后更新清单。安装器同样保留未修改且有所有权的旧 chunk，避免已经打开的旧页面立即断图；资源随版本累积会增加体积。回滚可以删除升级新建的 chunk，已打开的新入口若随后请求它，会保留文字并提示重载当前阅读器。采用与回滚细节见[迁移恢复](首次采用、升级与迁移恢复.md#cas-and-recovery)。
+  浏览器入口是 `reader.tsx`，React 负责本地阅读与静态导出界面；Markdown 清洗、Mermaid 渲染与离线字体打包在 `assets/wiki-reader/` 内。`build-reader.ts` 先原子写入新 chunk 与样式，再切换 `reader.js` 与 `manifest.json`，随后立即清理旧版本失效 chunk，避免历史死 chunk 随迭代无限堆积。升级提案同样跳过未变更文件的冗余 base64 载荷并删除过时受管 chunk（备份在恢复日志中可完整回滚）；浏览器在检测到动态 chunk 更新时弹出温和刷新提示条。采用与回滚细节见[迁移恢复](首次采用、升级与迁移恢复.md#cas-and-recovery)。
 ```
 
 知识正文不属于 Runtime 模板。升级不能用旧受管文件淘汰逻辑删除 `.lumine/wiki-state/`、任务与项目检查扩展。模型撰写的知识、人工决定和恢复候选都可能是唯一资产，不能当作可重新下载的工具副本。
@@ -91,9 +91,69 @@ body: |
 
 
 <a id="implementation-map"></a>
-## 从哪里进入实现
+## 技术栈、核心依赖与代码落点
 
-工程与授权边界直接读根 AGENTS，架构正文由本专题维护，不再另设根 ARCHITECTURE.md。公共 Core 在 `src/harness/core/`，宿主协议在 `src/harness/adapters/`，知识引擎在 `src/harness/wiki/`，阅读器在 `src/browser/`；以上路径均相对于规范包 `skills/lumine-harness/`。维护工具在 `src/scripts/` 与 `src/migration/`，不会成为日常工作的额外阶段。服务端与浏览器分别构建，支持范围以当前 Node 策略为准。
+工程与授权边界直接读根 `AGENTS.md`，架构正文由本专题维护，不再另设根 `ARCHITECTURE.md`。以下运行时与核心依赖均核实自仓库根 `package.json`：
+
+| 层次 | 关键技术 / 依赖 | 锁定版本 | 职责与定制点 |
+| --- | --- | --- | --- |
+| 运行时与包管理 | Node.js / pnpm | `>=22.18.0` / `11.13.0` | 正式分发 Runtime 零外部运行依赖；对外入口薄层预检实际进程版本 |
+| 服务端构建与语言 | TypeScript / tsdown / tsx | `^5.x` / `^0.22.14` / `^4.23.12` | `scripts/build-runtime.ts` 将 `skills/lumine-harness/src/` 编译为自包含 `.mjs` |
+| 浏览器阅读器 | React / react-aria-components / esbuild | `19.2.0` / `1.22.1` / `0.28.2` | `scripts/build-reader.ts` 打包离线与静态导出双模式 HTML 阅读器 |
+| 图解与代码高亮 | Mermaid / Shiki / lucide-react | `11.16.1` / `4.6.0` / `1.73.0` | 客户端即时渲染 Mermaid；服务端与静态导出预计算 Shiki 高亮 tokens |
+
+```lumine-view
+version: 1
+type: codemap
+id: architecture-codemap
+title: Core、构建分发与迁移管理器的代码落点
+items:
+  - layer: 构建清单
+    role: 将规范 TypeScript 映射为可分发 .mjs 与类型合同
+    source: manifest
+    symbol: runtimeArtifacts
+  - layer: 阅读器构建
+    role: 打包离线 React/Mermaid/字体资源并清理过时历史 chunk
+    source: reader
+    symbol: publishReaderAssets
+  - layer: 宿主配置生成
+    role: 从单一启动器模板编译 6 个支持宿主的 Hook 配置
+    source: hook-config-build
+    symbol: hookConfigTemplates
+  - layer: 迁移管理器
+    role: 执行增量提案生成、CAS 应用、回滚、顺畅 finalize 与旧备份清理
+    source: manager
+    symbol: createProposal
+  - layer: 上下文注入
+    role: 构造精简的 SessionStart 项目规则与任务提示
+    source: core
+    symbol: buildSessionStartContext
+```
+
+```lumine-view
+version: 1
+type: decision
+id: offline-fonts-vs-dead-chunks
+title: 为什么保留离线字体同时彻底清除历史死 chunk
+choice: 保留阅读器离线字体包保障跨系统与静态导出排版一致，同时删除不再可达的历史旧 chunk 并以刷新提示替代无限堆积
+alternatives:
+  - 永久保留所有历史构建 chunk（导致单仓死体积随构建不断膨胀并复制到每个目标工程）
+  - 一并删除离线字体改用系统字体（不同操作系统中文渲染差异大，削弱 HTML 知识库阅读与团队共享质感）
+rationale: 离线字体直接服务“人类高可读体验与离线团队共享”，而不可达死 chunk 零收益却制造数倍分发和升级提案膨胀
+tradeoffs: 升级阅读器期间已打开的旧标签页若恰好加载未缓存动态块，需要点击提示条刷新一次页面
+basis: documented
+source: reader
+```
+
+```lumine-view
+version: 1
+type: callout
+tone: boundary
+id: canonical-source-boundary
+title: 唯一源码真源与禁改生成产物边界
+body: 所有运行逻辑必须修改 skills/lumine-harness/src/ 与 scripts/，再通过 pnpm runtime:build 与 scripts/sync-plugin-wrapper.sh 同步；严禁直接手工修补 assets/harness/**/*.mjs、assets/wiki-reader/* 或 plugins/lumine-harness/skills/。
+source: root-rules
+```
 
 <a id="bundled-modules"></a>
 ## 内置提问为什么仍只有四个 Skill
@@ -107,296 +167,74 @@ body: |
 
 <!-- lumine-wiki-metadata:v1
 {
-  "tags": [
-    "architecture",
-    "架构",
-    "build distribution",
-    "分发"
-  ],
-  "aliases": [
-    "architecture",
-    "架构",
-    "build distribution",
-    "分发",
-    "Agent Harness",
-    "Project Harness",
-    "runtimeArtifacts",
-    "offline"
-  ],
-  "repositories": [
-    "project"
-  ],
+  "reading": {
+    "question": "Lumine Harness 的仓库分层、技术栈版本、服务端/阅读器独立构建与分发边界是如何组织的？",
+    "audience": "Lumine Harness 维护者与想了解框架结构的工程师",
+    "purpose": "2 分钟掌握唯一源码真源、核心技术栈与构建分发代码落点"
+  },
+  "pillars": ["structure","tech-stack","architecture","interfaces","decisions"],
+  "tags": ["architecture","架构","build distribution","分发"],
+  "aliases": ["architecture","架构","build distribution","分发","Agent Harness","Project Harness","runtimeArtifacts","offline"],
+  "repositories": ["project"],
   "sources": [
-    {
-      "id": "position",
-      "repoId": "project",
-      "path": "README.zh-CN.md",
-      "kind": "source"
-    },
-    {
-      "id": "core",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/session-context.ts",
-      "kind": "source"
-    },
-    {
-      "id": "routing",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/phase-router.ts",
-      "kind": "source"
-    },
-    {
-      "id": "build",
-      "repoId": "project",
-      "path": "scripts/build-runtime.ts",
-      "kind": "source"
-    },
-    {
-      "id": "manifest",
-      "repoId": "project",
-      "path": "scripts/runtime-artifacts.ts",
-      "kind": "source"
-    },
-    {
-      "id": "reader",
-      "repoId": "project",
-      "path": "scripts/build-reader.ts",
-      "kind": "source"
-    },
-    {
-      "id": "wrapper",
-      "repoId": "project",
-      "path": "scripts/sync-plugin-wrapper.sh",
-      "kind": "source"
-    },
-    {
-      "id": "sync-check",
-      "repoId": "project",
-      "path": "scripts/check-repo-sync.sh",
-      "kind": "source"
-    },
-    {
-      "id": "manager",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/scripts/harness-manager-main.ts",
-      "kind": "source",
-      "startLine": 1,
-      "endLine": 1500
-    },
-    {
-      "id": "node-policy",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/node-runtime.ts",
-      "kind": "source"
-    },
-    {
-      "id": "node-bootstrap",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/node-bootstrap.ts",
-      "kind": "source"
-    },
-    {
-      "id": "manager-entry",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/scripts/harness-manager.ts",
-      "kind": "source"
-    },
-    {
-      "id": "runtime-types",
-      "repoId": "project",
-      "path": "package.json",
-      "kind": "source"
-    },
-    {
-      "id": "build-target",
-      "repoId": "project",
-      "path": "tsdown.config.ts",
-      "kind": "source"
-    },
-    {
-      "id": "hook-config-build",
-      "repoId": "project",
-      "path": "scripts/build-hook-configs.ts",
-      "kind": "source"
-    },
-    {
-      "id": "hook-root-dispatch",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/adapter-launchers/root-dispatcher.ts",
-      "kind": "source"
-    },
-    {
-      "id": "vendor-manifest",
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/vendor/manifest.json"
-    },
-    {
-      "id": "root-rules",
-      "repoId": "project",
-      "path": "AGENTS.md"
-    },
-    {
-      "id": "decision-spec",
-      "repoId": "project",
-      "path": "docs/product-specs/内置提问与统一知识体系.md"
-    },
-    {
-      "id": "decision-plan",
-      "repoId": "project",
-      "path": "docs/exec-plans/active/内置提问与统一知识体系.md"
-    },
-    {
-      "id": "integrity",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/method-modules.ts"
-    },
-    {
-      "id": "health",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/check-main.ts"
-    },
-    {
-      "id": "discovery",
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/skill-catalog.ts"
-    }
+    {"id":"position","repoId":"project","path":"README.zh-CN.md"},
+    {"id":"core","repoId":"project","path":"skills/lumine-harness/src/harness/core/session-context.ts"},
+    {"id":"routing","repoId":"project","path":"skills/lumine-harness/src/harness/core/phase-router.ts"},
+    {"id":"build","repoId":"project","path":"scripts/build-runtime.ts"},
+    {"id":"manifest","repoId":"project","path":"scripts/runtime-artifacts.ts"},
+    {"id":"reader","repoId":"project","path":"scripts/build-reader.ts"},
+    {"id":"wrapper","repoId":"project","path":"scripts/sync-plugin-wrapper.sh"},
+    {"id":"sync-check","repoId":"project","path":"scripts/check-repo-sync.sh"},
+    {"id":"manager","repoId":"project","path":"skills/lumine-harness/src/scripts/harness-manager-main.ts","startLine":1,"endLine":1500},
+    {"id":"node-policy","repoId":"project","path":"skills/lumine-harness/src/harness/core/node-runtime.ts"},
+    {"id":"node-bootstrap","repoId":"project","path":"skills/lumine-harness/src/harness/core/node-bootstrap.ts"},
+    {"id":"manager-entry","repoId":"project","path":"skills/lumine-harness/src/scripts/harness-manager.ts"},
+    {"id":"runtime-types","repoId":"project","path":"package.json"},
+    {"id":"build-target","repoId":"project","path":"tsdown.config.ts"},
+    {"id":"hook-config-build","repoId":"project","path":"scripts/build-hook-configs.ts"},
+    {"id":"hook-root-dispatch","repoId":"project","path":"skills/lumine-harness/src/adapter-launchers/root-dispatcher.ts"},
+    {"id":"vendor-manifest","repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/vendor/manifest.json"},
+    {"id":"root-rules","repoId":"project","path":"AGENTS.md"},
+    {"id":"decision-spec","repoId":"project","path":"docs/product-specs/内置提问与统一知识体系.md"},
+    {"id":"decision-plan","repoId":"project","path":"docs/exec-plans/active/内置提问与统一知识体系.md"},
+    {"id":"integrity","repoId":"project","path":"skills/lumine-harness/src/harness/core/method-modules.ts"},
+    {"id":"health","repoId":"project","path":"skills/lumine-harness/src/harness/check-main.ts"},
+    {"id":"discovery","repoId":"project","path":"skills/lumine-harness/src/harness/core/skill-catalog.ts"}
   ],
   "relations": [
-    {
-      "target": "lumine-root-config",
-      "kind": "depends_on",
-      "note": "所有运行与来源以登记根和身份定位"
-    },
-    {
-      "target": "lumine-workflow",
-      "kind": "related",
-      "note": "模型工作方法与文档职责"
-    },
-    {
-      "target": "lumine-adapters",
-      "kind": "related",
-      "note": "宿主具体协议和能力边界"
-    },
-    {
-      "target": "lumine-adoption",
-      "kind": "related",
-      "note": "安装与升级如何选择这些资源"
-    },
-    {
-      "target": "lumine-wiki",
-      "kind": "related",
-      "note": "知识生产与确定性工具的分工"
-    }
+    {"target":"lumine-root-config","kind":"depends_on","note":"所有运行与来源以登记根和身份定位"},
+    {"target":"lumine-workflow","kind":"related","note":"模型工作方法与文档职责"},
+    {"target":"lumine-adapters","kind":"related","note":"宿主具体协议和能力边界"},
+    {"target":"lumine-adoption","kind":"related","note":"安装与升级如何选择这些资源"},
+    {"target":"lumine-wiki","kind":"related","note":"知识生产与确定性工具的分工"}
   ],
   "watchScopes": [
-    {
-      "repoId": "project",
-      "path": "AGENTS.md"
-    },
-    {
-      "repoId": "project",
-      "path": "README.zh-CN.md"
-    },
-    {
-      "repoId": "project",
-      "path": "docs/exec-plans/active/内置提问与统一知识体系.md"
-    },
-    {
-      "repoId": "project",
-      "path": "docs/product-specs/内置提问与统一知识体系.md"
-    },
-    {
-      "repoId": "project",
-      "path": "package.json"
-    },
-    {
-      "repoId": "project",
-      "path": "scripts/build-hook-configs.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "scripts/build-reader.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "scripts/build-runtime.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "scripts/check-repo-sync.sh"
-    },
-    {
-      "repoId": "project",
-      "path": "scripts/runtime-artifacts.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "scripts/sync-plugin-wrapper.sh"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/assets/skills/lumine-plan/vendor/manifest.json"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/adapter-launchers/root-dispatcher.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/check-main.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/method-modules.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/node-bootstrap.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/node-runtime.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/phase-router.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/session-context.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/harness/core/skill-catalog.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/scripts/harness-manager-main.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "skills/lumine-harness/src/scripts/harness-manager.ts"
-    },
-    {
-      "repoId": "project",
-      "path": "tsdown.config.ts"
-    }
+    {"repoId":"project","path":"AGENTS.md"},
+    {"repoId":"project","path":"README.zh-CN.md"},
+    {"repoId":"project","path":"docs/exec-plans/active/内置提问与统一知识体系.md"},
+    {"repoId":"project","path":"docs/product-specs/内置提问与统一知识体系.md"},
+    {"repoId":"project","path":"package.json"},
+    {"repoId":"project","path":"scripts/build-hook-configs.ts"},
+    {"repoId":"project","path":"scripts/build-reader.ts"},
+    {"repoId":"project","path":"scripts/build-runtime.ts"},
+    {"repoId":"project","path":"scripts/check-repo-sync.sh"},
+    {"repoId":"project","path":"scripts/runtime-artifacts.ts"},
+    {"repoId":"project","path":"scripts/sync-plugin-wrapper.sh"},
+    {"repoId":"project","path":"skills/lumine-harness/assets/skills/lumine-plan/vendor/manifest.json"},
+    {"repoId":"project","path":"skills/lumine-harness/src/adapter-launchers/root-dispatcher.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/check-main.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/method-modules.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/node-bootstrap.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/node-runtime.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/phase-router.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/session-context.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/harness/core/skill-catalog.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/scripts/harness-manager-main.ts"},
+    {"repoId":"project","path":"skills/lumine-harness/src/scripts/harness-manager.ts"},
+    {"repoId":"project","path":"tsdown.config.ts"}
   ],
   "diagrams": [
-    {
-      "id": "layers",
-      "title": "从规范源码到项目环境",
-      "caption": "服务端与浏览器分别打包，知识和任务保存在项目，不由工具升级重新生成。",
-      "sources": [
-        "build",
-        "manifest",
-        "reader",
-        "wrapper",
-        "manager",
-        "node-policy",
-        "node-bootstrap"
-      ]
-    }
+    {"id":"layers","title":"从规范源码到项目环境","caption":"服务端与浏览器分别打包，知识和任务保存在项目，不由工具升级重新生成。","sources":["build","manifest","reader","wrapper","manager","node-policy","node-bootstrap"]}
   ]
 }
 -->
