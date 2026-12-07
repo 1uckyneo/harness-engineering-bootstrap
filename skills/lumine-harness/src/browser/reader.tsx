@@ -4,10 +4,10 @@ import { createRoot } from 'react-dom/client';
 import { Button as AriaButton, Dialog, DialogTrigger, Popover } from 'react-aria-components';
 import { BookOpen, Copy, Focus, GitCompareArrows, Layers, List, Menu, PanelLeftOpen, RefreshCw, Search, X } from 'lucide-react';
 import type { ChangeLensReport, CoverageMap, Diagram, EditorialNavigation, KnowledgeDocument, KnowledgeMap, Locale, WikiAuditSummary } from '../harness/wiki/types.ts';
-import type { SpecPackage } from '../harness/core/specs-manager.ts';
+import type { LatestVerifySummary, PlanPackage } from '../harness/core/plans-manager.ts';
 import { coverageSummary, shouldResetProject, splitReference } from '../harness/wiki/reader-model.ts';
 import {
-  api, copyText, decode, documentHref, download, evidenceHref, fetchDocumentData, fetchLensData, fetchRelatedData, fetchSpecsData, homeHref, isStaticMode, loadStaticBootstrap, parseEvidence, withoutEvidence, sourceTitle, formatDate, safeRead, safeWrite, translate, documentLabel, type BlueprintPayload, type Catalog,
+  api, copyText, decode, documentHref, download, evidenceHref, fetchDocumentData, fetchLensData, fetchPlansData, fetchRelatedData, homeHref, isStaticMode, loadStaticBootstrap, parseEvidence, withoutEvidence, sourceTitle, formatDate, safeRead, safeWrite, translate, documentLabel, type BlueprintPayload, type Catalog,
   type CatalogDocument, type ReaderBlueprint, type ReaderConfig, type RelatedResult, type EvidencePanel,
 } from './reader-common.ts';
 import { MarkdownBody } from './reader-markdown.tsx';
@@ -15,7 +15,7 @@ import { CodeReadingContext, type CodeReading } from './reader-code.tsx';
 import { EvidenceDialog, type ReaderPanel } from './reader-evidence.tsx';
 import { DiagramDialog } from './reader-diagrams.tsx';
 import { SearchView } from './reader-search.tsx';
-import { SpecsView } from './reader-specs.tsx';
+import { PlansView } from './reader-plans.tsx';
 import { LensView } from './reader-lens.tsx';
 
 type Route =
@@ -24,19 +24,19 @@ type Route =
   | { kind: 'topic'; id: string }
   | { kind: 'section'; id: string }
   | { kind: 'doc'; id: string; fragment: string }
-  | { kind: 'specs'; slug?: string }
+  | { kind: 'plans'; slug?: string }
   | { kind: 'lens' };
 type Bootstrap = {
   config: ReaderConfig; catalog: CatalogDocument[]; map: CoverageMap; navigation: EditorialNavigation;
   issues: NonNullable<Catalog['issues']>; blueprint?: ReaderBlueprint; auditSummary?: WikiAuditSummary;
-  specs: SpecPackage[]; lensSummary?: ChangeLensReport['summary'];
+  plans: PlanPackage[]; latestVerify: LatestVerifySummary | null; lensSummary?: ChangeLensReport['summary'];
 };
 type DocumentResponse = KnowledgeDocument & { canonicalReference?: string };
 
 function parseRoute(): Route {
   const params = new URL(location.href).searchParams;
   const view = params.get('view');
-  if (view === 'specs') return { kind: 'specs', slug: params.get('spec') ?? undefined };
+  if (view === 'plans' || view === 'specs') return { kind: 'plans', slug: params.get('plan') ?? params.get('spec') ?? undefined };
   if (view === 'lens') return { kind: 'lens' };
   const id = params.get('doc');
   if (id) return { kind: 'doc', id, fragment: decode(location.hash.slice(1)) };
@@ -381,7 +381,7 @@ function ReaderApp() {
   const onSection = useCallback((id: string) => navigate(sectionHref(id)), [navigate]);
   const onHome = useCallback(() => navigate(homeHref()), [navigate]);
   const onSearch = useCallback(() => navigate('?search=1'), [navigate]);
-  const onSpecs = useCallback((slug?: string) => navigate(slug ? `?view=specs&spec=${encodeURIComponent(slug)}` : '?view=specs'), [navigate]);
+  const onPlans = useCallback((slug?: string) => navigate(slug ? `?view=plans&plan=${encodeURIComponent(slug)}` : '?view=plans'), [navigate]);
   const onLens = useCallback(() => navigate('?view=lens'), [navigate]);
   const onFragment = useCallback((fragment: string) => {
     const current = parseRoute();
@@ -432,29 +432,27 @@ function ReaderApp() {
     setRefreshing(true); setBootstrapError('');
     try {
       let config: ReaderConfig, catalog: Catalog, map: KnowledgeMap, blueprint: ReaderBlueprint | undefined, auditSummary: WikiAuditSummary | undefined;
-      let specs: SpecPackage[] = [];
-      let lensSummary: ChangeLensReport['summary'] | undefined;
-      if (isStaticMode()) {
-        const [boot, specsRes, lensRes] = await Promise.all([
+      let plans: PlanPackage[] = [];
+      let latestVerify: LatestVerifySummary | null = null;
+      const staticMode = isStaticMode();
+      if (staticMode) {
+        const [boot, plansRes] = await Promise.all([
           loadStaticBootstrap(force),
-          fetchSpecsData().catch(() => ({ specs: [] })),
-          fetchLensData('working').catch(() => null),
+          fetchPlansData().catch(() => ({ plans: [], latestVerify: null })),
         ]);
         config = boot.config; catalog = boot.catalog; map = boot.map; blueprint = boot.blueprint; auditSummary = boot.auditSummary;
-        specs = specsRes.specs ?? [];
-        lensSummary = lensRes?.summary;
+        plans = plansRes.plans ?? [];
+        latestVerify = plansRes.latestVerify ?? null;
       } else {
-        const [cfg, cat, mp, bp, specsRes, lensRes] = await Promise.all([
+        const [cfg, cat, mp, plansRes] = await Promise.all([
           api<ReaderConfig>('/api/config'),
           api<Catalog>('/api/catalog'),
           api<KnowledgeMap>('/api/map'),
-          api<BlueprintPayload>('/api/blueprint').catch(() => null),
-          fetchSpecsData().catch(() => ({ specs: [] })),
-          fetchLensData('working').catch(() => null),
+          fetchPlansData().catch(() => ({ plans: [], latestVerify: null })),
         ]);
-        config = cfg; catalog = cat; map = mp; blueprint = bp?.blueprint; auditSummary = bp?.auditSummary;
-        specs = specsRes.specs ?? [];
-        lensSummary = lensRes?.summary;
+        config = cfg; catalog = cat; map = mp;
+        plans = plansRes.plans ?? [];
+        latestVerify = plansRes.latestVerify ?? null;
       }
       const { navigation } = map;
       const previousProject = dataRef.current ? dataRef.current.config.projectId : safeRead('lumine:active-project') || null;
@@ -465,10 +463,39 @@ function ReaderApp() {
       if (changed) { setProjectNotice(translate(nextLocale, 'serviceChanged')); history.replaceState({}, '', homeHref()); setRoute({ kind: 'home' }); setDocState({ value: null, pending: false, error: '' }); setPanel(null); setDiagram(null); }
       safeWrite('lumine:active-project', config.projectId ?? '');
       setLocale(nextLocale);
-      const next: Bootstrap = { config, catalog: catalog.documents, map, navigation, issues: [...catalog.issues ?? [], ...navigation.issues], blueprint, auditSummary, specs, lensSummary };
-      bootstrapRevision.current++;
+      const preserved = !changed && dataRef.current ? dataRef.current : null;
+      const next: Bootstrap = {
+        config,
+        catalog: catalog.documents,
+        map,
+        navigation,
+        issues: [...catalog.issues ?? [], ...navigation.issues],
+        blueprint: blueprint ?? preserved?.blueprint,
+        auditSummary: auditSummary ?? preserved?.auditSummary,
+        plans,
+        latestVerify,
+        lensSummary: preserved?.lensSummary,
+      };
+      const rev = ++bootstrapRevision.current;
       dataRef.current = next; setData(next);
       setBootstrapError('');
+
+      if (!staticMode) {
+        void api<BlueprintPayload>('/api/blueprint').then((bp) => {
+          if (bp && bootstrapRevision.current === rev && dataRef.current) {
+            const updated: Bootstrap = { ...dataRef.current, blueprint: bp.blueprint, auditSummary: bp.auditSummary };
+            dataRef.current = updated;
+            setData(updated);
+          }
+        }).catch(() => {});
+      }
+      void fetchLensData('working').then((lensRes) => {
+        if (lensRes && bootstrapRevision.current === rev && dataRef.current) {
+          const updated: Bootstrap = { ...dataRef.current, lensSummary: lensRes.summary };
+          dataRef.current = updated;
+          setData(updated);
+        }
+      }).catch(() => {});
     } catch { setBootstrapError(translate(locale, 'loadError')); }
     finally { setRefreshing(false); }
   }, [locale]);
@@ -570,7 +597,7 @@ function ReaderApp() {
   useEffect(() => {
     if (!data) return;
     const current = route.kind === 'doc' ? data.catalog.find((item) => item.id === route.id)?.title
-      : route.kind === 'specs' ? t('tabSpecs')
+      : route.kind === 'plans' ? t('tabPlans')
         : route.kind === 'lens' ? t('tabLens')
           : route.kind === 'topic' ? data.map.topics.find((item) => item.id === route.id)?.title
             : route.kind === 'section' ? data.navigation.groups.flatMap((group) => group.sections).find((item) => item.id === route.id)?.title
@@ -587,9 +614,9 @@ function ReaderApp() {
   const closeMenu = () => { setMenuOpen(false); menuButton.current?.focus(); };
   const activeDoc = docState.value;
   const displayedDoc = route.kind === 'doc' && activeDoc?.id === route.id ? activeDoc : null;
-  const activeSpecCount = data.specs.filter((s) => !s.archived).length;
+  const activePlanCount = data.plans.filter((p) => !p.archived).length;
   const lensPendingCount = data.lensSummary?.needsSyncDocs ?? 0;
-  const inWikiArea = route.kind !== 'specs' && route.kind !== 'lens';
+  const inWikiArea = route.kind !== 'plans' && route.kind !== 'lens';
   return <CodeReadingContext.Provider value={readCode}>
     <a className="skip-link" href="#workspace">{t('skip')}</a>
     <div className={`shell ${menuOpen ? 'menu-open' : ''} ${focusReading ? 'focus-reading' : ''}`}>
@@ -599,7 +626,7 @@ function ReaderApp() {
         <a className="brand" href={homeHref()} onClick={(event) => { event.preventDefault(); onHome(); }}><img className="brand-mark" src={isStaticMode() ? './brand.svg' : '/brand.svg'} width="36" height="36" alt="" /><span><strong>{projectName}</strong><small>Lumine · {t('projectLibrary')}</small></span></a>
         <nav className="primary-nav" aria-label={t('knowledge')}>
           <a href={homeHref()} aria-current={route.kind === 'home' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onHome(); }}><BookOpen size={17} aria-hidden="true" />{t('tabWiki')}</a>
-          <a href="?view=specs" aria-current={route.kind === 'specs' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onSpecs(); }}><Layers size={17} aria-hidden="true" />{t('tabSpecs')}{activeSpecCount > 0 && <span className="nav-badge">{activeSpecCount}</span>}</a>
+          <a href="?view=plans" aria-current={route.kind === 'plans' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onPlans(); }}><Layers size={17} aria-hidden="true" />{t('tabPlans')}{activePlanCount > 0 && <span className="nav-badge">{activePlanCount}</span>}</a>
           <a href="?view=lens" aria-current={route.kind === 'lens' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onLens(); }}><GitCompareArrows size={17} aria-hidden="true" />{t('tabLens')}{lensPendingCount > 0 && <span className="nav-badge warn">{lensPendingCount}</span>}</a>
           <a href="?search=1" aria-current={route.kind === 'search' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onSearch(); }}><Search size={17} aria-hidden="true" />{t('search')}</a>
         </nav>
@@ -610,7 +637,7 @@ function ReaderApp() {
         <button ref={menuButton} className="mobile-menu" aria-label={t('menu')} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu size={20} /></button>
         <nav className="workbench-tabs" aria-label="Workbench">
           <a href={homeHref()} aria-current={inWikiArea ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onHome(); }}>{t('tabWiki')}</a>
-          <a href="?view=specs" aria-current={route.kind === 'specs' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onSpecs(); }}>{t('tabSpecs')}{activeSpecCount > 0 && <span className="nav-badge">{activeSpecCount}</span>}</a>
+          <a href="?view=plans" aria-current={route.kind === 'plans' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onPlans(); }}>{t('tabPlans')}{activePlanCount > 0 && <span className="nav-badge">{activePlanCount}</span>}</a>
           <a href="?view=lens" aria-current={route.kind === 'lens' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onLens(); }}>{t('tabLens')}{lensPendingCount > 0 && <span className="nav-badge warn">{lensPendingCount}</span>}</a>
         </nav>
         <nav className="breadcrumb" aria-label={t('path')}>
@@ -625,7 +652,7 @@ function ReaderApp() {
           {projectNotice && <div className="status-panel" role="status">{projectNotice}<button onClick={() => setProjectNotice('')}>{t('close')}</button></div>}
           {bootstrapError && <div className="status-panel error" role="alert">{bootstrapError}<button onClick={() => void loadBootstrap()}>{t('retry')}</button></div>}
           {route.kind === 'home' && <HomeView data={data} projectId={projectId} locale={locale} onSearch={onSearch} onSection={onSection} onDocument={onDocument} onCopy={onCopy} />}
-          {route.kind === 'specs' && <SpecsView specs={data.specs} selectedSlug={route.slug} locale={locale} onSelectSlug={onSpecs} onDirectSource={onDirectSource} />}
+          {route.kind === 'plans' && <PlansView plans={data.plans} latestVerify={data.latestVerify} selectedSlug={route.slug} locale={locale} onSelectSlug={onPlans} onDirectSource={onDirectSource} />}
           {route.kind === 'lens' && <LensView locale={locale} onDocument={onDocument} onDirectSource={onDirectSource} />}
           {route.kind === 'search' && <SearchView key={projectId ?? 'unregistered'} locale={locale} projectId={projectId} catalog={data.catalog} initialQuery={route.query} legacyCollection={route.legacyCollection} onDocument={onDocument} onCopy={onCopy} />}
           {route.kind === 'section' && <SectionView data={data} id={route.id} locale={locale} onDocument={onDocument} onHome={onHome} />}

@@ -2,7 +2,7 @@
 // Source: skills/lumine-harness/src/harness/core/project-config.ts
 import { isHarnessProduct } from "./products.mjs";
 import path from "node:path";
-import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 
 //#region skills/lumine-harness/src/harness/core/project-config.ts
 function object(value, name) {
@@ -30,7 +30,7 @@ function resolveProjectPath(root, relative, name = "path") {
 }
 function resolveDesignConfig(root, raw, selectedDir) {
 	const design = raw === undefined ? {} : object(raw, "design");
-	const { openArtifactDir: configuredDir = "docs/design-docs/artifacts" } = design;
+	const { openArtifactDir: configuredDir = "docs/plans" } = design;
 	const value = selectedDir ?? configuredDir;
 	if (typeof value !== "string" || !value.trim() || value !== value.trim() || /[\\:*?"<>|\x00-\x1f\x7f]/.test(value) || path.posix.isAbsolute(value)) throw new Error("design.openArtifactDir must be a portable project-relative directory");
 	const relative = value.replace(/^\.\//, "").replace(/\/$/, "");
@@ -74,7 +74,7 @@ function loadProjectConfig(root) {
 		};
 	});
 	const wiki = raw.wiki === undefined ? {} : object(raw.wiki, "wiki");
-	const wikiRoot = wiki.root ?? "docs/repo-wiki";
+	const wikiRoot = wiki.root ?? "docs/repowiki";
 	if (typeof wikiRoot !== "string") throw new Error("wiki.root must be a relative path");
 	resolveProjectPath(root, wikiRoot, "wiki.root");
 	const scopes = wiki.watchScopes ?? repositories.map((repo) => ({
@@ -92,13 +92,6 @@ function loadProjectConfig(root) {
 			path: scope.path
 		};
 	});
-	const validationFiles = wiki.searchValidationFiles ?? [];
-	if (!Array.isArray(validationFiles) || validationFiles.some((file) => typeof file !== "string" || !/^docs\/validation\/.+\.md$/.test(file) || file.includes("\\") || file.includes("*") || file.split("/").some((part) => part === "." || part === ".." || !part))) throw new Error("wiki.searchValidationFiles must list exact Markdown files under docs/validation");
-	for (const file of validationFiles) {
-		const absolute = resolveProjectPath(root, file, "wiki.searchValidationFiles path");
-		if (existsSync(absolute) && !statSync(absolute).isFile()) throw new Error("wiki.searchValidationFiles entries must be files");
-	}
-	if (new Set(validationFiles).size !== validationFiles.length) throw new Error("wiki.searchValidationFiles contains duplicates");
 	const adapters = raw.selectedAdapters ?? [];
 	if (!Array.isArray(adapters) || adapters.some((item) => !isHarnessProduct(item))) throw new Error("selectedAdapters contains an unsupported product");
 	const autonomy = raw.autonomy === undefined ? {} : object(raw.autonomy, "autonomy");
@@ -122,8 +115,7 @@ function loadProjectConfig(root) {
 			root: wikiRoot,
 			watchScopes,
 			maxCards: positive(wiki.maxCards, 6, "wiki.maxCards"),
-			maxContextChars: positive(wiki.maxContextChars, 12e3, "wiki.maxContextChars"),
-			searchValidationFiles: [...validationFiles]
+			maxContextChars: positive(wiki.maxContextChars, 12e3, "wiki.maxContextChars")
 		},
 		selectedAdapters: [...new Set(adapters)],
 		extensions: raw.extensions === undefined ? {} : object(raw.extensions, "extensions"),

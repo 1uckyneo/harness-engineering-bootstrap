@@ -1,25 +1,24 @@
 ---
 name: lumine-design
-description: Produce reviewable visual and interaction designs supporting multi-HTML prototypes, Open Artifact multi-artboard canvases, and in-place frontend UI surfaces directly inside the 3-core workbench.
+description: Produce human-reviewable visual and interaction designs supporting multi-board HTML prototypes, Open Artifact canvases, and in-place frontend UI—directly previewable in the 3-core workbench and jumpable from spec.md.
 ---
 
-# lumine-design: Multi-Modality Visual & Interaction Design
+# lumine-design: Multi-Mode Visual & Interaction Design
 
-## Three First-Class Design Modalities
+## Three First-Class Design Modes
 
-Never hardcode design review to a single `prototype.html`. Choose or combine whichever modality fits the project; the 3-core workbench (`./.lumine/cli wiki serve` -> `Specs & Designs` -> `Design Preview`) renders all three natively:
+Do not lock designs to a single `prototype.html`. Choose or combine any of the three modes natively supported by `./.lumine/cli wiki serve` (`Plans & Designs` -> `Design Preview`):
 
-1. **Multi-Page / Multi-State HTML Prototypes**
-   - Place any number of `.html` files under `docs/specs/<slug>/design/` (e.g., `01-dashboard.html`, `02-drawer.html`, `03-empty-error.html`).
-   - The workbench discovers `design/**/*.html` automatically and provides board switcher pills, Desktop `100%` / Tablet `768px` / Mobile `390px` viewport toggles, and fullscreen preview.
+1. **Multi-Board HTML Prototypes (standalone UX exploration)**
+   - Store any number of `.html` files under `docs/plans/<slug>/design/` (e.g., `01-overview.html`, `02-drawer.html`, `03-empty-and-error.html`).
+   - The workbench auto-discovers `design/**/*.html` with board tabs, `100% / 768px / 390px` responsive viewport switches, and fullscreen preview.
 2. **Open Artifact Multi-Artboard Canvases**
-   - Follow `references/open-artifact.md` for Open Artifact v3 folders (`project/canvas.json` + multiple `*.dc.html` artboards) under `docs/specs/<slug>/design/` or `.lumine/project.json`'s `design.openArtifactDir`.
+   - Follow `references/open-artifact.md` for Open Artifact v3 folders (`project/canvas.json` + `*.dc.html` artboards) under `docs/plans/<slug>/design/` or `design.openArtifactDir` (default `docs/plans`).
    - Validate structure with `./.lumine/cli check design <dir>`.
 3. **In-Place Frontend UI**
-   - Build or refine real components/routes directly in the frontend codebase and register them inside `spec.md` with a `lumine-view` `design-showcase` (`kind: in-place`) listing `label`, `routeUrl`, `componentPath`, and `states` (`default`, `loading`, `empty`, `error`).
-   - The workbench renders interactive cards with 1-click live route launch and component source inspection.
+   - Build or update real components/routes directly in the frontend app and register them in `spec.md` using `lumine-view` `design-showcase` (`kind: in-place`) with `label`, `routeUrl`, `componentPath`, and `states`.
 
-## Quality Standards
+## Quality & Write-Back Rules
 
-- Cover default, loading, empty, error, and responsive narrow-viewport states with real copy (no `TODO` / `placeholder`).
-- After human review, write confirmed UI decisions and constraints back into `docs/specs/<slug>/spec.md` before `lumine-run` starts.
+- Cover normal, empty, loading, error, and narrow-viewport states with zero user-visible placeholders (`TODO`, `placeholder`).
+- After human design confirmation, write finalized relative links (e.g. `[Workbench Overview](./design/01-overview.html)`) and key interaction decisions back into `docs/plans/<slug>/spec.md` so reviewers can jump straight from `spec.md` into the Interactive Design Stage.

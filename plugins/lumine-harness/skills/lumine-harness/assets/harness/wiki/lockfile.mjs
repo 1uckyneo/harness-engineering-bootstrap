@@ -42,14 +42,14 @@ function writeWikiLock(root, lock) {
 	};
 	atomicWrite(containedPath(root, WIKI_LOCK_PATH, false), `${JSON.stringify(normalized, null, 2)}\n`);
 }
-function computeDocLockEntry(root, config, doc, syncedAt = new Date().toISOString(), fileCache = new Map()) {
+function computeDocLockEntry(root, config, doc, syncedAt = new Date().toISOString(), fileCache = new Map(), ignoreCache) {
 	const sources = {};
 	for (const source of doc.sources) {
 		const fileKey = `${source.repoId}:${source.path}`;
 		let file = fileCache.get(fileKey);
 		if (file === undefined) {
 			try {
-				const absolute = sourcePath(root, config, source.repoId, source.path);
+				const absolute = sourcePath(root, config, source.repoId, source.path, ignoreCache);
 				if (!existsSync(absolute) || !statSync(absolute).isFile() || statSync(absolute).size > 2e6) {
 					file = null;
 				} else {
@@ -108,13 +108,13 @@ function readLegacyObservationFreshness(root, doc) {
 		return null;
 	}
 }
-function evaluateDocFreshness(root, config, doc, lock, fileCache = new Map()) {
+function evaluateDocFreshness(root, config, doc, lock, fileCache = new Map(), ignoreCache) {
 	const staleSources = [];
 	const readCached = (source) => {
 		const fileKey = `${source.repoId}:${source.path}`;
 		if (fileCache.has(fileKey)) return fileCache.get(fileKey) ?? null;
 		try {
-			const absolute = sourcePath(root, config, source.repoId, source.path);
+			const absolute = sourcePath(root, config, source.repoId, source.path, ignoreCache);
 			if (!existsSync(absolute) || !statSync(absolute).isFile() || statSync(absolute).size > 2e6) {
 				fileCache.set(fileKey, null);
 				return null;

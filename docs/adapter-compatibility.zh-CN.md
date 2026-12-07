@@ -31,7 +31,7 @@ OpenCode 在自身 Runtime 中嵌入 Harness Core，需要分别核实 API 兼�
 
 这些差异不是把 `.codex` 改成另一个目录名就能解决。不同 Agent 的 Hook 没有统一协议：配置位置、事件名称、触发时机和返回值都可能不同；有的 Hook 可以阻断当前动作并向 Agent 反馈，有的只能在动作结束后收到通知；失败时也可能分别采用默认阻断或默认放行。Lumine Harness 的 Adapter 可以把已有协议转换为统一的 Harness 语义，但不能补出宿主本身没有提供的生命周期能力。
 
-Stop Gate 在本轮真正结束前执行。它可以读取 `WORK_STATUS`、检查当前任务与请求模式，并据此允许结束、要求继续，或把需要决策、凭据和人工操作的事项交还给人。结束后的日志或通知事件不能替代它。
+Stop Gate 在本轮真正结束前执行。它基于真实工作区改动与 `./.lumine/cli verify` 验证回执决定允许结束、要求继续，或把需要决策、凭据和人工操作的事项交还给人。结束后的日志或通知事件不能替代它。
 
 | 情况 | Agent | 对使用者的影响 |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ Skill 发现方式和 Hook 能力改变自动化方式，不改变 Spec、Plan�
 
 ## 当前请求的识别
 
-Lumine v3 在全部宿主上统一采用无状态工作区指纹门禁：纯问答、规划或无新增代码改动的轮次静默放行，不再要求 `WORK_STATUS` 行或 `session begin` 仪式；一旦改动源码文件，门禁核验与当前工作区指纹匹配的 `./.lumine/cli verify` 回执，未验证时仅给出一次性提醒并在同指纹下自动熔断交由人类决策。社区宿主的协议测试不等于真实宿主运行，专项证据见 [v3 四维验收矩阵](specs/archive/lumine-workbench-v3/validation.md)。
+Lumine v3.1 在全部宿主上统一采用无状态工作区指纹门禁与被动宿主观察：纯问答、规划或无新增代码改动的轮次静默放行，不再依赖 `WORK_STATUS` 文本协议或手动探针；真实宿主每次触发 Hook 时自动被动记录观察证据（`.lumine/local/runtime/observations/<product>.json`）；一旦改动源码文件，门禁核验与当前工作区指纹匹配的 `./.lumine/cli verify` 回执，未验证时仅给出一次性提醒并在同指纹下自动熔断交由人类决策。社区宿主的协议测试不等于真实宿主运行，专项证据见 [v3 分层验收记录](plans/archive/lumine-workbench-v3/validation/README.md)。
 
 ## 新版知识编排
 

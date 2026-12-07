@@ -4,7 +4,7 @@
 
 ## 创建一个设计
 
-1. 从 Harness 根读取 `.lumine/project.json` 的 `design.openArtifactDir`。未配置时使用 `docs/design-docs/artifacts`。在这个父目录中为每项独立设计选择一个子目录，例如 `排期调整/`。先检查目标，已有设计走下方接手流程。设置目录本身不需要预建空画布。
+1. 从 Harness 根读取 `.lumine/project.json` 的 `design.openArtifactDir`。未配置时默认放在方案包 `docs/plans/<slug>/design/` 下（父目录默认 `docs/plans`）。在这个父目录中为每项独立设计选择一个子目录，例如 `docs/plans/<slug>/design/canvas/`。先检查目标，已有设计走下方接手流程。设置目录本身不需要预建空画布。
 2. 需要创作或编辑画布时，按当前环境实际提供的 Open Artifact Skill 和接口执行。通过 `Artifact` 的 `publish` 操作创建 `open-artifact://type/design`，把已确定的完整设计子目录作为 `folder`。从 Harness 根解析路径，核对返回的 `root` 确实指向目标。这项选择仅适用于设计；保留已有 Open Artifact 工作区设置及其他类型产物的位置。
 3. 让 Spec 指向实际文件，例如 `排期调整/project/canvas.json` 和获准使用的画板。在同一文件夹保留完整的 `project/`、引用的 `_blobs/` 和配套资源，包括实际使用的 `project/ds/`。保留原有忽略规则；核对需要共享的文件已被 Git 收录。评论若要共享先核对内容；本地注册信息、请求通道、分享配置和服务端历史不进入交接。
 

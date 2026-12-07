@@ -1,0 +1,953 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { parse as parseYaml } from '../vendor/yaml.ts';
+import { loadProjectConfig, resolveProjectPath } from './project-config.ts';
+import { parseViewBlock, viewFences } from '../wiki/view-blocks.ts';
+import type { ContractIssue } from './documents.ts';
+
+export type PlanStatus = 'draft' | 'spec-review' | 'design-review' | 'tasks-ready' | 'in-progress' | 'verified' | 'archived';
+export type AcceptanceDimStatus = 'passed' | 'failed' | 'pending' | 'na';
+export type HumanAcceptanceStatus = 'approved' | 'pending' | 'na';
+
+export interface AcceptanceItem {
+  acId: string;
+  title: string;
+  description: string;
+  automated: AcceptanceDimStatus;
+  runtime: AcceptanceDimStatus;
+  knowledge: AcceptanceDimStatus;
+  human: HumanAcceptanceStatus;
+  evidenceNote?: string;
+}
+
+export interface PlanDesignBoard {
+  id: string;
+  label: string;
+  kind: 'html-prototype' | 'open-artifact-board' | 'in-place-ui';
+  filePath?: string;
+  canvasDir?: string;
+  routeUrl?: string;
+  componentPath?: string;
+  states?: string[];
+  note?: string;
+  staticUrl?: string;
+}
+
+export interface PlanSubSpec {
+  slug: string;
+  title: string;
+  path: string;
+  markdown: string;
+}
+
+export interface PlanValidationAsset {
+  name: string;
+  path: string;
+  kind: 'image' | 'evidence';
+  mimeType: string;
+  staticUrl?: string;
+}
+
+export interface PlanTasksSummary {
+  total: number;
+  done: number;
+  pending: number;
+}
+
+export interface LatestVerifySummary {
+  ok: boolean;
+  verifiedAt: string;
+  workspaceFingerprint: string;
+  changedCodeCount: number;
+  needsSyncDocs: string[];
+  checks: Array<{ name: string; ok: boolean; summary: string }>;
+}
+
+export interface PlanPackage {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  status: PlanStatus;
+  mode: 'package' | 'multi' | 'single' | 'legacy';
+  archived: boolean;
+  updatedAt: string;
+  rootPath: string;
+  specMarkdown?: string;
+  specPath?: string;
+  subSpecs: PlanSubSpec[];
+  tasksMarkdown?: string;
+  tasksPath?: string;
+  tasksSummary?: PlanTasksSummary;
+  validationMarkdown?: string;
+  validationPath?: string;
+  validationAssets: PlanValidationAsset[];
+  designBoards: PlanDesignBoard[];
+  acceptance: AcceptanceItem[];
+}
+
+const slash = (value: string): string => value.split(path.sep).join('/');
+const SAFE_SLUG = /^[a-z0-9][a-z0-9._-]{0,119}$/i;
+
+const ASSET_MIME: Record<string, { kind: 'image' | 'evidence'; mimeType: string }> = {
+  '.png': { kind: 'image', mimeType: 'image/png' },
+  '.jpg': { kind: 'image', mimeType: 'image/jpeg' },
+  '.jpeg': { kind: 'image', mimeType: 'image/jpeg' },
+  '.webp': { kind: 'image', mimeType: 'image/webp' },
+  '.svg': { kind: 'image', mimeType: 'image/svg+xml' },
+  '.json': { kind: 'evidence', mimeType: 'application/json; charset=utf-8' },
+  '.txt': { kind: 'evidence', mimeType: 'text/plain; charset=utf-8' },
+  '.log': { kind: 'evidence', mimeType: 'text/plain; charset=utf-8' }
+};
+
+function parseFrontmatter(markdown: string): { meta: Record<string, unknown>; body: string } {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(markdown);
+  if (!match) return { meta: {}, body: markdown };
+  try {
+    const parsed = parseYaml(match[1], { maxAliasCount: 0, uniqueKeys: true });
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return { meta: parsed as Record<string, unknown>, body: markdown.slice(match[0].length) };
+    }
+  } catch { /* fallback to empty frontmatter */ }
+  return { meta: {}, body: markdown.slice(match[0].length) };
+}
+
+function firstHeading(body: string, fallback: string): string {
+  return /^#\s+(.+?)\s*#*\s*$/m.exec(body)?.[1]?.trim() || fallback;
+}
+
+function firstParagraph(body: string): string {
+  for (const line of body.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || /^(?:#|>|```|~~~|\||[-*+]\s|<!--|<a\s)/.test(trimmed)) continue;
+    return trimmed.slice(0, 280);
+  }
+  return '';
+}
+
+function normalizeStatus(value: unknown, archived: boolean): PlanStatus {
+  if (archived) return 'archived';
+  const raw = String(value ?? 'draft').toLowerCase();
+  if (['draft', 'spec-review', 'design-review', 'tasks-ready', 'in-progress', 'verified', 'archived'].includes(raw)) {
+    return raw as PlanStatus;
+  }
+  if (raw === 'plan-ready') return 'tasks-ready';
+  if (raw === 'active' || raw === 'ready') return 'in-progress';
+  if (raw === 'completed' || raw === 'historical') return 'archived';
+  return 'draft';
+}
+
+function normalizeDim(value: string | undefined): AcceptanceDimStatus {
+  const v = (value ?? '').trim().toLowerCase();
+  if (/^(?:pass|passed|ok|yes|通过|已通过|✓|✅)$/.test(v)) return 'passed';
+  if (/^(?:fail|failed|no|失败|未通过|✗|❌)$/.test(v)) return 'failed';
+  if (/^(?:na|n\/a|不适用|-|—)$/.test(v)) return 'na';
+  return 'pending';
+}
+
+function normalizeHumanDim(value: string | undefined): HumanAcceptanceStatus {
+  const v = (value ?? '').trim().toLowerCase();
+  if (/^(?:approved|passed|pass|ok|yes|已验收|已确认|通过|✓|✅)$/.test(v)) return 'approved';
+  if (/^(?:na|n\/a|不适用|-|—)$/.test(v)) return 'na';
+  return 'pending';
+}
+
+function parseTasksSummary(markdown?: string): PlanTasksSummary | undefined {
+  if (!markdown) return undefined;
+  let done = 0;
+  let pending = 0;
+  let fenced = false;
+  for (const line of markdown.split(/\r?\n/)) {
+    if (/^\s*(?:```|~~~)/.test(line)) { fenced = !fenced; continue; }
+    if (fenced) continue;
+    const match = /^\s*[-*+]\s+\[([ xX])\]\s+/.exec(line);
+    if (!match) continue;
+    if (match[1].toLowerCase() === 'x') done++;
+    else pending++;
+  }
+  if (done + pending === 0) return undefined;
+  return { total: done + pending, done, pending };
+}
+
+function parseAcceptanceCriteria(specMarkdowns: string[], validationMarkdown?: string): AcceptanceItem[] {
+  const rows: AcceptanceItem[] = [];
+  for (const markdown of specMarkdowns) {
+    const { body } = parseFrontmatter(markdown);
+    const lines = body.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const heading = /^#{2,4}\s+(AC-[A-Za-z0-9_-]+)\s*[:：\-—]?\s*(.*)$/.exec(lines[i].trim());
+      if (!heading) continue;
+      const acId = heading[1].trim();
+      if (rows.some((r) => r.acId === acId)) continue;
+      const title = heading[2].trim() || acId;
+      const descLines: string[] = [];
+      for (let j = i + 1; j < lines.length; j++) {
+        if (/^#{1,4}\s+/.test(lines[j])) break;
+        if (lines[j].trim() && !/^<!--/.test(lines[j].trim())) descLines.push(lines[j].trim());
+        if (descLines.length >= 3) break;
+      }
+      rows.push({
+        acId,
+        title,
+        description: descLines.join(' ').slice(0, 320),
+        automated: 'pending',
+        runtime: 'pending',
+        knowledge: 'pending',
+        human: 'pending'
+      });
+    }
+  }
+
+  const ensureRow = (acId: string, fallbackTitle?: string): AcceptanceItem => {
+    let row = rows.find((r) => r.acId === acId);
+    if (!row) {
+      row = {
+        acId,
+        title: fallbackTitle?.trim() || acId,
+        description: '',
+        automated: 'pending',
+        runtime: 'pending',
+        knowledge: 'pending',
+        human: 'pending'
+      };
+      rows.push(row);
+    }
+    return row;
+  };
+
+  const combined = [validationMarkdown ?? '', ...specMarkdowns].join('\n');
+  for (const line of combined.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    // 1. Markdown table row
+    if (trimmed.startsWith('|')) {
+      const cells = trimmed.split('|').slice(1, -1).map((c) => c.trim());
+      if (cells.length < 5) continue;
+      const acMatch = /^(AC-[A-Za-z0-9_-]+)\b/.exec(cells[0]);
+      if (!acMatch) continue;
+      const acId = acMatch[1];
+      const row = ensureRow(acId, cells[0].replace(/^AC-[A-Za-z0-9_-]+\s*[:：\-—]?\s*/, ''));
+      const offset = cells.length >= 6 && !/^(?:pass|passed|fail|failed|pending|na|n\/a|通过|失败|待|不适用|✓|✅|❌|-|—)/i.test(cells[1]) ? 1 : 0;
+      row.automated = normalizeDim(cells[1 + offset]);
+      row.runtime = normalizeDim(cells[2 + offset]);
+      row.knowledge = normalizeDim(cells[3 + offset]);
+      row.human = normalizeHumanDim(cells[4 + offset]);
+      const noteCell = cells[5 + offset];
+      if (noteCell) row.evidenceNote = noteCell;
+      continue;
+    }
+    // 2. Concise bullet format: - **AC-001**：自动化 passed · 运行 na · 知识 passed · 人工 pending（备注）
+    const bullet = /^[-*+]\s+\*{0,2}(AC-[A-Za-z0-9_-]+)\*{0,2}\s*[:：]\s*(.+)$/.exec(trimmed);
+    if (bullet) {
+      const acId = bullet[1];
+      const rest = bullet[2];
+      const row = ensureRow(acId);
+      const extract = (pattern: RegExp) => pattern.exec(rest)?.[1];
+      const autoVal = extract(/(?:自动化(?:测试)?|automated)\s*[:=：]?\s*([A-Za-z/_-]+|通过|已通过|失败|未通过|待[A-Za-z\u4e00-\u9fa5]*|不适用|✓|✅|❌|—)/i);
+      const runVal = extract(/(?:真实运行|运行(?:\/实机)?|runtime)\s*[:=：]?\s*([A-Za-z/_-]+|通过|已通过|失败|未通过|待[A-Za-z\u4e00-\u9fa5]*|不适用|✓|✅|❌|—)/i);
+      const knowVal = extract(/(?:知识同步|知识|knowledge)\s*[:=：]?\s*([A-Za-z/_-]+|通过|已通过|失败|未通过|待[A-Za-z\u4e00-\u9fa5]*|不适用|✓|✅|❌|—)/i);
+      const humVal = extract(/(?:人工验收|人类验收|人工|human)\s*[:=：]?\s*([A-Za-z/_-]+|已验收|已确认|通过|待[A-Za-z\u4e00-\u9fa5]*|不适用|✓|✅|—)/i);
+      if (autoVal) row.automated = normalizeDim(autoVal);
+      if (runVal) row.runtime = normalizeDim(runVal);
+      if (knowVal) row.knowledge = normalizeDim(knowVal);
+      if (humVal) row.human = normalizeHumanDim(humVal);
+      const noteMatch = /(?:—|--|\|)\s*(.+)$/.exec(rest);
+      if (noteMatch?.[1]?.trim()) row.evidenceNote = noteMatch[1].trim();
+    }
+  }
+  return rows;
+}
+
+function discoverHtmlFiles(root: string, dirRelative: string): string[] {
+  const absolute = resolveProjectPath(root, dirRelative, 'plan design directory');
+  if (!existsSync(absolute) || !statSync(absolute).isDirectory()) return [];
+  const found: string[] = [];
+  const visit = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isSymbolicLink() || entry.name.startsWith('.')) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === 'node_modules' || entry.name === '_blobs' || entry.name === 'validation') continue;
+        visit(full);
+      } else if (entry.isFile() && /\.html?$/i.test(entry.name) && !entry.name.endsWith('.dc.html')) {
+        found.push(slash(path.relative(root, full)));
+      }
+    }
+  };
+  visit(absolute);
+  return found.sort();
+}
+
+function discoverValidationAssets(root: string, validationDirRel: string): PlanValidationAsset[] {
+  const absDir = resolveProjectPath(root, validationDirRel, 'plan validation directory');
+  if (!existsSync(absDir) || !statSync(absDir).isDirectory()) return [];
+  const assets: PlanValidationAsset[] = [];
+  const visit = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isSymbolicLink() || entry.name.startsWith('.')) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === 'node_modules') continue;
+        visit(full);
+      } else if (entry.isFile()) {
+        if (/^(?:README|validation)\.md$/i.test(entry.name)) continue;
+        const ext = path.extname(entry.name).toLowerCase();
+        const info = ASSET_MIME[ext];
+        if (!info) continue;
+        assets.push({
+          name: slash(path.relative(absDir, full)),
+          path: slash(path.relative(root, full)),
+          kind: info.kind,
+          mimeType: info.mimeType
+        });
+      }
+    }
+  };
+  visit(absDir);
+  return assets.sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
+}
+
+function readOpenArtifactCanvasBoards(root: string, canvasRelDir: string): PlanDesignBoard[] {
+  const boards: PlanDesignBoard[] = [];
+  try {
+    const normalized = canvasRelDir.replace(/\/project\/canvas\.json$/, '').replace(/\/canvas\.json$/, '');
+    const projectDir = resolveProjectPath(root, path.posix.join(normalized, 'project'), 'canvas project');
+    const manifestPath = resolveProjectPath(root, path.posix.join(normalized, 'project', 'canvas.json'), 'canvas manifest');
+    if (!existsSync(manifestPath)) return boards;
+    const canvas = JSON.parse(readFileSync(manifestPath, 'utf8')) as { v?: number; boards?: Record<string, { name?: string; title?: string }>; order?: string[] };
+    if (canvas?.v !== 3 || !canvas.boards || typeof canvas.boards !== 'object') return boards;
+    const keys = Array.isArray(canvas.order) && canvas.order.length
+      ? [...new Set([...canvas.order.filter((k) => k in canvas.boards!), ...Object.keys(canvas.boards)])]
+      : Object.keys(canvas.boards);
+    for (const key of keys) {
+      if (!key.endsWith('.dc.html') || key.includes('..') || key.includes('\\') || path.isAbsolute(key)) continue;
+      const full = path.join(projectDir, key);
+      if (!existsSync(full) || !statSync(full).isFile()) continue;
+      const info = canvas.boards[key];
+      const label = info?.title || info?.name || path.posix.basename(key, '.dc.html');
+      boards.push({
+        id: `oa-${key.replace(/[^a-zA-Z0-9_-]+/g, '-')}`,
+        label,
+        kind: 'open-artifact-board',
+        filePath: slash(path.relative(root, full)),
+        canvasDir: normalized
+      });
+    }
+  } catch { /* ignore unreadable canvas */ }
+  return boards;
+}
+
+function extractDesignBoardsFromMarkdown(root: string, markdown: string, baseDirRel: string, existing: PlanDesignBoard[]): void {
+  const addUnique = (board: PlanDesignBoard) => {
+    if (existing.some((item) => item.id === board.id || (board.filePath && item.filePath === board.filePath))) return;
+    existing.push(board);
+  };
+  const { meta, body } = parseFrontmatter(markdown);
+
+  if (typeof meta.openArtifact === 'string' && meta.openArtifact.trim()) {
+    for (const board of readOpenArtifactCanvasBoards(root, meta.openArtifact.trim())) addUnique(board);
+  }
+  if (Array.isArray(meta.inPlace)) {
+    for (const [idx, item] of meta.inPlace.entries()) {
+      if (!item || typeof item !== 'object') continue;
+      const entry = item as Record<string, unknown>;
+      addUnique({
+        id: `inplace-meta-${idx + 1}`,
+        label: String(entry.label ?? entry.componentPath ?? `In-place UI ${idx + 1}`),
+        kind: 'in-place-ui',
+        ...(typeof entry.routeUrl === 'string' ? { routeUrl: entry.routeUrl } : {}),
+        ...(typeof entry.componentPath === 'string' ? { componentPath: entry.componentPath } : {}),
+        ...(Array.isArray(entry.states) ? { states: entry.states.map(String) } : {}),
+        ...(typeof entry.note === 'string' ? { note: entry.note } : {})
+      });
+    }
+  }
+
+  for (const fence of viewFences(body)) {
+    let block: ReturnType<typeof parseViewBlock>;
+    try { block = parseViewBlock(fence.value); } catch { continue; }
+    if (block.type !== 'design-showcase') continue;
+    for (const [idx, item] of block.items.entries()) {
+      if (block.kind === 'open-artifact' && item.path) {
+        const resolved = item.path.startsWith('./') || item.path.startsWith('../')
+          ? path.posix.normalize(path.posix.join(baseDirRel, item.path))
+          : item.path;
+        const canvasBoards = readOpenArtifactCanvasBoards(root, resolved);
+        if (canvasBoards.length) {
+          for (const b of canvasBoards) addUnique({ ...b, note: item.note ?? b.note });
+        } else {
+          addUnique({
+            id: `${block.id}-${idx + 1}`,
+            label: item.label,
+            kind: 'open-artifact-board',
+            canvasDir: resolved,
+            ...(item.note ? { note: item.note } : {})
+          });
+        }
+      } else if (block.kind === 'html-prototypes' && item.path) {
+        const resolved = item.path.startsWith('./') || item.path.startsWith('../')
+          ? path.posix.normalize(path.posix.join(baseDirRel, item.path))
+          : (existsSync(path.resolve(root, baseDirRel, item.path)) ? path.posix.join(baseDirRel, item.path) : item.path);
+        addUnique({
+          id: `${block.id}-${idx + 1}`,
+          label: item.label,
+          kind: 'html-prototype',
+          filePath: resolved,
+          ...(item.states ? { states: item.states } : {}),
+          ...(item.note ? { note: item.note } : {})
+        });
+      } else if (block.kind === 'in-place') {
+        addUnique({
+          id: `${block.id}-${idx + 1}`,
+          label: item.label,
+          kind: 'in-place-ui',
+          ...(item.routeUrl ? { routeUrl: item.routeUrl } : {}),
+          ...(item.componentPath ? { componentPath: item.componentPath } : {}),
+          ...(item.states ? { states: item.states } : {}),
+          ...(item.note ? { note: item.note } : {})
+        });
+      }
+    }
+  }
+}
+
+function readPackageDir(root: string, slug: string, dirRel: string, archived: boolean, legacy = false): PlanPackage | null {
+  const absDir = resolveProjectPath(root, dirRel, 'plan package');
+  const readIf = (relName: string): { path: string; text: string; mtimeMs: number } | undefined => {
+    const file = path.join(absDir, relName);
+    if (!existsSync(file) || !statSync(file).isFile()) return undefined;
+    return { path: slash(path.join(dirRel, relName)), text: readFileSync(file, 'utf8'), mtimeMs: statSync(file).mtimeMs };
+  };
+
+  const specFile = readIf('spec.md') ?? readIf('README.md');
+  const tasksFile = readIf('tasks.md') ?? readIf('plan.md');
+  const validationFile = readIf('validation/README.md') ?? readIf('validation.md');
+  const validationDirAbs = path.join(absDir, 'validation');
+  const validationAssets = existsSync(validationDirAbs) && statSync(validationDirAbs).isDirectory()
+    ? discoverValidationAssets(root, path.posix.join(dirRel, 'validation'))
+    : [];
+
+  const subSpecs: PlanSubSpec[] = [];
+  const specsDirAbs = path.join(absDir, 'specs');
+  let latestSubSpecMtime = 0;
+  if (existsSync(specsDirAbs) && statSync(specsDirAbs).isDirectory()) {
+    for (const entry of readdirSync(specsDirAbs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!entry.isFile() || !entry.name.endsWith('.md') || entry.name.startsWith('.')) continue;
+      const full = path.join(specsDirAbs, entry.name);
+      const md = readFileSync(full, 'utf8');
+      const { meta, body } = parseFrontmatter(md);
+      const subSlug = path.basename(entry.name, '.md');
+      const title = typeof meta.title === 'string' && meta.title.trim() ? meta.title.trim() : firstHeading(body, subSlug);
+      latestSubSpecMtime = Math.max(latestSubSpecMtime, statSync(full).mtimeMs);
+      subSpecs.push({
+        slug: subSlug,
+        title,
+        path: slash(path.join(dirRel, 'specs', entry.name)),
+        markdown: md
+      });
+    }
+  }
+
+  const htmlFiles = discoverHtmlFiles(root, dirRel);
+  if (!specFile && !subSpecs.length && !tasksFile && !validationFile && !htmlFiles.length) return null;
+
+  const primary = specFile ?? tasksFile ?? validationFile;
+  const parsed = primary ? parseFrontmatter(primary.text) : { meta: {}, body: '' };
+  const id = typeof parsed.meta.id === 'string' && parsed.meta.id.trim() ? parsed.meta.id.trim() : slug;
+  const title = typeof parsed.meta.title === 'string' && parsed.meta.title.trim() ? parsed.meta.title.trim() : firstHeading(parsed.body, slug);
+  const summary = typeof parsed.meta.summary === 'string' && parsed.meta.summary.trim() ? parsed.meta.summary.trim() : firstParagraph(parsed.body);
+
+  const designBoards: PlanDesignBoard[] = htmlFiles.map((filePath, index) => ({
+    id: `proto-${index + 1}-${path.posix.basename(filePath, path.posix.extname(filePath)).replace(/[^a-zA-Z0-9_-]+/g, '-')}`,
+    label: path.posix.basename(filePath, path.posix.extname(filePath)).replace(/[-_]+/g, ' '),
+    kind: 'html-prototype',
+    filePath
+  }));
+
+  const findNestedCanvases = (dir: string): string[] => {
+    if (!existsSync(dir) || !statSync(dir).isDirectory()) return [];
+    const found: string[] = [];
+    if (existsSync(path.join(dir, 'project', 'canvas.json'))) {
+      found.push(slash(path.relative(root, dir)));
+    }
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.isSymbolicLink() || entry.name.startsWith('.') || entry.name === 'node_modules' || entry.name === '_blobs' || entry.name === 'project') continue;
+      found.push(...findNestedCanvases(path.join(dir, entry.name)));
+    }
+    return found;
+  };
+
+  const config = loadProjectConfig(root);
+  const oaDir = config.design?.openArtifactDir ?? 'docs/plans';
+  const candidateCanvases = [
+    ...findNestedCanvases(path.join(absDir, 'design')),
+    path.posix.join(oaDir, slug),
+  ];
+  for (const candidateCanvas of candidateCanvases) {
+    if (existsSync(path.resolve(root, candidateCanvas, 'project', 'canvas.json'))) {
+      for (const board of readOpenArtifactCanvasBoards(root, candidateCanvas)) {
+        if (!designBoards.some((b) => b.filePath === board.filePath)) designBoards.push(board);
+      }
+    }
+  }
+  if (specFile) extractDesignBoardsFromMarkdown(root, specFile.text, dirRel, designBoards);
+  for (const sub of subSpecs) extractDesignBoardsFromMarkdown(root, sub.markdown, path.posix.dirname(sub.path), designBoards);
+  if (tasksFile) extractDesignBoardsFromMarkdown(root, tasksFile.text, dirRel, designBoards);
+
+  const specMarkdowns = [
+    ...(specFile ? [specFile.text] : []),
+    ...subSpecs.map((s) => s.markdown),
+    ...(!specFile && !subSpecs.length && tasksFile ? [tasksFile.text] : [])
+  ];
+  const acceptance = parseAcceptanceCriteria(specMarkdowns, validationFile?.text);
+  const tasksSummary = parseTasksSummary(tasksFile?.text);
+  const latestMtime = Math.max(specFile?.mtimeMs ?? 0, latestSubSpecMtime, tasksFile?.mtimeMs ?? 0, validationFile?.mtimeMs ?? 0, statSync(absDir).mtimeMs);
+  return {
+    id,
+    slug,
+    title,
+    summary,
+    status: normalizeStatus(parsed.meta.status, archived),
+    mode: legacy ? 'legacy' : subSpecs.length > 0 ? 'multi' : 'package',
+    archived,
+    updatedAt: new Date(latestMtime).toISOString(),
+    rootPath: dirRel,
+    ...(specFile ? { specMarkdown: specFile.text, specPath: specFile.path } : {}),
+    subSpecs,
+    ...(tasksFile ? { tasksMarkdown: tasksFile.text, tasksPath: tasksFile.path } : {}),
+    ...(tasksSummary ? { tasksSummary } : {}),
+    ...(validationFile ? { validationMarkdown: validationFile.text, validationPath: validationFile.path } : {}),
+    validationAssets,
+    designBoards,
+    acceptance
+  };
+}
+
+function readSinglePlanFile(root: string, fileRel: string, archived: boolean, mode: 'single' | 'legacy' = 'single'): PlanPackage {
+  const abs = resolveProjectPath(root, fileRel, 'plan document');
+  const markdown = readFileSync(abs, 'utf8');
+  const { meta, body } = parseFrontmatter(markdown);
+  const slug = path.posix.basename(fileRel, '.md');
+  const id = typeof meta.id === 'string' && meta.id.trim() ? meta.id.trim() : slug;
+  const title = typeof meta.title === 'string' && meta.title.trim() ? meta.title.trim() : firstHeading(body, slug);
+  const summary = typeof meta.summary === 'string' && meta.summary.trim() ? meta.summary.trim() : firstParagraph(body);
+  const designBoards: PlanDesignBoard[] = [];
+  extractDesignBoardsFromMarkdown(root, markdown, path.posix.dirname(fileRel), designBoards);
+  const acceptance = parseAcceptanceCriteria([markdown]);
+  const tasksSummary = parseTasksSummary(markdown);
+  return {
+    id,
+    slug,
+    title,
+    summary,
+    status: normalizeStatus(meta.status, archived),
+    mode,
+    archived,
+    updatedAt: new Date(statSync(abs).mtimeMs).toISOString(),
+    rootPath: fileRel,
+    specMarkdown: markdown,
+    specPath: fileRel,
+    subSpecs: [],
+    ...(tasksSummary ? { tasksSummary } : {}),
+    validationAssets: [],
+    designBoards,
+    acceptance
+  };
+}
+
+export function listPlanPackages(root: string, options: { includeArchived?: boolean; includeLegacy?: boolean } = {}): PlanPackage[] {
+  const results: PlanPackage[] = [];
+  const seenIds = new Set<string>();
+  const pushUnique = (pkg: PlanPackage | null) => {
+    if (!pkg || seenIds.has(pkg.id)) return;
+    seenIds.add(pkg.id);
+    results.push(pkg);
+  };
+
+  const scanDir = (relDir: string, archived: boolean, legacy = false) => {
+    const abs = path.resolve(root, relDir);
+    if (!existsSync(abs) || !statSync(abs).isDirectory()) return;
+    for (const entry of readdirSync(abs, { withFileTypes: true })) {
+      if (entry.isSymbolicLink() || entry.name.startsWith('.')) continue;
+      if (entry.isDirectory()) {
+        if (!archived && entry.name === 'archive') continue;
+        pushUnique(readPackageDir(root, entry.name, path.posix.join(relDir, entry.name), archived, legacy));
+      } else if (entry.isFile() && entry.name.endsWith('.md') && !/^(?:index|README)\.md$/i.test(entry.name)) {
+        pushUnique(readSinglePlanFile(root, path.posix.join(relDir, entry.name), archived, legacy ? 'legacy' : 'single'));
+      }
+    }
+  };
+
+  scanDir('docs/plans', false, false);
+  if (options.includeArchived) scanDir('docs/plans/archive', true, false);
+
+  // Silent read-only fallback for unmigrated projects still using docs/specs/ or v2 docs/product-specs/
+  if (options.includeLegacy !== false) {
+    scanDir('docs/specs', false, true);
+    if (options.includeArchived) scanDir('docs/specs/archive', true, true);
+    for (const legacyDir of ['docs/product-specs', 'docs/exec-plans/active']) {
+      const abs = path.resolve(root, legacyDir);
+      if (!existsSync(abs) || !statSync(abs).isDirectory()) continue;
+      for (const entry of readdirSync(abs, { withFileTypes: true })) {
+        if (!entry.isFile() || !entry.name.endsWith('.md') || /^(?:index|README)\.md$/i.test(entry.name)) continue;
+        pushUnique(readSinglePlanFile(root, path.posix.join(legacyDir, entry.name), false, 'legacy'));
+      }
+    }
+  }
+
+  return results.sort((a, b) => Number(a.archived) - Number(b.archived) || b.updatedAt.localeCompare(a.updatedAt) || a.title.localeCompare(b.title));
+}
+
+export function findPlanPackage(root: string, ref: string): PlanPackage | null {
+  const all = listPlanPackages(root, { includeArchived: true, includeLegacy: true });
+  return all.find((item) => item.id === ref || item.slug === ref || item.rootPath === ref) ?? null;
+}
+
+export function readLatestVerifySummary(root: string): LatestVerifySummary | null {
+  try {
+    const file = resolveProjectPath(root, '.lumine/local/verify-receipt.json', 'verify receipt');
+    if (!existsSync(file)) return null;
+    const raw = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+    if (raw?.schemaVersion !== 1 || typeof raw.ok !== 'boolean' || typeof raw.verifiedAt !== 'string') return null;
+    const checks = Array.isArray(raw.checks)
+      ? raw.checks.map((c: Record<string, unknown>) => ({
+          name: String(c.name ?? ''),
+          ok: Boolean(c.ok),
+          summary: String(c.summary ?? '')
+        }))
+      : [];
+    return {
+      ok: raw.ok,
+      verifiedAt: raw.verifiedAt,
+      workspaceFingerprint: String(raw.workspaceFingerprint ?? ''),
+      changedCodeCount: Number(raw.changedCodeCount ?? 0),
+      needsSyncDocs: Array.isArray(raw.needsSyncDocs) ? raw.needsSyncDocs.map(String) : [],
+      checks
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function createPlanPackage(
+  root: string,
+  slug: string,
+  options: { title?: string; mode?: 'package' | 'multi' | 'single'; locale?: 'zh-CN' | 'en' } = {}
+): { path: string; files: string[]; slug: string } {
+  if (!SAFE_SLUG.test(slug)) throw new Error('PLAN_SLUG_INVALID');
+  const locale = options.locale ?? loadProjectConfig(root).locale;
+  const zh = locale === 'zh-CN';
+  const title = options.title?.trim() || slug;
+  const mode = options.mode ?? 'package';
+
+  if (mode === 'single') {
+    const rel = `docs/plans/${slug}.md`;
+    const abs = resolveProjectPath(root, rel, 'plan file');
+    if (existsSync(abs)) throw new Error(`PLAN_ALREADY_EXISTS:${rel}`);
+    mkdirSync(path.dirname(abs), { recursive: true });
+    const content = zh ? `---
+id: ${slug}
+title: ${title}
+summary: 明确本次变更的目标、关键技术选型、实施任务与分层验收标准。
+status: draft
+---
+
+# ${title}
+
+## 目标与范围
+
+说明要解决的问题、涉及角色与关键边界。
+
+## 关键技术选型
+
+\`\`\`lumine-view
+version: 1
+id: tech-choice
+type: decision
+title: 方案取舍
+choice: 写明本次选定的技术方案
+alternatives:
+  - 备选方案 A
+rationale: 说明为什么选择该方案以及代价边界
+basis: documented
+\`\`\`
+
+## 实施任务
+
+- [ ] 任务一
+- [ ] 任务二
+
+## 分层验收
+
+### AC-001：核心行为可观察通过
+
+说明前提、动作与预期结果。
+
+- **AC-001**：自动化 pending · 运行 pending · 知识 na · 人工 pending — 待运行 \`./.lumine/cli verify\`
+` : `---
+id: ${slug}
+title: ${title}
+summary: Goal, key technical decisions, implementation tasks, and layered acceptance criteria.
+status: draft
+---
+
+# ${title}
+
+## Goal & Scope
+
+Describe the problem, actors, and boundaries.
+
+## Key Technical Decisions
+
+\`\`\`lumine-view
+version: 1
+id: tech-choice
+type: decision
+title: Technical choice
+choice: Chosen technical approach
+alternatives:
+  - Alternative A
+rationale: Why this option fits best and its trade-offs
+basis: documented
+\`\`\`
+
+## Tasks
+
+- [ ] Task 1
+- [ ] Task 2
+
+## Layered Acceptance
+
+### AC-001: Observable core behavior passes
+
+Describe preconditions, actions, and observable outcome.
+
+- **AC-001**: automated pending · runtime pending · knowledge na · human pending — Pending \`./.lumine/cli verify\`
+`;
+    writeFileSync(abs, content, 'utf8');
+    return { path: rel, files: [rel], slug };
+  }
+
+  const dirRel = `docs/plans/${slug}`;
+  const absDir = resolveProjectPath(root, dirRel, 'plan package');
+  if (existsSync(absDir)) throw new Error(`PLAN_ALREADY_EXISTS:${dirRel}`);
+  mkdirSync(path.join(absDir, 'design'), { recursive: true });
+  mkdirSync(path.join(absDir, 'validation'), { recursive: true });
+  if (mode === 'multi') mkdirSync(path.join(absDir, 'specs'), { recursive: true });
+
+  const specRel = `${dirRel}/spec.md`;
+  const tasksRel = `${dirRel}/tasks.md`;
+  const valRel = `${dirRel}/validation/README.md`;
+  const createdFiles = [specRel, tasksRel, valRel];
+
+  const specContent = zh ? `---
+id: ${slug}
+title: ${title}
+summary: 明确产品目标、业务规则、关键技术选型与可观察验收标准。
+status: spec-review
+---
+
+# ${title}
+
+## 目标与范围
+
+说明为谁解决什么问题、包含范围与非目标。
+
+## 场景规则与关键技术选型
+
+可直接在此记录影响产品体验或数据契约的关键技术选型（使用 \`lumine-view\` 的 \`decision\` / \`comparison\` / \`callout\` 块），并在界面定稿后以相对链接回写 [任务清单](./tasks.md) 与设计原型。
+
+## 验收标准
+
+### AC-001：核心场景可观察通过
+
+描述前提条件、用户操作与系统可观察结果。
+` : `---
+id: ${slug}
+title: ${title}
+summary: Product goals, rules, key technical decisions, and observable acceptance criteria.
+status: spec-review
+---
+
+# ${title}
+
+## Goals & Scope
+
+Describe who benefits, in-scope changes, and non-goals.
+
+## Scenarios, Rules & Key Technical Decisions
+
+Document business rules alongside key technical choices, and link finalized prototypes and [implementation tasks](./tasks.md) using relative Markdown links.
+
+## Acceptance Criteria
+
+### AC-001: Core observable scenario passes
+
+Describe preconditions, actions, and expected observable results.
+`;
+
+  const tasksContent = zh ? `---
+id: ${slug}-tasks
+title: ${title} · 实施任务清单
+status: draft
+---
+
+# ${title} · 实施任务清单
+
+## 改动模块与落点
+
+列出受影响仓库、核心模块及文件边界。
+
+## 任务拆解
+
+- [ ] 任务 1：核心实现
+- [ ] 任务 2：补充自动化测试与验证
+- [ ] 任务 3：将已交付功能升格进 \`docs/repowiki/features/\` 并归档本包
+
+## 验证安排
+
+说明 \`./.lumine/cli verify\` 命令、真实运行抽查与人工确认项。
+` : `---
+id: ${slug}-tasks
+title: ${title} · Implementation Tasks
+status: draft
+---
+
+# ${title} · Implementation Tasks
+
+## Affected Modules
+
+List affected repositories, modules, and file boundaries.
+
+## Task Checklist
+
+- [ ] Task 1: Core implementation
+- [ ] Task 2: Automated tests and verification
+- [ ] Task 3: Promote delivered features into \`docs/repowiki/features/\` and archive this package
+
+## Verification Plan
+
+List \`./.lumine/cli verify\` checks, live runtime checks, and human confirmation items.
+`;
+
+  const valContent = zh ? `---
+id: ${slug}-validation
+title: ${title} · 分层验收记录
+status: draft
+---
+
+# ${title} · 分层验收记录
+
+> 客观自动化结果以 \`./.lumine/cli verify\` 实时回执为准；人工验收项仅可由人类确认后填写。
+
+| 验收项 | 自动化测试 | 真实运行 | 知识同步 | 人工验收 | 证据说明 |
+| --- | --- | --- | --- | --- | --- |
+| AC-001 | pending | pending | pending | pending | 待运行 ./.lumine/cli verify |
+` : `---
+id: ${slug}-validation
+title: ${title} · Layered Acceptance Record
+status: draft
+---
+
+# ${title} · Layered Acceptance Record
+
+> Live automated results come from \`./.lumine/cli verify\`; human acceptance may only be marked approved after explicit human sign-off.
+
+| AC | Automated | Runtime | Knowledge | Human | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| AC-001 | pending | pending | pending | pending | Pending ./.lumine/cli verify |
+`;
+
+  writeFileSync(path.join(absDir, 'spec.md'), specContent, 'utf8');
+  writeFileSync(path.join(absDir, 'tasks.md'), tasksContent, 'utf8');
+  writeFileSync(path.join(absDir, 'validation', 'README.md'), valContent, 'utf8');
+
+  if (mode === 'multi') {
+    const subRel = `${dirRel}/specs/01-module.md`;
+    const subContent = zh
+      ? `---\ntitle: 模块一规格\n---\n\n# 模块一规格\n\n描述子模块交互流程、数据契约与上游/下游串联边界。\n`
+      : `---\ntitle: Module 1 Spec\n---\n\n# Module 1 Spec\n\nDescribe this module's user flow, contracts, and integration boundaries.\n`;
+    writeFileSync(path.join(absDir, 'specs', '01-module.md'), subContent, 'utf8');
+    createdFiles.push(subRel);
+  }
+
+  return { path: dirRel, files: createdFiles, slug };
+}
+
+export function archivePlanPackage(root: string, ref: string): { from: string; to: string; id: string } {
+  const pkg = findPlanPackage(root, ref);
+  if (!pkg) throw new Error(`PLAN_NOT_FOUND:${ref}`);
+  if (pkg.archived) throw new Error(`PLAN_ALREADY_ARCHIVED:${pkg.id}`);
+  if (pkg.mode === 'legacy') throw new Error(`PLAN_LEGACY_READONLY:${pkg.id}`);
+
+  const fromAbs = resolveProjectPath(root, pkg.rootPath, 'plan archive source');
+  const archiveBase = resolveProjectPath(root, 'docs/plans/archive', 'plan archive directory');
+  mkdirSync(archiveBase, { recursive: true });
+  const targetName = path.basename(fromAbs);
+  const toRel = path.posix.join('docs/plans/archive', targetName);
+  const toAbs = resolveProjectPath(root, toRel, 'plan archive destination');
+  if (existsSync(toAbs)) throw new Error(`PLAN_ARCHIVE_EXISTS:${toRel}`);
+
+  if (pkg.specPath) {
+    const specAbs = resolveProjectPath(root, pkg.specPath, 'spec markdown');
+    const raw = readFileSync(specAbs, 'utf8');
+    const updated = /^status:\s*[^\n]+$/m.test(raw)
+      ? raw.replace(/^status:\s*[^\n]+$/m, 'status: archived')
+      : raw.replace(/^---\r?\n/, '---\nstatus: archived\n');
+    writeFileSync(specAbs, updated, 'utf8');
+  }
+  renameSync(fromAbs, toAbs);
+  return { from: pkg.rootPath, to: toRel, id: pkg.id };
+}
+
+const HUMAN_CONFIRMATION_HINT = /(?:人工确认|人类确认|用户确认|确认于|签收|approved by|confirmed by|human confirmed|20\d\d-\d\d-\d\d)/i;
+
+export function checkPlanPackages(root: string, targetRef?: string): { ok: boolean; issues: ContractIssue[]; packages: PlanPackage[] } {
+  const packages = targetRef
+    ? (() => { const found = findPlanPackage(root, targetRef); if (!found) throw new Error(`PLAN_NOT_FOUND:${targetRef}`); return [found]; })()
+    : listPlanPackages(root, { includeArchived: false, includeLegacy: false });
+  const issues: ContractIssue[] = [];
+
+  for (const pkg of packages) {
+    for (const board of pkg.designBoards) {
+      if (board.kind === 'html-prototype' && board.filePath) {
+        const abs = resolveProjectPath(root, board.filePath, 'html prototype');
+        if (!existsSync(abs) || !statSync(abs).isFile() || !readFileSync(abs, 'utf8').trim()) {
+          issues.push({ code: 'PLAN_DESIGN_MISSING', path: board.filePath, message: `Missing or empty HTML prototype: ${board.filePath}`, remediation: 'Restore the prototype file or update the design reference.' });
+        }
+      } else if (board.kind === 'open-artifact-board') {
+        if (board.filePath) {
+          const abs = resolveProjectPath(root, board.filePath, 'open-artifact artboard');
+          if (!existsSync(abs) || !statSync(abs).isFile()) {
+            issues.push({ code: 'PLAN_CANVAS_BOARD_MISSING', path: board.filePath, message: `Missing Open Artifact artboard: ${board.filePath}`, remediation: 'Ensure the canvas artboard is present in the handoff directory.' });
+          }
+        } else if (board.canvasDir) {
+          const manifest = path.posix.join(board.canvasDir, 'project', 'canvas.json');
+          if (!existsSync(resolveProjectPath(root, manifest, 'canvas manifest'))) {
+            issues.push({ code: 'PLAN_CANVAS_MISSING', path: manifest, message: `Missing Open Artifact canvas manifest: ${manifest}`, remediation: 'Publish or adopt the canvas directory before handoff.' });
+          }
+        }
+      } else if (board.kind === 'in-place-ui' && board.componentPath) {
+        const cleanPath = board.componentPath.split('#')[0];
+        const abs = resolveProjectPath(root, cleanPath, 'in-place component');
+        if (!existsSync(abs)) {
+          issues.push({ code: 'PLAN_INPLACE_MISSING', path: cleanPath, message: `In-place UI component not found: ${cleanPath}`, remediation: 'Verify the component path listed in design-showcase.' });
+        }
+      }
+    }
+
+    if (!pkg.archived && pkg.mode !== 'legacy') {
+      const hasDocConfirm = Boolean(pkg.validationMarkdown && HUMAN_CONFIRMATION_HINT.test(pkg.validationMarkdown));
+      for (const row of pkg.acceptance) {
+        if (row.human === 'approved' && !hasDocConfirm && !HUMAN_CONFIRMATION_HINT.test(row.evidenceNote ?? '')) {
+          issues.push({
+            code: 'HUMAN_ACCEPTANCE_PREMATURE',
+            path: pkg.validationPath ?? pkg.specPath ?? pkg.rootPath,
+            message: `${row.acId} marks human acceptance as approved on an active plan without a recorded human confirmation note or date.`,
+            remediation: 'Leave human acceptance as pending until the human explicitly confirms, or record the confirmation date/note.'
+          });
+        }
+      }
+    }
+  }
+  return { ok: issues.length === 0, issues, packages };
+}

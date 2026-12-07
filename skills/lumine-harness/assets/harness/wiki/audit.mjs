@@ -110,11 +110,11 @@ function isWallOfTextSection(sectionBody) {
 	}
 	return false;
 }
-function fileStats(root, config, repoId, relative, cache) {
+function fileStats(root, config, repoId, relative, cache, ignoreCache) {
 	const key = `${repoId}:${relative}`;
 	if (cache.has(key)) return cache.get(key) ?? null;
 	try {
-		const absolute = sourcePath(root, config, repoId, relative);
+		const absolute = sourcePath(root, config, repoId, relative, ignoreCache);
 		if (!existsSync(absolute) || !statSync(absolute).isFile() || statSync(absolute).size > 2e6) {
 			cache.set(key, null);
 			return null;
@@ -135,7 +135,7 @@ function fileStats(root, config, repoId, relative, cache) {
 		return null;
 	}
 }
-function checkDocumentSymbolsAndViews(root, document, cache = new Map()) {
+function checkDocumentSymbolsAndViews(root, document, cache = new Map(), ignoreCache) {
 	const config = wikiConfig(root);
 	const issues = [];
 	const sourceById = new Map(document.sources.map((src) => [src.id, src]));
@@ -150,7 +150,7 @@ function checkDocumentSymbolsAndViews(root, document, cache = new Map()) {
 	const checkSymbol = (sourceIdOrSpec, symbol, origin) => {
 		const ref = resolveRef(sourceIdOrSpec, symbol);
 		if (!ref) return;
-		const file = fileStats(root, config, ref.repoId, ref.path, cache);
+		const file = fileStats(root, config, ref.repoId, ref.path, cache, ignoreCache);
 		if (!file) return;
 		if (!locateSourceSymbol(file.text, ref.path, symbol)) {
 			issues.push({
@@ -204,7 +204,7 @@ function checkDocumentSymbolsAndViews(root, document, cache = new Map()) {
 	}
 	return issues;
 }
-function buildWikiAuditReport(root, documents, baseCheck, existingBlueprint) {
+function buildWikiAuditReport(root, documents, baseCheck, existingBlueprint, ignoreCache) {
 	const config = wikiConfig(root);
 	const issues = [...baseCheck.issues];
 	const blueprint = existingBlueprint ?? analyzeWikiBlueprint(root, documents);
@@ -313,7 +313,7 @@ function buildWikiAuditReport(root, documents, baseCheck, existingBlueprint) {
 			const anchored = Boolean(src.symbol || src.startLine !== undefined || codemapAnchoredSourceIds.has(src.id));
 			if (anchored) sourcesAnchored++;
 			else if (path.extname(src.path).toLowerCase() !== ".md") {
-				const stats = fileStats(root, config, src.repoId, src.path, fileCache);
+				const stats = fileStats(root, config, src.repoId, src.path, fileCache, ignoreCache);
 				if (stats && stats.lines > 300) {
 					unanchoredLargeFiles.push(`${src.id}(${src.path}, ${stats.lines}L)`);
 				}

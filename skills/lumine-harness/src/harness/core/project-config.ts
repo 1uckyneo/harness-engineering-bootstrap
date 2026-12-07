@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import type { HarnessProduct } from "./contracts.ts";
 import { isHarnessProduct } from "./products.ts";
@@ -14,7 +14,7 @@ export interface ProjectConfig {
   design: DesignConfig;
   verify?: VerifyConfig;
   repositories: RepositoryConfig[];
-  wiki: { root: string; watchScopes: Array<{ repoId: string; path: string }>; maxCards: number; maxContextChars: number; searchValidationFiles: string[] };
+  wiki: { root: string; watchScopes: Array<{ repoId: string; path: string }>; maxCards: number; maxContextChars: number };
   selectedAdapters: HarnessProduct[];
   extensions: Record<string, unknown>;
   autonomy: { maxContinuationChain: number; noProgressThreshold: number; requestScopeMode: "task-aware" | "strict" };
@@ -49,7 +49,7 @@ export function resolveProjectPath(root: string, relative: string, name = "path"
 // a canvas or changes the editor's settings for other artifact types.
 export function resolveDesignConfig(root: string, raw?: unknown, selectedDir?: string): DesignConfig {
   const design = raw === undefined ? {} : object(raw, "design");
-  const { openArtifactDir: configuredDir = "docs/design-docs/artifacts" } = design;
+  const { openArtifactDir: configuredDir = "docs/plans" } = design;
   const value = selectedDir ?? configuredDir;
   if (typeof value !== "string" || !value.trim() || value !== value.trim() ||
       /[\\:*?"<>|\x00-\x1f\x7f]/.test(value) || path.posix.isAbsolute(value))
@@ -91,7 +91,7 @@ export function loadProjectConfig(root: string): ProjectConfig {
     return { id: repo.id, path: repo.path };
   });
   const wiki = raw.wiki === undefined ? {} : object(raw.wiki, "wiki");
-  const wikiRoot = wiki.root ?? "docs/repo-wiki";
+  const wikiRoot = wiki.root ?? "docs/repowiki";
   if (typeof wikiRoot !== "string") throw new Error("wiki.root must be a relative path");
   resolveProjectPath(root, wikiRoot, "wiki.root");
   const scopes = wiki.watchScopes ?? repositories.map((repo) => ({ repoId: repo.id, path: "." }));
@@ -103,13 +103,6 @@ export function loadProjectConfig(root: string): ProjectConfig {
     resolveProjectPath(resolveProjectPath(root, repo.path), scope.path, "watch scope path");
     return { repoId: repo.id, path: scope.path };
   });
-  const validationFiles = wiki.searchValidationFiles ?? [];
-  if (!Array.isArray(validationFiles) || validationFiles.some((file) => typeof file !== "string" || !/^docs\/validation\/.+\.md$/.test(file) || file.includes("\\") || file.includes("*") || file.split("/").some((part) => part === "." || part === ".." || !part))) throw new Error("wiki.searchValidationFiles must list exact Markdown files under docs/validation");
-  for (const file of validationFiles as string[]) {
-    const absolute = resolveProjectPath(root, file, "wiki.searchValidationFiles path");
-    if (existsSync(absolute) && !statSync(absolute).isFile()) throw new Error("wiki.searchValidationFiles entries must be files");
-  }
-  if (new Set(validationFiles).size !== validationFiles.length) throw new Error("wiki.searchValidationFiles contains duplicates");
   const adapters = raw.selectedAdapters ?? [];
   if (!Array.isArray(adapters) || adapters.some((item) => !isHarnessProduct(item))) throw new Error("selectedAdapters contains an unsupported product");
   const autonomy = raw.autonomy === undefined ? {} : object(raw.autonomy, "autonomy");
@@ -124,7 +117,7 @@ export function loadProjectConfig(root: string): ProjectConfig {
     ...raw, schemaVersion: raw.schemaVersion === 4 ? 4 : raw.schemaVersion === 3 ? 3 : 2, locale, displayName: typeof raw.displayName === "string" ? raw.displayName.trim() : undefined, workflowVersion: raw.workflowVersion === 3 ? 3 : 2, repositories,
     design: resolveDesignConfig(root, raw.design),
     ...(verifyCommands ? { verify: { commands: verifyCommands as string[] } } : {}),
-    wiki: { root: wikiRoot, watchScopes, maxCards: positive(wiki.maxCards, 6, "wiki.maxCards"), maxContextChars: positive(wiki.maxContextChars, 12000, "wiki.maxContextChars"), searchValidationFiles: [...validationFiles] as string[] },
+    wiki: { root: wikiRoot, watchScopes, maxCards: positive(wiki.maxCards, 6, "wiki.maxCards"), maxContextChars: positive(wiki.maxContextChars, 12000, "wiki.maxContextChars") },
     selectedAdapters: [...new Set(adapters)] as HarnessProduct[],
     extensions: raw.extensions === undefined ? {} : object(raw.extensions, "extensions"),
     autonomy: { maxContinuationChain: positive(autonomy.maxContinuationChain, 20, "autonomy.maxContinuationChain"), noProgressThreshold: positive(autonomy.noProgressThreshold, 2, "autonomy.noProgressThreshold"), requestScopeMode }

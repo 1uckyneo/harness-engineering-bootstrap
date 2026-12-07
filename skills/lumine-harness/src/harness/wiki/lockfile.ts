@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { atomicWrite, containedPath, hash, locateSourceSymbol, readJson, sourcePath } from './files.ts';
+import { atomicWrite, containedPath, hash, locateSourceSymbol, readJson, sourcePath, type SourceIgnoreCache } from './files.ts';
 import type { Freshness, KnowledgeDocument, SourceRef, WikiConfig } from './types.ts';
 
 export const WIKI_LOCK_PATH = '.lumine/wiki.lock.json';
@@ -63,7 +63,8 @@ export function computeDocLockEntry(
   config: WikiConfig,
   doc: KnowledgeDocument,
   syncedAt = new Date().toISOString(),
-  fileCache = new Map<string, { text: string; fileHash: string } | null>()
+  fileCache = new Map<string, { text: string; fileHash: string } | null>(),
+  ignoreCache?: SourceIgnoreCache
 ): LockedDocState {
   const sources: Record<string, LockedSourceState> = {};
   for (const source of doc.sources) {
@@ -71,7 +72,7 @@ export function computeDocLockEntry(
     let file = fileCache.get(fileKey);
     if (file === undefined) {
       try {
-        const absolute = sourcePath(root, config, source.repoId, source.path);
+        const absolute = sourcePath(root, config, source.repoId, source.path, ignoreCache);
         if (!existsSync(absolute) || !statSync(absolute).isFile() || statSync(absolute).size > 2_000_000) {
           file = null;
         } else {
@@ -128,14 +129,15 @@ export function evaluateDocFreshness(
   config: WikiConfig,
   doc: KnowledgeDocument,
   lock: WikiLockfile,
-  fileCache = new Map<string, { text: string; fileHash: string } | null>()
+  fileCache = new Map<string, { text: string; fileHash: string } | null>(),
+  ignoreCache?: SourceIgnoreCache
 ): { freshness: Freshness; checkedAt: string | null; staleSources: string[] } {
   const staleSources: string[] = [];
   const readCached = (source: SourceRef): { text: string; fileHash: string } | null => {
     const fileKey = `${source.repoId}:${source.path}`;
     if (fileCache.has(fileKey)) return fileCache.get(fileKey) ?? null;
     try {
-      const absolute = sourcePath(root, config, source.repoId, source.path);
+      const absolute = sourcePath(root, config, source.repoId, source.path, ignoreCache);
       if (!existsSync(absolute) || !statSync(absolute).isFile() || statSync(absolute).size > 2_000_000) {
         fileCache.set(fileKey, null);
         return null;

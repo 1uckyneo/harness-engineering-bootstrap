@@ -1,36 +1,43 @@
 ---
 name: lumine-plan
-description: 规划产品或技术方案，在开工前完成 Grill 澄清、领域建模、Spec 编写、技术选型与实施方案确认，输出对人类友好的 docs/specs/ 方案包与四维验收标准。
+description: 规划产品或技术方案，在开工前完成 Grill 澄清、领域建模、Spec 编写、设计回写与任务清单确认，输出面向人类审阅的 docs/plans/ 方案包与分层验收标准。
 ---
 
-# lumine-plan：开工前方案与计划
+# lumine-plan：开工前规划、澄清、规格与任务拆解
 
-## 定位与原则
+## 核心职责
 
-`lumine-plan` 负责在动手写代码前把需求、边界、关键技术选型和验收标准讲清楚，让人类能在三核工作台（`./.lumine/cli wiki serve` -> `方案与设计`）直观审阅并拍板。
+在真正改动业务代码之前，把模糊想法变成人类在 3 分钟内就能看懂、拍板的 `docs/plans/` 方案与任务包：
 
-- **解除“Spec 禁止写技术选型”的教条**：当关键技术选型（协议、数据存储、核心库、状态模型）直接影响架构成本与长期维护时，可以直接写在 `spec.md` 的「关键技术选型（ADR）」或 `lumine-view` `decision` 卡片中，不必强行拆到另一份文件。
-- **按规模选形态**：
-  - 完整功能/架构变更：创建目录包 `docs/specs/<slug>/`（`spec.md`、`design/`、`plan.md`、`validation.md`）。可通过 `./.lumine/cli spec new <slug> --title "..."` 初始化。
-  - 小改动/单点需求：单文件 `docs/specs/<slug>.md`（`./.lumine/cli spec new <slug> --single`），把目标、技术点与 AC 写在一起即可。
-  - 明确的小范围局部修复或纯问答：直接执行，不强制走完整规划流程。
+- **统一入口，按体量自适应**：
+  - **标准功能 / 技术变更**：`docs/plans/<slug>/`（`spec.md`、`[design/]`、`tasks.md`、`[validation/]`），运行 `./.lumine/cli plan new <slug> --title "..."` 初始化。
+  - **大型多模块串联需求**：`docs/plans/<slug>/`（总览 `spec.md` + 分模块 `specs/*.md` + 共用 `design/` + 统一 `tasks.md` + `validation/`），运行 `./.lumine/cli plan new <slug> --multi --title "..."` 初始化。
+  - **小改动 / 单点需求**：单文件 `docs/plans/<slug>.md`（`./.lumine/cli plan new <slug> --single`），把目标、技术点、任务复选框与验收标准写在一份文件里。
+  - 完整目录边界与写法规范见 `references/spec-and-tasks.md`。
 
-## 工作流程
+## 推荐工作流（Spec → 按需 Design → Tasks）
 
-1. **澄清与建模（按需）**：需求存在歧义或复杂领域概念时，参考 `references/grill.md` 与 `vendor/` 方法模块，通过聚焦提问对齐边界、核心实体、状态流转与不变量。
-2. **编写对人友好的 Spec（`spec.md`）**：
-   - 使用清晰的 YAML Frontmatter（`title`, `status: spec-review`, `summary`）。
-   - 用 Mermaid 流程图/时序图、表格、`lumine-view`（`decision` / `comparison` / `callout`）呈现结构与取舍，而不是平铺大段文字。
-   - 定义可追溯的验收标准（`### AC-01: ...`、`### AC-02: ...`），明确每条 AC 需要的四维验证（自动化测试、运行/实机、知识同步、人类验收）。
-3. **衔接设计（按需）**：涉及页面布局、复杂交互或视觉改版时，转交 `lumine-design` 在 `docs/specs/<slug>/design/` 生成多板 HTML 原型、Open Artifact 画布或原位前端页面，并将确认结论回写同一 Spec。
-4. **实施方案（`plan.md` 或内联在 `spec.md`）**：列出改动模块、实现顺序、风险回退与验证命令；小改动可直接写在 `spec.md` 内。
-5. **阶段把关**：按 `references/stage-handoff.md`，开工前将具体方案包与工作台入口呈现给人类审阅确认；确认后再进入 `lumine-run`。
+1. **按需澄清与建模**：
+   - 需求含糊或存在关键产品/边界分歧时，按 `references/grill.md` 与 `vendor/grilling/` 逐项追问澄清，不靠猜测开工。
+   - 涉及复杂业务实体、状态流转或跨模块规则时，按 `vendor/domain-modeling/` 梳理领域模型与不变量。
+2. **编写规格（`spec.md` / `specs/*.md`）**：
+   - 写清背景目标、适用范围与非目标、核心场景与规则、关键技术选型（推荐用 `lumine-view` 的 `decision` / `comparison` / `callout` 卡片，避免强拆独立的 `tech-spec`）。
+   - 定义可观察的验收标准（`### AC-001：...`、`### AC-002：...`），明确哪些项属于自动化、运行/实机、知识同步或人工验收（不适用项标为 `na`，不强凑全绿）。
+3. **按需衔接设计并回写同一份 Spec**：
+   - 涉及界面、复杂交互或视觉改版时，交由 `lumine-design` 在 `docs/plans/<slug>/design/` 生成多板 HTML 原型、Open Artifact 画布或原位前端页面。
+   - 设计确认后，用相对链接把最终原型/画布路径与交互结论回写进 `spec.md`（例如 `[工作台全景原型](./design/01-overview.html)`），工作台阅读 `spec.md` 时可直接点击跳入互动设计舞台预览。
+4. **拆解任务清单（`tasks.md`）**：
+   - 使用 `- [ ]` 复选框列出模块落点、实现顺序、风险回退与验证命令；小改动可直接内联在单文件 `docs/plans/<slug>.md` 中。
+   - 明确收尾动作：交付确认后将长期产品功能升格至 `docs/repowiki/features/`，再归档本方案包。
+5. **人类把关（阶段交接）**：
+   - 遵循 `references/stage-handoff.md`：告知人类可通过 `./.lumine/cli wiki serve` 打开工作台的「方案与计划」标签页审阅规格、点开原型、核对任务与验收清单，确认后再进入 `lumine-run` 实施。
 
 ## 常用命令
 
 ```bash
-./.lumine/cli spec list
-./.lumine/cli spec new <slug> --title "方案标题"
-./.lumine/cli spec check
-./.lumine/cli wiki serve
+./.lumine/cli plan list                         # 查看进行中方案包
+./.lumine/cli plan new <slug> --title "..."     # 创建标准方案包（--multi 创建多模块包，--single 创建单文件）
+./.lumine/cli plan show <slug>                  # 查看单个方案包结构与进度
+./.lumine/cli plan check                        # 检查设计引用与人工验收状态约束
+./.lumine/cli plan archive <slug>               # 交付并升格至 RepoWiki 后整包归档至 docs/plans/archive/
 ```

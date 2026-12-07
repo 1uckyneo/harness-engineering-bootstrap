@@ -6,7 +6,7 @@ import path from "node:path";
 import { adapterStatus, formatAdapterResult } from "../adapter-manager.ts";
 import { observeRuntimeProcess } from "../core/runtime-environment.ts";
 import { resolveHarnessRuntimeRoot } from "../core/runtime-layout.ts";
-import { appendVerificationEvent, beginVerificationRun, verifyRuntimeEvidence } from "../core/verification.ts";
+import { appendVerificationEvent, observationFilePath, verifyRuntimeEvidence } from "../core/verification.ts";
 import { initializeSessionState } from "../core/work-status.ts";
 
 const HARNESS = resolveHarnessRuntimeRoot(import.meta.url);
@@ -26,7 +26,6 @@ function fixture(): string {
 }
 
 function receipt(root: string): { file: string; event: NonNullable<ReturnType<typeof appendVerificationEvent>> } {
-  beginVerificationRun(root, "qoder", { verificationRunId: "runtime-fixture" });
   const input = { product: "qoder" as const, event: "session_start" as const, sessionId: "runtime-test", cwd: root };
   initializeSessionState(root, input);
   const event = appendVerificationEvent(root, input, {
@@ -34,7 +33,7 @@ function receipt(root: string): { file: string; event: NonNullable<ReturnType<ty
     raw: { processRuntime: { runtime: "node", version: "18.20.8", support: "supported" } }
   });
   assert.ok(event);
-  return { file: path.join(root, ".lumine/local/runtime/probes/runtime-fixture/events.jsonl"), event };
+  return { file: observationFilePath(root, "qoder"), event };
 }
 
 test("probe fixtures record the actual current process separately from the product host version", () => {
@@ -54,9 +53,10 @@ test("probe fixtures record the actual current process separately from the produ
 test("legacy receipt fixtures never infer the Hook runtime from the terminal", () => {
   const root = fixture();
   try {
-    const { file, event } = receipt(root);
-    delete event.processRuntime;
-    writeFileSync(file, `${JSON.stringify(event)}\n`, "utf8");
+    const { file } = receipt(root);
+    const store = JSON.parse(readFileSync(file, "utf8"));
+    delete store.events[0].processRuntime;
+    writeFileSync(file, `${JSON.stringify(store, null, 2)}\n`, "utf8");
     assert.equal(verifyRuntimeEvidence(root, "qoder").processRuntime, undefined);
     const result = adapterStatus("qoder", { cwd: root });
     assert.equal(result.products[0].environment.hostProcess.status, "not_observed");
@@ -71,9 +71,10 @@ test("legacy receipt fixtures never infer the Hook runtime from the terminal", (
 test("synthetic unsupported Hook receipts cannot inherit readiness from a supported terminal or stored pass label", () => {
   const root = fixture();
   try {
-    const { file, event } = receipt(root);
-    event.processRuntime = { source: "actual_process", runtime: "node", version: "20.19.0", support: "supported" };
-    writeFileSync(file, `${JSON.stringify(event)}\n`, "utf8");
+    const { file } = receipt(root);
+    const store = JSON.parse(readFileSync(file, "utf8"));
+    store.events[0].processRuntime = { source: "actual_process", runtime: "node", version: "20.19.0", support: "supported" };
+    writeFileSync(file, `${JSON.stringify(store, null, 2)}\n`, "utf8");
     const result = adapterStatus("qoder", { cwd: root, locale: "en" });
     assert.equal(result.products[0].environment.hostProcess.runtime?.support, "unsupported");
     assert.equal(result.products[0].environment.checkProcess.support, "supported");

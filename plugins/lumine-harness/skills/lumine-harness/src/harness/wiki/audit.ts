@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { analyzeWikiBlueprint } from './blueprint.ts';
 import { parseSourceSpecifier } from './documents.ts';
-import { locateSourceSymbol, sourcePath, wikiConfig } from './files.ts';
+import { locateSourceSymbol, sourcePath, wikiConfig, type SourceIgnoreCache } from './files.ts';
 import { htmlFences, parseViewBlock, viewFences, type ViewBlock } from './view-blocks.ts';
 import type { CheckIssue, KnowledgeDocument, SourceRef, WikiAuditResult, WikiBlueprint, WikiConfig } from './types.ts';
 
@@ -70,11 +70,18 @@ function isWallOfTextSection(sectionBody: string): boolean {
   return false;
 }
 
-function fileStats(root: string, config: WikiConfig, repoId: string, relative: string, cache: Map<string, { text: string; lines: number } | null>): { text: string; lines: number } | null {
+function fileStats(
+  root: string,
+  config: WikiConfig,
+  repoId: string,
+  relative: string,
+  cache: Map<string, { text: string; lines: number } | null>,
+  ignoreCache?: SourceIgnoreCache
+): { text: string; lines: number } | null {
   const key = `${repoId}:${relative}`;
   if (cache.has(key)) return cache.get(key) ?? null;
   try {
-    const absolute = sourcePath(root, config, repoId, relative);
+    const absolute = sourcePath(root, config, repoId, relative, ignoreCache);
     if (!existsSync(absolute) || !statSync(absolute).isFile() || statSync(absolute).size > 2_000_000) { cache.set(key, null); return null; }
     const text = readFileSync(absolute, 'utf8');
     if (text.includes('\0')) { cache.set(key, null); return null; }
@@ -87,7 +94,12 @@ function fileStats(root: string, config: WikiConfig, repoId: string, relative: s
   }
 }
 
-export function checkDocumentSymbolsAndViews(root: string, document: KnowledgeDocument, cache = new Map<string, { text: string; lines: number } | null>()): CheckIssue[] {
+export function checkDocumentSymbolsAndViews(
+  root: string,
+  document: KnowledgeDocument,
+  cache = new Map<string, { text: string; lines: number } | null>(),
+  ignoreCache?: SourceIgnoreCache
+): CheckIssue[] {
   const config = wikiConfig(root);
   const issues: CheckIssue[] = [];
   const sourceById = new Map(document.sources.map((src) => [src.id, src]));
@@ -105,7 +117,7 @@ export function checkDocumentSymbolsAndViews(root: string, document: KnowledgeDo
   const checkSymbol = (sourceIdOrSpec: string, symbol: string, origin: string): void => {
     const ref = resolveRef(sourceIdOrSpec, symbol);
     if (!ref) return;
-    const file = fileStats(root, config, ref.repoId, ref.path, cache);
+    const file = fileStats(root, config, ref.repoId, ref.path, cache, ignoreCache);
     if (!file) return;
     if (!locateSourceSymbol(file.text, ref.path, symbol)) {
       issues.push({
@@ -159,7 +171,8 @@ export function buildWikiAuditReport(
   root: string,
   documents: KnowledgeDocument[],
   baseCheck: { status: 'passed' | 'failed'; issues: CheckIssue[]; checked: string[]; notVerified: string[] },
-  existingBlueprint?: WikiBlueprint
+  existingBlueprint?: WikiBlueprint,
+  ignoreCache?: SourceIgnoreCache
 ): WikiAuditResult {
   const config = wikiConfig(root);
   const issues: CheckIssue[] = [...baseCheck.issues];
@@ -277,7 +290,7 @@ export function buildWikiAuditReport(
       const anchored = Boolean(src.symbol || src.startLine !== undefined || codemapAnchoredSourceIds.has(src.id));
       if (anchored) sourcesAnchored++;
       else if (path.extname(src.path).toLowerCase() !== '.md') {
-        const stats = fileStats(root, config, src.repoId, src.path, fileCache);
+        const stats = fileStats(root, config, src.repoId, src.path, fileCache, ignoreCache);
         if (stats && stats.lines > 300) {
           unanchoredLargeFiles.push(`${src.id}(${src.path}, ${stats.lines}L)`);
         }

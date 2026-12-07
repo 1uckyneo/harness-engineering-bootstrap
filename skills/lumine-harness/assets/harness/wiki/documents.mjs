@@ -697,6 +697,15 @@ function listDocuments(root, collections = ["wiki"], options = {}) {
 	});
 	return valid.sort((a, b) => a.title.localeCompare(b.title));
 }
+function findDocumentInList(documents, aliases, reference) {
+	const target = resolveAliasReference(reference, aliases).split("#")[0];
+	const exact = documents.filter((document) => document.id === target || document.path === target);
+	if (exact.length === 1) return exact[0];
+	const names = documents.filter((document) => document.title === target || path.basename(document.path, ".md") === target);
+	if (names.length === 1) return names[0];
+	if (names.length > 1) throw new Error(`DOCUMENT_AMBIGUOUS:${names.map((document) => document.id).join(",")}`);
+	throw new Error("DOCUMENT_NOT_FOUND");
+}
 function findDocument(root, reference, collections = [
 	"wiki",
 	"spec",
@@ -708,13 +717,7 @@ function findDocument(root, reference, collections = [
 		issues
 	});
 	const aliases = readDocumentAliases(root);
-	const target = resolveAliasReference(reference, aliases).split("#")[0];
-	const exact = documents.filter((document) => document.id === target || document.path === target);
-	if (exact.length === 1) return exact[0];
-	const names = documents.filter((document) => document.title === target || path.basename(document.path, ".md") === target);
-	if (names.length === 1) return names[0];
-	if (names.length > 1) throw new Error(`DOCUMENT_AMBIGUOUS:${names.map((document) => document.id).join(",")}`);
-	throw new Error("DOCUMENT_NOT_FOUND");
+	return findDocumentInList(documents, aliases, reference);
 }
 /** Losslessly migrates legacy trailing-JSON Wiki pages and .lumine/wiki-state/ into clean Frontmatter + inline source links + _navigation.json. */
 function migrateWikiFilesToCleanMarkdown(root, options = {}) {
@@ -777,4 +780,4 @@ function migrateWikiFilesToCleanMarkdown(root, options = {}) {
 }
 
 //#endregion
-export { WIKI_PILLARS, assertId, compactWikiDocument, deterministicSourceId, findDocument, formatWikiDocument, isStructuredWikiDocument, listDocuments, migrateWikiFilesToCleanMarkdown, parseDocument, parseSourceSpecifier, readDocumentAliases, renderCleanWikiMarkdown, serializeMetadataAppendix };
+export { WIKI_PILLARS, assertId, compactWikiDocument, deterministicSourceId, findDocument, findDocumentInList, formatWikiDocument, isStructuredWikiDocument, listDocuments, migrateWikiFilesToCleanMarkdown, parseDocument, parseSourceSpecifier, readDocumentAliases, renderCleanWikiMarkdown, serializeMetadataAppendix };

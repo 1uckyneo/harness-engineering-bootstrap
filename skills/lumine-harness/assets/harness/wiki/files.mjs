@@ -46,7 +46,7 @@ function wikiConfig(root) {
 	const config = loadProjectConfig(root);
 	const wiki = config.wiki;
 	return {
-		root: relativePath(wiki?.root ?? "docs/repo-wiki"),
+		root: relativePath(wiki?.root ?? "docs/repowiki"),
 		locale: config.locale === "zh-CN" ? "zh-CN" : "en",
 		repositories: config.repositories?.length ? config.repositories.map((repo) => ({
 			id: repo.id,
@@ -229,9 +229,35 @@ function checkedSourceLocation(location, rules) {
 	if (location.paths.some((relative) => rules.ignores(relative))) throw new Error("SOURCE_GITIGNORED");
 	return location.file;
 }
-function sourcePath(root, config, repoId, relative) {
-	const repoRoot = repositoryRoot(root, config, repoId), rules = new SourceIgnoreRules(repoRoot);
+function sourcePath(root, config, repoId, relative, ignoreCache) {
+	const repoRoot = repositoryRoot(root, config, repoId);
+	let rules = ignoreCache?.get(repoRoot);
+	if (!rules) {
+		rules = new SourceIgnoreRules(repoRoot);
+		ignoreCache?.set(repoRoot, rules);
+	}
 	return checkedSourceLocation(sourceLocation(root, config, repoId, relative, repoRoot, rules), rules);
+}
+function warmSourcePaths(root, config, sources, ignoreCache) {
+	const byRules = new Map();
+	for (const source of sources) {
+		try {
+			const repoRoot = repositoryRoot(root, config, source.repoId);
+			let rules = ignoreCache.get(repoRoot);
+			if (!rules) {
+				rules = new SourceIgnoreRules(repoRoot);
+				ignoreCache.set(repoRoot, rules);
+			}
+			const location = sourceLocation(root, config, source.repoId, source.path, repoRoot, rules);
+			let paths = byRules.get(rules);
+			if (!paths) {
+				paths = [];
+				byRules.set(rules, paths);
+			}
+			paths.push(...location.paths);
+		} catch {}
+	}
+	for (const [rules, paths] of byRules) rules.check(paths);
 }
 function sliceSymbolHash(lines, startIndex, endIndex) {
 	return hash(lines.slice(startIndex, endIndex + 1).map((line) => line.trimEnd()).join("\n"));
@@ -726,4 +752,4 @@ function resolveWikiReaderDir(root, runtimeUrl) {
 }
 
 //#endregion
-export { atomicWrite, configFingerprint, containedPath, hash, inside, isExcluded, locateSourceSymbol, readJson, readSource, relativePath, repositoryRoot, resolveWikiReaderDir, slash, snapshotSources, sourcePath, walkFiles, wikiConfig, withWikiLock, writeJson };
+export { atomicWrite, configFingerprint, containedPath, hash, inside, isExcluded, locateSourceSymbol, readJson, readSource, relativePath, repositoryRoot, resolveWikiReaderDir, slash, snapshotSources, sourcePath, walkFiles, warmSourcePaths, wikiConfig, withWikiLock, writeJson };

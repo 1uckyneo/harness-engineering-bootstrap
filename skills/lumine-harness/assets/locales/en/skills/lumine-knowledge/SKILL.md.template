@@ -1,48 +1,43 @@
 ---
 name: lumine-knowledge
-description: Author and maintain an expressive, human-centered Repo Wiki with minimal Frontmatter, inline source://path#symbol links, open-by-default lumine-html canvases, split-pane diagrams, wiki.lock.json, and the 3-core HTML workbench.
+description: Author and maintain an expressive RepoWiki (docs/repowiki/) with minimal Frontmatter, inline source://path#symbol anchors, open-by-default lumine-html interactive canvases, split diagram+steps views, single-file wiki.lock.json, and the 3-core visual workbench.
 ---
 
-# lumine-knowledge: Expressive Repo Wiki & 3-Core Workbench
+# lumine-knowledge: Expressive RepoWiki & 3-Core Visual Workbench
 
-## Goal
+## Core Goal
 
-Repo Wiki exists so humans can understand an AI-assisted codebase in minutes and jump straight to verified source symbols—never as a machine-oriented JSON ledger.
+RepoWiki is a visual engineering knowledge base designed so humans can understand system reality, delivered product features (`features/`), and code contracts in minutes—with one-click jumps to exact source symbols.
 
-## 9 Knowledge Pillars
+## Directory Layout & 9 Knowledge Pillars
 
-Run `./.lumine/cli wiki blueprint` first to map topology, tech stack, and coverage gaps across the 9 pillars:
-1. System Overview & Topology (`overview`)
-2. Architecture & Layer Dependencies (`architecture`)
-3. Core Product Capabilities & Flows (`business` / `domain`)
-4. Data Models & Persistence (`data`)
-5. APIs & External Contracts (`api`)
-6. Technical Decisions / ADRs (`decisions`)
-7. Development, Build, Test & Operations (`development`)
-8. Security Boundaries & Risk Surface (`security`)
-9. Engineering Conventions (`conventions`)
+Default root is `docs/repowiki/` (existing projects keep their configured `wiki.root` in `.lumine/project.json`):
+- `README.md`: project overview and reading map.
+- `features/`: lasting product feature specs and business rules promoted from delivered plan packages before archiving.
+- `architecture/`, `decisions/`, `guides/`: architecture layers, ADRs, and development/operations guides.
 
-## Clean Markdown Format (Zero Trailing JSON)
+Run `./.lumine/cli wiki blueprint` to map topology, tech stack, and coverage across the 9 pillars: `overview`, `structure`, `tech-stack`, `architecture`, `features`, `data-model`, `interfaces`, `decisions`, `operations`.
 
-Keep every `docs/repo-wiki/*.md` pure and readable:
-- **Minimal Frontmatter**: `title`, `summary`, `question`, `pillars`, plus optional `relations` and `watch`. **Never append `lumine-wiki-metadata:v1` JSON blocks.**
-- **Inline Source Symbol Links**: Write `[handleLogin](source://src/auth/login.ts#handleLogin)` directly in prose. File and symbol hashes are tracked cleanly in `.lumine/wiki.lock.json` (unrelated edits in the same file never trigger false staleness).
+## Clean Authoring Format (Zero Trailing JSON)
 
-## Expressive Visual Blocks
+Keep every `docs/repowiki/**/*.md` pure and readable:
+- **Minimal Frontmatter**: `title`, `summary`, `question`, `pillars`, plus optional `relations` and `watch`. **Never append trailing machine JSON metadata blocks.**
+- **Inline Symbol Anchors**: link source directly with `[handleLogin](source://src/auth/login.ts#handleLogin)`. All file and symbol fingerprints live in a single `.lumine/wiki.lock.json`.
 
-1. **Open-by-Default Interactive HTML Canvas (```` ```lumine-html ````)**:
-   Embed self-contained HTML/CSS/JS widgets directly in Markdown with `title="..." height="420"`. Renders open by default in a sandboxed iframe with `100% / 768px / 390px` viewport toggles and fullscreen mode—no `registry.json` required.
-2. **Split-Pane Diagram + Steps**: Place a `mermaid` diagram immediately before a `lumine-view` `steps` block referencing that diagram ID; wide screens automatically display a sticky left diagram paired with interactive steps on the right.
-3. **Structured `lumine-view` Blocks**: Swimlane `codemap`, ADR `decision`, `tabs`, `metrics`, `design-showcase`, `callout`, and `comparison`.
+## High-Expressiveness Components
 
-## Commands
+1. **Open-by-default `lumine-html` interactive canvases**: zero-CDN interactive simulators/explorers rendered inline with `100% / 768px / 390px` viewport switches and fullscreen mode.
+2. **Split-Pane Diagram + Steps**: place a `mermaid` diagram immediately before a `lumine-view` `steps` block referencing its `diagram` ID for sticky split-pane reading on wide displays.
+3. **Structured `lumine-view` cards**: `codemap`, `decision` (ADR), `tabs`, `metrics`, `design-showcase`, `callout`, and `comparison`.
+
+## Essential Commands
 
 ```bash
-./.lumine/cli wiki blueprint          # Inspect topology, stack, and 9-pillar coverage
-./.lumine/cli wiki sync --all         # Refresh .lumine/wiki.lock.json symbol baselines
-./.lumine/cli wiki audit              # Audit links, symbols, diagrams, ADRs, and visual readability
-./.lumine/cli wiki lens               # Map working-tree or commit changes to symbols & Wiki pages
-./.lumine/cli wiki migrate            # Migrate legacy trailing-JSON docs cleanly to v3 format
-./.lumine/cli wiki serve              # Launch the 3-core HTML workbench
-./.lumine/cli wiki export --out dist  # Export a zero-dependency offline static HTML site
+./.lumine/cli wiki blueprint          # Scan topology, stack & 9-pillar coverage gaps
+./.lumine/cli wiki sync --all         # Rebuild .lumine/wiki.lock.json symbol fingerprints
+./.lumine/cli wiki audit              # Audit structure, symbol anchors, diagrams & ADRs
+./.lumine/cli wiki lens               # Change Lens: trace code diffs to symbols & RepoWiki pages
+./.lumine/cli wiki migrate            # Losslessly migrate legacy trailing-JSON pages
+./.lumine/cli wiki serve              # Launch 3-core workbench (RepoWiki | Plans & Designs | Change Lens)
+./.lumine/cli wiki export --out dist  # Export standalone zero-server static HTML site
 ```

@@ -3,11 +3,9 @@
 import { loadProjectConfig, resolveProjectPath } from "./core/project-config.mjs";
 import { canonicalSkillsRoot, projectRuntimeRoot, readRootManifest, requireHarnessRoot } from "./core/root-resolver.mjs";
 import { inspectSharedSkillCatalog } from "./core/skill-catalog.mjs";
-import { checkSpecPackages } from "./core/specs-manager.mjs";
-import { checkDocumentContracts, resolveDocument } from "./core/documents.mjs";
+import { checkPlanPackages } from "./core/plans-manager.mjs";
 import { checkProjectContracts } from "./core/project-checks.mjs";
 import { commandLocale, formatCommandError, formatHumanIssue } from "./core/messages.mjs";
-import { checkMethodModuleIntegrity } from "./core/method-modules.mjs";
 import { checkInstructionEntrypoints } from "./core/instruction-entrypoints.mjs";
 import path from "node:path";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -27,7 +25,6 @@ const CAPABILITIES = [
 	"pre_mutation_gate",
 	"stop_gate",
 	"automatic_continuation",
-	"work_status_matrix",
 	"session_isolation"
 ];
 const RESULTS = new Set([
@@ -62,9 +59,6 @@ function runChecks(root, command = "health", target) {
 	const config = loadProjectConfig(root);
 	const manifest = readRootManifest(root);
 	const runtime = projectRuntimeRoot(root);
-	const checkDocs = () => {
-		issues.push(...checkDocumentContracts(root));
-	};
 	const checkArchitecture = () => {
 		if (has("ARCHITECTURE.md")) required("ARCHITECTURE.md");
 	};
@@ -78,8 +72,6 @@ function runChecks(root, command = "health", target) {
 		const catalog = inspection.skills;
 		for (const issue of inspection.diagnostics) fail(issue.message, "Fix this canonical project Skill metadata.", "INVALID_SKILL", issue.file);
 		for (const name of REQUIRED_SKILLS) if (!catalog.some((skill) => skill.name === name)) fail(`Missing shared Skill: ${name}`, `Restore ${path.relative(root, canonicalSkillsRoot(root))}/${name}/SKILL.md.`, "MISSING_SKILL");
-		const methodRoot = resolveProjectPath(root, path.relative(root, path.join(canonicalSkillsRoot(root), "lumine-plan/vendor")), "bundled method directory");
-		issues.push(...checkMethodModuleIntegrity(methodRoot, root));
 		for (const file of [
 			"cli",
 			"check.mjs",
@@ -89,8 +81,7 @@ function runChecks(root, command = "health", target) {
 			const absolute = path.join(runtime, file);
 			if (!existsSync(absolute)) fail(`Missing runtime asset: ${path.relative(root, absolute)}`, "Reinstall or rebuild the runtime from its TypeScript source.", "MISSING_RUNTIME");
 		}
-		checkDocs();
-		issues.push(...checkSpecPackages(root).issues);
+		issues.push(...checkPlanPackages(root).issues);
 		issues.push(...checkProjectContracts(root));
 	};
 	const checkAdapters = () => {
@@ -119,12 +110,6 @@ function runChecks(root, command = "health", target) {
 		}
 		for (const product of config.selectedAdapters) if (!value.products?.[product]) fail(`No capability declaration for ${product}`, "Restore the selected Adapter manifest.", "MISSING_ADAPTER");
 	};
-	const checkPlan = () => {
-		if (!target) throw new Error("check plan requires a document ID or path");
-		const document = resolveDocument(root, target);
-		if (document.type !== "exec-plan") fail(`Expected an exec-plan: ${target}`, "Reference an execution plan by its stable docId or path.", "INVALID_PLAN");
-		checkDocs();
-	};
 	const checkTaste = () => {
 		if (!target) throw new Error("check taste requires an explicit file or directory; it does not scan unrelated repositories");
 		const start = rel(target);
@@ -143,40 +128,40 @@ function runChecks(root, command = "health", target) {
 		};
 		walk(start);
 	};
-	const checkDesign = (target) => {
-		let file = target;
-		if (path.posix.basename(target) === "canvas.json" && path.posix.basename(path.posix.dirname(target)) === "project") {
-			file = path.posix.dirname(path.posix.dirname(target));
+	const checkDesign = (designTarget) => {
+		let file = designTarget;
+		if (path.posix.basename(designTarget) === "canvas.json" && path.posix.basename(path.posix.dirname(designTarget)) === "project") {
+			file = path.posix.dirname(path.posix.dirname(designTarget));
 		}
 		const absolute = rel(file);
 		if (existsSync(absolute) && statSync(absolute).isDirectory()) {
 			const folder = resolveProjectPath(absolute, "project", "canvas project");
-			const manifest = resolveProjectPath(folder, "canvas.json", "canvas manifest");
-			if (existsSync(manifest)) {
-				const canvas = JSON.parse(readFileSync(manifest, "utf8"));
+			const manifestFile = resolveProjectPath(folder, "canvas.json", "canvas manifest");
+			if (existsSync(manifestFile)) {
+				const canvas = JSON.parse(readFileSync(manifestFile, "utf8"));
 				if (canvas?.v !== 3 || !canvas.boards || typeof canvas.boards !== "object" || Array.isArray(canvas.boards) || !Object.keys(canvas.boards).length) {
-					fail("Expected a v3 canvas with at least one declared artboard", "Check the native design manifest and the artboards selected for handoff.", "DESIGN_CANVAS", target);
+					fail("Expected a v3 canvas with at least one declared artboard", "Check the native design manifest and the artboards selected for handoff.", "DESIGN_CANVAS", designTarget);
 					return;
 				}
 				for (const board of Object.keys(canvas.boards)) {
 					if (!board.endsWith(".dc.html") || board.includes("\\") || path.win32.isAbsolute(board) || board.includes(":") || board.split("/").some((part) => !part || part === "." || part === "..")) {
-						fail(`Invalid artboard path: ${board}`, "Use a relative board path under the canvas project directory.", "DESIGN_REFERENCE", target);
+						fail(`Invalid artboard path: ${board}`, "Use a relative board path under the canvas project directory.", "DESIGN_REFERENCE", designTarget);
 						continue;
 					}
 					const source = resolveProjectPath(folder, board, "canvas artboard");
 					if (!existsSync(source) || !statSync(source).isFile() || !readFileSync(source, "utf8").trim()) {
-						fail(`Missing or empty artboard: ${board}`, "Include the native board file in the handoff.", "DESIGN_REFERENCE", target);
+						fail(`Missing or empty artboard: ${board}`, "Include the native board file in the handoff.", "DESIGN_REFERENCE", designTarget);
 					}
 				}
 				return;
 			}
 			file = path.posix.join(file, "DESIGN.md");
-		} else if (!path.posix.extname(target)) {
-			file = `docs/design-docs/${target}/DESIGN.md`;
+		} else if (!path.posix.extname(designTarget)) {
+			file = `docs/plans/${designTarget}/design`;
 		}
 		if (!/\.(?:md|html?)$/i.test(file)) {
 			if (!existsSync(absolute) || !statSync(absolute).isFile() || statSync(absolute).size === 0) {
-				fail(`Design file missing or empty: ${target}`, "Provide the project-relative path to the design source or attachment.", "MISSING_ASSET", target);
+				fail(`Design file missing or empty: ${designTarget}`, "Provide the project-relative path to the design source or attachment.", "MISSING_ASSET", designTarget);
 			}
 			return;
 		}
@@ -194,8 +179,8 @@ function runChecks(root, command = "health", target) {
 			case "health":
 				checkHealth();
 				break;
-			case "docs":
-				checkDocs();
+			case "plans":
+				issues.push(...checkPlanPackages(root).issues);
 				break;
 			case "architecture":
 				checkArchitecture();
@@ -207,9 +192,6 @@ function runChecks(root, command = "health", target) {
 			case "adapters":
 				checkAdapters();
 				break;
-			case "plan":
-				checkPlan();
-				break;
 			case "design":
 				if (!target) throw new Error("check design requires a project-relative design file or artifact directory");
 				else checkDesign(target);
@@ -217,14 +199,11 @@ function runChecks(root, command = "health", target) {
 			case "taste":
 				checkTaste();
 				break;
-			case "specs":
-				issues.push(...checkSpecPackages(root).issues);
-				break;
 			case "all":
 				checkHealth();
 				checkAdapters();
 				break;
-			default: throw new Error("Usage: check <health|docs|specs|architecture|design|plan|taste|adapters|project|all> [target] [--json] [--root path]");
+			default: throw new Error("Usage: check <health|plans|architecture|design|taste|adapters|project|all> [target] [--json] [--root path]");
 		}
 	} catch (error) {
 		fail(error instanceof Error ? error.message : String(error), "Correct the reported input or project contract; diagnostics do not authorize repair.", "CHECK_ERROR");

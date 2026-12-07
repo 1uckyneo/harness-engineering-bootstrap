@@ -20,7 +20,7 @@ test("SessionStart uses the public AGENTS and Skill sources", () => {
     assert.match(output.hookSpecificOutput.additionalContext, /root AGENTS\.md/);
     assert.match(output.hookSpecificOutput.additionalContext, /\.agents\/skills/);
     assert.match(output.hookSpecificOutput.additionalContext, /cli verify/);
-    assert.match(output.hookSpecificOutput.additionalContext, /docs\/specs\//);
+    assert.match(output.hookSpecificOutput.additionalContext, /docs\/plans\//);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

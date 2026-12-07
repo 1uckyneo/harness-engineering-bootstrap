@@ -1,34 +1,35 @@
 ---
 name: lumine-run
-description: 按已确认方案或明确的小范围授权执行代码实施、修复、诊断与四维验收，使用客观验证命令 ./.lumine/cli verify 与变更透视 ./.lumine/cli wiki lens 确保结果可核实、知识不漂移。
+description: 按已确认方案或明确的小范围授权执行代码实施、修复、诊断与分层验收，使用客观验证命令 ./.lumine/cli verify 与变更透视 ./.lumine/cli wiki lens 确保结果可核实、知识不漂移。
 ---
 
-# lumine-run：无状态实施、诊断与四维验收
+# lumine-run：无状态实施、诊断与分层验收
 
-## 原则：告别填表仪式，以客观证据收尾
+## 核心原则
 
-- **零仪式感开销**：无需 `session begin`、无需创建 `.lumine/tasks/*.json` 填表、无需在回复末尾机械输出 `WORK_STATUS`。
-- **仅诊断与只读分析**：明确要求排查、审阅或仅验证时，直接报告发现与证据，不擅自修改代码。
-- **范围边界**：在已确认的 `docs/specs/<slug>/` 方案或明确的小范围修复授权内推进；发现超范围风险或设计冲突时先向人类说明。
+- **客观实证优先**：不再使用任何人工仪式状态行；Hook 门禁直接依据真实的工作区改动与 `./.lumine/cli verify` 验证回执判断是否可以结束。
+- **范围边界**：在已确认的 `docs/plans/<slug>/` 方案与 `tasks.md` 或明确的小范围修复授权内推进；发现超范围风险或设计冲突时先向人类说明。
+- **只读诊断绝不改代码**：当用户仅要求排查、分析、审计或问答时，保持工作区干净，直接给出基于源码与日志的结论。
 
-## 标准执行与验收闭环
+## 标准实施步骤
 
-1. **按需读现状**：先查相关 `docs/repo-wiki/` 文档或直接读源码，核实符号、接口与工程规范。
-2. **实施变更**：在真实目标仓内完成代码与测试修改；若涉及前端界面，同步保证视觉质量、交互状态完整与无占位文案。
-3. **一键客观核检（必须执行）**：
+1. **按需读现状**：先查相关 `docs/repowiki/` 文档或直接读源码，核实符号、接口与工程规范。
+2. **自主实现与任务同步**：按已确认 `tasks.md` 的 `- [ ]` 复选框推进代码与自动化测试，完成后及时勾选 `- [x]`；前端界面改动注意执行真实运行检查并避免任何占位文案。
+3. **运行一键客观验收**：
    ```bash
    ./.lumine/cli verify
    ```
-   该命令自动执行项目健康检查、Repo Wiki 链接与符号锚点校验、`docs/specs/` 校验、脏 UI 文件 `check taste` 以及 `.lumine/project.json` 配置的 `verify.commands`，并生成绑定当前工作区指纹的验证回执。
+   该命令自动执行项目健康检查、RepoWiki 链接与符号锚点校验、`docs/plans/` 方案包检查（含人工验收防越权检查）、脏 UI 文件 `check taste` 以及 `.lumine/project.json` 配置的 `verify.commands`，并生成绑定当前工作区指纹的验证回执（`.lumine/local/verify-receipt.json`）。
 4. **变更透视与知识同步**：
    ```bash
-   ./.lumine/cli wiki lens
+   ./.lumine/cli wiki lens --range working
    ```
-   查看本次改动命中的变动符号（`added` / `modified` / `removed`）以及标记为 `needs-sync` 的 Repo Wiki 页面。如有架构、流程或接口变化，同步更新受影响 Wiki 页面并运行 `./.lumine/cli wiki sync`。
-5. **四维验收矩阵回写（如有 `docs/specs/<slug>/`）**：
-   更新 `docs/specs/<slug>/validation.md` 的四维验收表，明确区分四类证据，不混淆、不虚报：
-   - **Automated（自动化测试）**：单测、类型检查、lint、build 与 `cli verify` 的真实命令结果。
-   - **Runtime（运行/实机）**：实际启动服务、浏览器或宿主真实运行的观察证据（未实机验证则如实标 `pending` 或 `na`）。
-   - **Knowledge（知识同步）**：受影响的 `docs/repo-wiki/` 页面是否已核实并同步。
-   - **Human（人类验收）**：等待人类在工作台或真实环境中最终确认（AI 不得代人类勾为 `approved`）。
-6. **归档（交付确认后）**：方案全部完成后，可执行 `./.lumine/cli spec archive <slug>` 归档至 `docs/specs/archive/`。
+   查看本次改动命中的源码符号与受影响的 `docs/repowiki/` 页面，及时更新过时叙述后运行 `./.lumine/cli wiki sync --all` 刷新 `.lumine/wiki.lock.json`（单文件指纹基线），再重跑 `./.lumine/cli verify`。
+5. **分层验收回写（如有 `docs/plans/<slug>/`）**：
+   在 `docs/plans/<slug>/validation/README.md` 记录分层验收状态，实机截图（`.png/.webp`）或结构化证据（`.json/.txt/.log`）直接保存在 `docs/plans/<slug>/validation/` 下：
+   - **自动化测试（Automated）**：以 `./.lumine/cli verify` 与测试输出为准。
+   - **运行/实机（Runtime）**：真实页面、CLI 或终端运行与截图证据；不适用标 `na`。
+   - **知识同步（Knowledge）**：受影响的 `docs/repowiki/` 页面是否已核实并同步。
+   - **人工验收（Human）**：**严禁 AI 代填 `approved`**；必须保持 `pending` 等待人类确认签收。
+6. **功能升格与整包归档（交付确认后）**：
+   人类确认交付后，先将长期有效的产品功能与业务规则升格写入 `docs/repowiki/features/`，再执行 `./.lumine/cli plan archive <slug>` 将方案包整包归档至 `docs/plans/archive/`。

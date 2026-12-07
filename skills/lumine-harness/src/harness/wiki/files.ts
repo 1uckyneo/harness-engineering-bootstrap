@@ -36,7 +36,7 @@ export function wikiConfig(root: string): WikiConfig {
   const config = loadProjectConfig(root);
   const wiki = config.wiki;
   return {
-    root: relativePath(wiki?.root ?? 'docs/repo-wiki'), locale: config.locale === 'zh-CN' ? 'zh-CN' : 'en',
+    root: relativePath(wiki?.root ?? 'docs/repowiki'), locale: config.locale === 'zh-CN' ? 'zh-CN' : 'en',
     repositories: config.repositories?.length ? config.repositories.map((repo) => ({ id: repo.id, path: repo.path })) : [{ id: 'root', path: '.' }],
     watchScopes: wiki?.watchScopes ?? [], maxCards: Math.min(30, Math.max(1, wiki?.maxCards ?? 6)),
     maxContextChars: Math.max(1000, wiki?.maxContextChars ?? 12000),
@@ -172,9 +172,42 @@ function checkedSourceLocation(location: ReturnType<typeof sourceLocation>, rule
   return location.file;
 }
 
-export function sourcePath(root: string, config: WikiConfig, repoId: string, relative: string): string {
-  const repoRoot = repositoryRoot(root, config, repoId), rules = new SourceIgnoreRules(repoRoot);
+export type SourceIgnoreCache = Map<string, SourceIgnoreRules>;
+
+export function sourcePath(root: string, config: WikiConfig, repoId: string, relative: string, ignoreCache?: SourceIgnoreCache): string {
+  const repoRoot = repositoryRoot(root, config, repoId);
+  let rules = ignoreCache?.get(repoRoot);
+  if (!rules) {
+    rules = new SourceIgnoreRules(repoRoot);
+    ignoreCache?.set(repoRoot, rules);
+  }
   return checkedSourceLocation(sourceLocation(root, config, repoId, relative, repoRoot, rules), rules);
+}
+
+export function warmSourcePaths(
+  root: string,
+  config: WikiConfig,
+  sources: readonly Pick<SourceRef, 'repoId' | 'path'>[],
+  ignoreCache: SourceIgnoreCache
+): void {
+  const byRules = new Map<SourceIgnoreRules, string[]>();
+  for (const source of sources) {
+    try {
+      const repoRoot = repositoryRoot(root, config, source.repoId);
+      let rules = ignoreCache.get(repoRoot);
+      if (!rules) {
+        rules = new SourceIgnoreRules(repoRoot);
+        ignoreCache.set(repoRoot, rules);
+      }
+      const location = sourceLocation(root, config, source.repoId, source.path, repoRoot, rules);
+      let paths = byRules.get(rules);
+      if (!paths) { paths = []; byRules.set(rules, paths); }
+      paths.push(...location.paths);
+    } catch {
+      // Individual sourcePath calls still report the exact validation error.
+    }
+  }
+  for (const [rules, paths] of byRules) rules.check(paths);
 }
 export interface SymbolLocation { startLine: number; endLine: number; symbolLine: number; symbolHash: string }
 function sliceSymbolHash(lines: string[], startIndex: number, endIndex: number): string {

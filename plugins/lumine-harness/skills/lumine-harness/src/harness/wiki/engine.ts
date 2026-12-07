@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { atomicWrite, containedPath, hash, repositoryRoot, walkFiles, wikiConfig, withWikiLock } from './files.ts';
-import { compactWikiDocument, findDocument, listDocuments, migrateWikiFilesToCleanMarkdown, parseDocument, parseSourceSpecifier, readDocumentAliases, type WikiMigrateResult } from './documents.ts';
+import { atomicWrite, containedPath, hash, repositoryRoot, walkFiles, warmSourcePaths, wikiConfig, withWikiLock, type SourceIgnoreCache } from './files.ts';
+import { compactWikiDocument, findDocument, findDocumentInList, listDocuments, migrateWikiFilesToCleanMarkdown, parseDocument, parseSourceSpecifier, readDocumentAliases, type WikiMigrateResult } from './documents.ts';
 import { computeDocLockEntry, evaluateDocFreshness, readWikiLock, writeWikiLock, type WikiLockfile } from './lockfile.ts';
 import { resolveAliasReference } from './references.ts';
 import { parseViewBlock, viewFences } from './view-blocks.ts';
@@ -21,10 +21,11 @@ function decorateDocument(
   config: ReturnType<typeof wikiConfig>,
   document: KnowledgeDocument,
   lock: WikiLockfile,
-  fileCache: Map<string, { text: string; fileHash: string } | null>
+  fileCache: Map<string, { text: string; fileHash: string } | null>,
+  ignoreCache?: SourceIgnoreCache
 ): KnowledgeDocument {
   if (document.collection !== 'wiki') return document;
-  const evaluated = evaluateDocFreshness(root, config, document, lock, fileCache);
+  const evaluated = evaluateDocFreshness(root, config, document, lock, fileCache, ignoreCache);
   return {
     ...document,
     freshness: evaluated.freshness,
@@ -42,15 +43,17 @@ export function inspectKnowledge(root: string, collections: Collection[] = ['wik
   const config = wikiConfig(root);
   const lock = readWikiLock(root);
   const fileCache = new Map<string, { text: string; fileHash: string } | null>();
+  const ignoreCache: SourceIgnoreCache = new Map();
   const raw = listDocuments(root, collections, { includeHistorical: Boolean(options.includeHistoricalWiki), issues });
   const wikiDocs = raw.filter((doc) => doc.collection === 'wiki');
+  warmSourcePaths(root, config, wikiDocs.flatMap((doc) => doc.sources), ignoreCache);
   const navigation = readNavigation(root, wikiDocs);
   const documents = raw
     .filter((doc) => doc.collection === 'wiki'
       ? (Boolean(options.includeHistoricalWiki) || !['historical', 'archived', 'completed'].includes(doc.status))
       : (!['historical', 'archived', 'completed'].includes(doc.status) && !doc.path.includes('/completed/')))
     .map((doc) => ({
-      ...decorateDocument(root, config, doc, lock, fileCache),
+      ...decorateDocument(root, config, doc, lock, fileCache, ignoreCache),
       ...editorialPlacement(doc, navigation)
     }));
   return { documents, issues };
@@ -193,13 +196,33 @@ function sourceExistsInDoc(doc: KnowledgeDocument, sourceSpec: string | undefine
   return doc.sources.some((s) => s.repoId === parsed.repoId && s.path === parsed.path);
 }
 
-export function checkWiki(root: string): { status: 'passed' | 'failed'; issues: CheckIssue[]; checked: string[]; notVerified: string[] } {
+function assertRelationTarget(documents: readonly KnowledgeDocument[], aliases: Record<string, string>, reference: string): void {
+  const resolved = resolveAliasReference(reference, aliases);
+  const [target, fragment] = resolved.split('#');
+  const found = findDocumentInList(documents, aliases, target);
+  if (fragment && !found.sections.some((s) => s.id === fragment) && !found.diagrams.some((d) => d.id === fragment)) {
+    throw new Error('FRAGMENT_NOT_FOUND');
+  }
+}
+
+function runCheckWiki(root: string): {
+  status: 'passed' | 'failed';
+  issues: CheckIssue[];
+  checked: string[];
+  notVerified: string[];
+  documents: KnowledgeDocument[];
+  ignoreCache: SourceIgnoreCache;
+} {
   const config = wikiConfig(root);
   const defaultRepoId = config.repositories[0]?.id ?? 'project';
   const { documents, issues } = inspectKnowledge(root, ['wiki'], { includeHistoricalWiki: true });
   const navigation = readNavigation(root, documents);
   issues.push(...navigation.issues);
   const wikiPaths = new Map(documents.map((doc) => [doc.id, doc.path]));
+  const refDocs = listDocuments(root, ['wiki', 'spec', 'plan'], { includeHistorical: true, issues: [] });
+  const aliases = readDocumentAliases(root);
+  const ignoreCache: SourceIgnoreCache = new Map();
+  warmSourcePaths(root, config, documents.flatMap((doc) => doc.sources), ignoreCache);
   const checked: string[] = [];
   const symbolFileCache = new Map<string, { text: string; lines: number } | null>();
 
@@ -240,10 +263,10 @@ export function checkWiki(root: string): { status: 'passed' | 'failed'; issues: 
         }
       }
     }
-    issues.push(...checkDocumentSymbolsAndViews(root, document, symbolFileCache));
+    issues.push(...checkDocumentSymbolsAndViews(root, document, symbolFileCache, ignoreCache));
     for (const issue of document.issues) issues.push({ code: issue.split(':')[0], severity: 'error', document: document.id, message: issue });
     for (const relation of document.relations) {
-      try { showKnowledge(root, relation.target); }
+      try { assertRelationTarget(refDocs, aliases, relation.target); }
       catch { issues.push({ code: 'RELATION_NOT_FOUND', severity: 'error', document: document.id, message: relation.target }); }
     }
     if (document.freshness !== 'current') {
@@ -259,15 +282,22 @@ export function checkWiki(root: string): { status: 'passed' | 'failed'; issues: 
     status: issues.some((issue) => issue.severity === 'error') ? 'failed' : 'passed',
     issues,
     checked,
-    notVerified: ['semantic accuracy', 'runtime behavior', 'human acceptance']
+    notVerified: ['semantic accuracy', 'runtime behavior', 'human acceptance'],
+    documents,
+    ignoreCache
   };
+}
+
+export function checkWiki(root: string): { status: 'passed' | 'failed'; issues: CheckIssue[]; checked: string[]; notVerified: string[] } {
+  const { status, issues, checked, notVerified } = runCheckWiki(root);
+  return { status, issues, checked, notVerified };
 }
 
 export interface WikiSyncOptions { all?: boolean; compact?: boolean; dryRun?: boolean }
 export interface WikiSyncItem { id: string; path: string; status: 'synced' | 'would-sync' | 'skipped' | 'failed'; reason: string; compacted?: boolean }
 export interface WikiSyncResult { dryRun: boolean; synced: WikiSyncItem[]; skipped: WikiSyncItem[]; failed: WikiSyncItem[] }
 
-/** Fast single-step sync after editing docs/repo-wiki/*.md: validates rich blocks & symbols and atomically updates single-file .lumine/wiki.lock.json. */
+/** Fast single-step sync after editing docs/repowiki/*.md: validates rich blocks & symbols and atomically updates single-file .lumine/wiki.lock.json. */
 export function syncWiki(root: string, references: string[] = [], options: WikiSyncOptions = {}): WikiSyncResult {
   const execute = (): WikiSyncResult => {
     const config = wikiConfig(root);
@@ -288,6 +318,10 @@ export function syncWiki(root: string, references: string[] = [], options: WikiS
     const synced: WikiSyncItem[] = [], skipped: WikiSyncItem[] = [], failed: WikiSyncItem[] = [];
     const fileCache = new Map<string, { text: string; fileHash: string } | null>();
     const symbolFileCache = new Map<string, { text: string; lines: number } | null>();
+    const ignoreCache: SourceIgnoreCache = new Map();
+    const refDocs = listDocuments(root, ['wiki', 'spec', 'plan'], { includeHistorical: true, issues: [] });
+    const aliases = readDocumentAliases(root);
+    warmSourcePaths(root, config, targets.flatMap((doc) => doc.sources), ignoreCache);
     const checkedAt = new Date().toISOString();
     const nextLock: WikiLockfile = { schemaVersion: 1, updatedAt: checkedAt, documents: { ...lock.documents } };
 
@@ -332,13 +366,13 @@ export function syncWiki(root: string, references: string[] = [], options: WikiS
           if (block.type === 'metrics') for (const item of block.items) checkSrc(item.source);
           if (block.type === 'explainer') readExplainer(root, parsed.id, block.asset, parsed);
         }
-        const symIssues = checkDocumentSymbolsAndViews(root, parsed, symbolFileCache).filter((item) => item.severity === 'error');
+        const symIssues = checkDocumentSymbolsAndViews(root, parsed, symbolFileCache, ignoreCache).filter((item) => item.severity === 'error');
         if (symIssues.length) throw new Error(`${symIssues[0].code}: ${symIssues[0].message}`);
         for (const relation of parsed.relations) {
-          try { showKnowledge(root, relation.target); } catch { throw new Error(`RELATION_NOT_FOUND:${relation.target}`); }
+          try { assertRelationTarget(refDocs, aliases, relation.target); } catch { throw new Error(`RELATION_NOT_FOUND:${relation.target}`); }
         }
 
-        const entry = computeDocLockEntry(root, config, parsed, checkedAt, fileCache);
+        const entry = computeDocLockEntry(root, config, parsed, checkedAt, fileCache, ignoreCache);
         const prev = lock.documents[parsed.id];
         const unchanged = !compacted && prev && prev.docHash === entry.docHash && JSON.stringify(prev.sources) === JSON.stringify(entry.sources);
         if (unchanged) {
@@ -379,7 +413,7 @@ export function blueprintKnowledge(root: string): WikiBlueprint {
 }
 
 export function auditKnowledge(root: string): WikiAuditResult {
-  const checked = checkWiki(root);
-  const documents = inspectKnowledge(root, ['wiki'], {}).documents;
-  return buildWikiAuditReport(root, documents, checked);
+  const checked = runCheckWiki(root);
+  const documents = checked.documents.filter((doc) => !['historical', 'archived', 'completed'].includes(doc.status));
+  return buildWikiAuditReport(root, documents, { status: checked.status, issues: checked.issues, checked: checked.checked, notVerified: checked.notVerified }, undefined, checked.ignoreCache);
 }

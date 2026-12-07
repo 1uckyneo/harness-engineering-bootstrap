@@ -103,7 +103,7 @@ function defaultNavigation(wikiRoot: string, locale: Locale, input: KnowledgeDoc
 
 export function navigationFilePath(root: string): string | null {
   const config = loadProjectConfig(root);
-  const wikiRoot = config.wiki?.root ?? 'docs/repo-wiki';
+  const wikiRoot = config.wiki?.root ?? 'docs/repowiki';
   const modern = containedPath(root, `${wikiRoot}/_navigation.json`, false);
   if (existsSync(modern)) return modern;
   const legacy = containedPath(root, NAVIGATION_PATH, false);
@@ -114,7 +114,7 @@ export function navigationFilePath(root: string): string | null {
 export function readNavigation(root: string, documents: KnowledgeDocument[]): EditorialNavigation {
   const config = loadProjectConfig(root);
   const locale: Locale = config.locale === 'zh-CN' ? 'zh-CN' : 'en';
-  const wikiRoot = config.wiki?.root ?? 'docs/repo-wiki';
+  const wikiRoot = config.wiki?.root ?? 'docs/repowiki';
   const navFile = navigationFilePath(root);
   if (!navFile) {
     return {

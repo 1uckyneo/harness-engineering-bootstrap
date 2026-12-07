@@ -31,7 +31,7 @@ Most products can add engineering context when a session starts or a prompt is s
 
 These differences cannot be solved by renaming `.codex` to another product directory. Coding agents do not share one Hook standard: configuration paths, event names, timing, and return contracts differ. Some Hooks can block an action and return feedback to the Agent; others only receive a notification after the action has finished. Failure behavior may also be fail-closed or fail-open. A Lumine Harness Adapter can translate lifecycle capabilities that a host already exposes, but it cannot create a lifecycle point that the host does not provide.
 
-A Stop Gate can read `WORK_STATUS`, run Harness Check, and then allow the turn to finish, request another turn, or return control for a decision, credentials, or a manual step. A notification or audit event that fires after the turn has ended is not equivalent.
+A Stop Gate evaluates actual workspace diffs and the `./.lumine/cli verify` receipt before the turn ends, allowing clean turns to finish, requesting verification when code changed, or pausing for human review. A notification or audit event that fires after the turn has ended is not equivalent.
 
 | Situation | Agent | Effect on the user |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ The new entry points and CLI are exercised in an actual Codex session. Projects 
 
 ## Identifying the current request
 
-Lumine v3 uses a stateless workspace-fingerprint stop gate across all hosts: clean or unchanged turns (such as Q&A, planning, or read-only diagnosis) pass silently without `WORK_STATUS` lines or `session begin` ceremonies; when code files change, the gate checks for a matching `./.lumine/cli verify` receipt and issues at most a 1-shot reminder before pausing cleanly for human review. Community-host protocol tests do not establish live host execution; see the [v3 validation record](specs/archive/lumine-workbench-v3/validation.md).
+Lumine v3.1 uses a stateless workspace-fingerprint stop gate and passive host Hook observation across all hosts: clean or unchanged turns (such as Q&A, planning, or read-only diagnosis) pass silently with zero `WORK_STATUS` text ceremonies or manual probes; every real host Hook passively records runtime observations under `.lumine/local/runtime/observations/<product>.json`; when code files change, the gate checks for a matching `./.lumine/cli verify` receipt and issues at most a 1-shot reminder before pausing cleanly for human review. Community-host protocol tests do not establish live host execution; see the [v3 validation record](plans/archive/lumine-workbench-v3/validation/README.md).
 
 ## Editorial Wiki navigation
 

@@ -3,7 +3,7 @@ import { execFileSync, execSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { loadProjectConfig, resolveProjectPath } from "./project-config.ts";
-import { checkSpecPackages } from "./specs-manager.ts";
+import { checkPlanPackages } from "./plans-manager.ts";
 import { analyzeChangeLens } from "../wiki/change-lens.ts";
 import { checkWiki } from "../wiki/engine.ts";
 import { runChecks } from "../check-main.ts";
@@ -99,7 +99,7 @@ export function computeWorkspaceState(root: string): WorkspaceState {
   const changedCodeFiles = changedFiles.filter((f) => {
     if (f.path === wikiRoot || f.path.startsWith(`${wikiRoot}/`)) return false;
     if (f.path === ".lumine/wiki.lock.json") return false;
-    if (f.path.startsWith("docs/specs/") || f.path.startsWith("docs/product-specs/") || f.path.startsWith("docs/exec-plans/") || f.path.startsWith("docs/validation/")) return false;
+    if (f.path.startsWith("docs/plans/") || f.path.startsWith("docs/specs/") || f.path.startsWith("docs/product-specs/") || f.path.startsWith("docs/exec-plans/") || f.path.startsWith("docs/validation/")) return false;
     if (DOC_ONLY_EXT.test(f.path) && (f.path.startsWith("docs/") || /^(?:README|AGENTS|CHANGELOG|SECURITY)/i.test(f.path))) return false;
     return true;
   });
@@ -176,13 +176,13 @@ export function runVerify(root: string, options: { skipCommands?: boolean; desig
     });
   }
 
-  // 3. Specs & Designs packages contract check
-  const specCheck = checkSpecPackages(root);
+  // 3. Plans & Designs packages contract check
+  const planCheck = checkPlanPackages(root);
   checks.push({
-    name: "specs",
-    ok: specCheck.ok,
-    summary: specCheck.ok ? `Specs & Designs passed (${specCheck.packages.length} packages)` : `${specCheck.issues.length} spec issue(s)`,
-    ...(specCheck.issues.length ? { details: specCheck.issues.map((i) => `[${i.code}] ${i.path ? `${i.path}: ` : ""}${i.message}`) } : {}),
+    name: "plans",
+    ok: planCheck.ok,
+    summary: planCheck.ok ? `Plans & Designs passed (${planCheck.packages.length} packages)` : `${planCheck.issues.length} plan issue(s)`,
+    ...(planCheck.issues.length ? { details: planCheck.issues.map((i) => `[${i.code}] ${i.path ? `${i.path}: ` : ""}${i.message}`) } : {}),
   });
 
   // 4. Auto taste check on dirty UI files

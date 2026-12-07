@@ -2,14 +2,13 @@
 // Source: skills/lumine-harness/src/harness/wiki/export.ts
 import { loadProjectConfig, resolveProjectPath } from "../core/project-config.mjs";
 import { parseViewBlock, viewFences, viewMarkdownText } from "./view-blocks.mjs";
-import { listSpecPackages } from "../core/specs-manager.mjs";
-import { hash, inside, readSource, resolveWikiReaderDir, slash, wikiConfig } from "./files.mjs";
+import { listPlanPackages, readLatestVerifySummary } from "../core/plans-manager.mjs";
+import { hash, inside, isExcluded, readSource, resolveWikiReaderDir, slash, walkFiles, wikiConfig } from "./files.mjs";
 import { parseDocument, parseSourceSpecifier, readDocumentAliases } from "./documents.mjs";
 import { lockSourceKey, readWikiLock } from "./lockfile.mjs";
 import { readExplainer, wrapHtmlFragment } from "./explainers.mjs";
 import { auditKnowledge, inspectKnowledge, mapKnowledge, relatedKnowledge } from "./engine.mjs";
 import { analyzeChangeLens } from "./change-lens.mjs";
-import { registeredValidationDocuments } from "./validation-documents.mjs";
 import { highlightCode, sourceLanguage } from "./highlight.mjs";
 import path from "node:path";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -62,16 +61,16 @@ async function exportWikiSite(root, outDir, options = {}) {
 		"spec",
 		"plan"
 	], { includeHistoricalWiki: includeHistory });
-	const validation = registeredValidationDocuments(root);
-	const allDocs = [...primary.documents, ...validation.documents];
+	const allDocs = primary.documents;
 	const map = mapKnowledge(root);
 	const audit = auditKnowledge(root);
 	const aliases = readDocumentAliases(root);
 	const lens = analyzeChangeLens(root);
-	const specs = listSpecPackages(root, {
+	const plans = listPlanPackages(root, {
 		includeArchived: true,
 		includeLegacy: true
 	});
+	const latestVerify = readLatestVerifySummary(root);
 	const exportedAt = new Date().toISOString();
 	const snapshotId = hash(JSON.stringify(allDocs.map((d) => [
 		d.id,
@@ -83,6 +82,7 @@ async function exportWikiSite(root, outDir, options = {}) {
 			"data",
 			"explainers",
 			"previews",
+			"plan-assets",
 			"chunks",
 			"fonts"
 		]) {
@@ -243,14 +243,14 @@ async function exportWikiSite(root, outDir, options = {}) {
 			}))
 		});
 	}
-	const exportedSpecs = specs.map((pkg) => {
-		const specHash = hash(pkg.id).slice(0, 14);
+	const exportedPlans = plans.map((pkg) => {
+		const planHash = hash(pkg.id).slice(0, 14);
 		const boards = pkg.designBoards.map((board) => {
 			if ((board.kind === "html-prototype" || board.kind === "open-artifact-board") && board.filePath) {
 				try {
-					const abs = resolveProjectPath(root, board.filePath, "spec preview");
+					const abs = resolveProjectPath(root, board.filePath, "plan preview");
 					if (existsSync(abs) && statSync(abs).isFile() && statSync(abs).size <= 1e6) {
-						const rel = `previews/${specHash}/${board.id}.html`;
+						const rel = `previews/${planHash}/${board.id}.html`;
 						const dst = path.join(resolvedOut, rel);
 						mkdirSync(path.dirname(dst), { recursive: true });
 						writeFileSync(dst, wrapHtmlFragment(readFileSync(abs, "utf8"), board.label, board.id), "utf8");
@@ -263,12 +263,34 @@ async function exportWikiSite(root, outDir, options = {}) {
 			}
 			return board;
 		});
+		const validationAssets = pkg.validationAssets.map((asset) => {
+			try {
+				if (isExcluded(asset.path) || !walkFiles(root, asset.path, 1).includes(asset.path)) return asset;
+				const abs = resolveProjectPath(root, asset.path, "plan validation asset");
+				const maxBytes = asset.kind === "image" ? 1e7 : 1e6;
+				if (existsSync(abs) && statSync(abs).isFile() && statSync(abs).size <= maxBytes) {
+					const rel = `plan-assets/${planHash}/${asset.name}`;
+					const dst = path.join(resolvedOut, rel);
+					mkdirSync(path.dirname(dst), { recursive: true });
+					copyFileSync(abs, dst);
+					return {
+						...asset,
+						staticUrl: `./${rel}`
+					};
+				}
+			} catch {}
+			return asset;
+		});
 		return {
 			...pkg,
-			designBoards: boards
+			designBoards: boards,
+			validationAssets
 		};
 	});
-	writeJsonFile(path.join(resolvedOut, "data/specs.json"), { specs: exportedSpecs });
+	writeJsonFile(path.join(resolvedOut, "data/plans.json"), {
+		plans: exportedPlans,
+		latestVerify
+	});
 	writeJsonFile(path.join(resolvedOut, "data/lens.json"), lens);
 	writeJsonFile(path.join(resolvedOut, "data/search-index.json"), searchIndex);
 	writeJsonFile(path.join(resolvedOut, "data/bootstrap.json"), {
@@ -286,7 +308,7 @@ async function exportWikiSite(root, outDir, options = {}) {
 			snapshotId
 		},
 		catalog: {
-			issues: [...primary.issues, ...validation.issues],
+			issues: primary.issues,
 			documents: allDocs.map(({ markdown: _markdown, body: _body, diagrams, sections, ...document }) => ({
 				...document,
 				sections: sections.map(({ body: _sectionBody, ...section }) => section),
@@ -301,7 +323,8 @@ async function exportWikiSite(root, outDir, options = {}) {
 			summary: audit.blueprint.summary
 		},
 		auditSummary: audit.summary,
-		specsCount: exportedSpecs.filter((s) => !s.archived).length,
+		plansCount: exportedPlans.filter((p) => !p.archived).length,
+		latestVerify,
 		lensSummary: lens.summary,
 		documentFiles,
 		aliases,
@@ -314,7 +337,7 @@ async function exportWikiSite(root, outDir, options = {}) {
 		documents: allDocs.length,
 		sources: exportedSources,
 		explainers: exportedExplainers,
-		specs: exportedSpecs.length
+		plans: exportedPlans.length
 	});
 	return {
 		outDir: resolvedOut,
@@ -323,7 +346,7 @@ async function exportWikiSite(root, outDir, options = {}) {
 		documents: allDocs.length,
 		sources: exportedSources,
 		explainers: exportedExplainers,
-		specs: exportedSpecs.length,
+		plans: exportedPlans.length,
 		totalBytes: directoryBytes(resolvedOut)
 	};
 }

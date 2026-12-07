@@ -4,10 +4,10 @@ import { HARNESS_PRODUCTS, ROOT_ADAPTER_ENTRIES, isHarnessProduct } from "./core
 import { findHarnessRoot, isStartedAtHarnessRoot, projectRuntimeRoot } from "./core/root-resolver.mjs";
 import { discoverSharedSkills, getSharedSkill, inspectSharedSkillCatalog, searchSharedSkills } from "./core/skill-catalog.mjs";
 import { commandLocale } from "./core/messages.mjs";
-import { WORK_STATUSES, listCurrentSessionPointers, readCurrentSessionPointer, readSessionState, recordWorkReport } from "./core/work-status.mjs";
+import { listCurrentSessionPointers, readCurrentSessionPointer } from "./core/work-status.mjs";
 import { inspectNodeRuntime } from "./core/node-runtime.mjs";
 import { observeRuntimeProcess } from "./core/runtime-environment.mjs";
-import { beginVerificationRun, verifyRuntimeEvidence } from "./core/verification.mjs";
+import { verifyRuntimeEvidence } from "./core/verification.mjs";
 import path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -26,7 +26,6 @@ const CAPABILITY_LABELS = Object.freeze({
 	pre_mutation_gate: "首次修改前门禁",
 	stop_gate: "结束前门禁",
 	automatic_continuation: "自动续跑",
-	work_status_matrix: "状态转换",
 	session_isolation: "会话隔离"
 });
 const EVIDENCE_LEVEL_RANK = Object.freeze({
@@ -54,7 +53,7 @@ const CAPABILITY_GROUP_DEFINITIONS = [
 	{
 		id: "workflow_constraints",
 		label: "流程约束",
-		capabilities: ["stop_gate", "work_status_matrix"]
+		capabilities: ["stop_gate"]
 	},
 	{
 		id: "long_task_reliability",
@@ -417,8 +416,8 @@ function productStatus(root, product, options = {}) {
 			unconfirmed: lines.filter((line) => !isConfirmedCapability(mergedCapabilities[line.capability])),
 			runtimeStatus: runtime.status,
 			status: runtime.status,
-			hostVersion: runtime.hostVersion ?? "unknown",
-			hostVersionSource: runtime.hostVersionSource ?? "unknown",
+			hostVersion: "unknown",
+			hostVersionSource: "unknown",
 			observedAt: runtime.verifiedAt ?? null,
 			evidence: runtime.evidence ?? null
 		},
@@ -626,36 +625,6 @@ function adapterCheck(scope = "current", options = {}) {
 		kind: "adapter_check"
 	};
 }
-function setCliWorkStatus(status, options = {}) {
-	if (!WORK_STATUSES.has(status)) throw new Error(`Invalid WORK_STATUS: ${status}; use done, continue or blocked.`);
-	return setCliWorkReport({
-		protocolVersion: 2,
-		status,
-		...options.reason ? { reason: options.reason } : {},
-		...options.nextStep ? { nextStep: options.nextStep } : {}
-	}, options);
-}
-function setCliWorkReport(report, options = {}) {
-	const root = options.root ?? findHarnessRoot(options.cwd ?? process.cwd());
-	if (!root) throw new Error("Harness root not found.");
-	const product = options.product ?? process.env.HARNESS_PRODUCT;
-	const sessionId = options.sessionId ?? process.env.HARNESS_SESSION_ID;
-	if (!product || !sessionId) throw new Error("Pass --product and --session-id explicitly; Harness will not guess an active host session.");
-	if (!isHarnessProduct(product)) throw new Error(`Invalid Harness product: ${product}`);
-	if (options.expectedUserTurnRevision !== undefined) {
-		if (!Number.isInteger(options.expectedUserTurnRevision) || options.expectedUserTurnRevision < 0) throw new Error("--expect-turn must be a non-negative integer.");
-		const current = readSessionState(root, product, sessionId);
-		if (!current || current.userTurnRevision !== options.expectedUserTurnRevision) throw new Error("STALE_WORK_REPORT: the current user turn differs from --expect-turn.");
-	}
-	return recordWorkReport(root, {
-		product,
-		sessionId,
-		cwd: options.cwd ?? process.cwd()
-	}, report, {
-		emissionId: options.emissionId,
-		source: "structured"
-	});
-}
 function prepareManualAdapter(product, options = {}) {
 	const root = options.root ?? findHarnessRoot(options.cwd ?? process.cwd());
 	if (!root) throw new Error("Harness root not found.");
@@ -699,18 +668,6 @@ function buildAdapterCommand(argv, options = {}) {
 		target,
 		results: targets.map((item) => buildDoctorResult(item, options))
 	};
-	if (action === "verify" && argv.includes("--begin")) {
-		if (!root) throw new Error("Harness root not found.");
-		if (targets.length !== 1 || !isHarnessProduct(target)) throw new Error("Begin verification for one selected product at a time.");
-		const versionIndex = argv.indexOf("--host-version");
-		const hostVersion = versionIndex >= 0 ? argv[versionIndex + 1] : null;
-		return {
-			schemaVersion: 1,
-			kind: "adapter_verify",
-			target,
-			results: [beginVerificationRun(root, target, { hostVersion: hostVersion ?? undefined })]
-		};
-	}
 	if (action === "verify") return {
 		schemaVersion: 1,
 		kind: "adapter_verify",
@@ -786,7 +743,6 @@ function formatAdapterResult(result) {
 		const subjectLabel = result.scope === "current" ? t("当前 Agent", "Current Agent") : t("检查对象", "Target");
 		const lines = [formatProductStatus(item, Boolean(result.details), subjectLabel, locale)];
 		for (const note of result.notes ?? []) lines.push(`${t("说明", "Note")}${separator}${note}`);
-		if (result.probe?.status === "challenge_issued") lines.push(`${t("安全探针", "Safe probe")}${separator}${result.probe.reused ? t("已复用当前探针", "Reused the current probe") : t("已创建", "Created")}`);
 		return lines.join("\n");
 	}
 	if (result.kind === "adapter_list") return [t("以下仅表示工程中是否提供并选择了 Adapter，不代表真实 Agent 已验证通过。", "This lists Adapters provided and selected by the project; it does not confirm behavior in a real Agent session."), ...(result.results ?? []).map((item) => [
@@ -866,7 +822,7 @@ const ENGLISH_ADAPTER_TEXT = {
 	"没有可读取的公共 Skill，请先修复 .agents/skills。": "No readable shared Skills were found. Repair .agents/skills first.",
 	"请在 Trae 中启用项目 AGENTS.md、共享 Skills 和项目 Hooks，然后重新打开会话。": "Enable project AGENTS.md, shared Skills and project Hooks in Trae, then open a new session.",
 	"OpenCode 当前没有可在 Agent 停止前阻断的对等 Stop Gate；session.idle 只用于结束后审计，任务未完成时需要人发起下一轮。": "OpenCode has no equivalent blocking Stop Gate. session.idle supports post-stop auditing only; a person must start another turn if work remains.",
-	"Antigravity 的 Stop 钩子不直接提供最终回复正文，Adapter 从 transcriptPath 读取本轮回复或回退到显式 work-status 记录；Hook 异常退出时默认允许停止。": "Antigravity Stop hooks do not pass the final assistant message directly; the Adapter reads the current turn from transcriptPath or falls back to an explicit work-status record, and hook errors fail open.",
+	"Hook 异常退出时默认允许停止。": "Hook errors fail open.",
 	"Qoder 的不同版本对 .agents/skills 兼容发现存在差异；Lumine Harness 的 Adapter 会定位对应 Skill 并要求 Agent 读取真实文件，关键阶段明确 Skill 名称会更稳定。": "Qoder versions vary in .agents/skills compatibility discovery. The Lumine Harness Adapter locates the matching Skill and requires reading the real file. Naming the Skill explicitly at important stages improves reliability.",
 	"需要把本工程提供的本地 profile bundle 安装到准备使用的 DeepSeek Harness profile。": "Install this project's local profile bundle into the DeepSeek Harness profile you intend to use.",
 	"当前仓库检查覆盖 @deepseek-ai/dsh 0.1.0-rc.7 与 @deepseek-ai/dsh-hooks-codex 0.1.0-rc.7；这不代表真实宿主已经验证通过。": "Repository checks cover @deepseek-ai/dsh 0.1.0-rc.7 and @deepseek-ai/dsh-hooks-codex 0.1.0-rc.7. This does not establish verification in a real host.",
@@ -949,28 +905,26 @@ function adapterHelp(locale) {
 		"  adapter check <current|product> [--details] [--json]",
 		"  adapter doctor <product|selected|all> [--json]",
 		"  adapter list [--json]",
-		"  adapter verify <product> [--begin --host-version <version>] [--json]",
+		"  adapter verify <product> [--json]",
 		"  adapter install <deepseek-harness>",
 		"  adapter uninstall <deepseek-harness>",
 		"  adapter help",
-		"  work-status <done|continue|blocked> --product <host> --session-id <id> [--reason <text>] [--next-step <text>]",
-		"  work-status --report <json-file|-> --product <host> --session-id <id> [--emission-id <id>] [--expect-turn <revision>] [--json]",
 		"  --root <project-root>"
 	];
 	return (locale === "en" ? [
 		"Lumine Harness Adapter commands",
 		...usage,
-		"status/check read configuration and existing evidence; doctor explains setup requirements. These checks do not install host configuration or start a probe.",
+		"status/check/verify read configuration and passive host Hook observations; doctor explains setup requirements.",
 		"--details expands capability evidence. --json preserves machine codes; labels and guidance follow the project language.",
-		"verify --begin creates a verification probe. Installation may require separately authorized host configuration changes."
+		"Installation may require separately authorized host configuration changes."
 	] : [
 		"Lumine Harness Adapter 命令",
 		...usage,
-		"status/check 读取配置与已有证据；doctor 说明设置要求。这些检查不会安装宿主配置或创建探针。",
+		"status/check/verify 读取配置与真实宿主 Hook 被动观察记录；doctor 说明设置要求。",
 		"--details 展开能力证据；--json 保留机器代码，人类标签与指导遵循项目语言。",
-		"verify --begin 会创建验证探针；安装可能涉及需要单独授权的宿主配置修改。"
+		"安装可能涉及需要单独授权的宿主配置修改。"
 	]).join("\n");
 }
 
 //#endregion
-export { adapterCheck, adapterHelp, adapterStatus, doctorAdapter, formatAdapterResult, formatSkillResult, listAdapters, runAdapterCommand, runSkillCommand, setCliWorkReport, setCliWorkStatus, verifyAdapter };
+export { adapterCheck, adapterHelp, adapterStatus, doctorAdapter, formatAdapterResult, formatSkillResult, listAdapters, runAdapterCommand, runSkillCommand, verifyAdapter };

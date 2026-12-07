@@ -1,16 +1,21 @@
-# Stage Handoff and Review Guidance
+# Stage Handoff and Confirmation Policy
 
-## Core Principle
+Lumine Harness follows **clear stage gates with full autonomy inside each confirmed stage**—avoiding both over-asking and unreviewed leaps.
 
-Pre-coding gates exist to keep humans in control of product direction, architecture, and UX—not to slow delivery with bureaucratic forms.
+## When Human Confirmation Is Required
 
-1. **Features & Architectural Changes (`docs/specs/`)**:
-   - **Spec Review**: Draft `docs/specs/<slug>/spec.md` (including key technical choices and traceable AC items) and invite human review in the workbench (`?view=specs`).
-   - **Design Review (when UI/UX changes)**: Create multi-HTML prototypes, Open Artifact boards, or in-place frontend UI under `design/` and fold confirmed decisions back into `spec.md`.
-   - **Plan Confirmation**: Add `plan.md` for multi-step work (or keep inline for small specs) and wait for explicit human confirmation before starting `lumine-run`.
-   - **Autonomous Execution Within Confirmed Stage**: Implement, run `./.lumine/cli verify`, and sync impacted Wiki pages without repeated interruptions inside the approved scope.
-   - **4D Acceptance Delivery**: Report Automated / Runtime / Knowledge / Human dimensions separately in `validation.md` and archive once approved.
+1. **New features, large requirements, or architectural changes (`docs/plans/` packages)**:
+   - **Spec Review**: finish `docs/plans/<slug>/spec.md` (plus `specs/*.md` for multi-module work) and invite human confirmation in the 3-core workbench (`?view=plans`).
+   - **Design Review (when UI/UX changes apply)**: produce multi-board HTML prototypes, Open Artifact canvases, or in-place frontend pages under `design/`; after confirmation, write decisions and relative prototype links back into `spec.md`.
+   - **Tasks Confirmation**: complete `tasks.md` (or inline tasks for single-file plans) and obtain human approval before starting `lumine-run`.
+   - **Autonomous Execution Inside the Stage**: once approved, implement code, tests, `./.lumine/cli verify`, and RepoWiki sync autonomously without asking about routine coding steps.
+   - **Layered Acceptance & Promotion**: record Automated, Runtime, Knowledge, and Human status in `validation/README.md` (never self-filling Human approval); after human sign-off, promote lasting capabilities into `docs/repowiki/features/` and archive to `docs/plans/archive/`.
+2. **Small scoped fixes, rule maintenance, Q&A, or read-only diagnosis**:
+   - Do not force a `docs/plans/` package; complete directly within the granted scope.
+   - Read-only diagnosis investigates and reports findings without modifying code.
 
-2. **Scoped Bugfixes, Maintenance, Pure Q&A & Read-Only Diagnosis**:
-   - No `docs/specs/` package required; proceed directly within the granted scope.
-   - Diagnosis-only requests never modify code automatically.
+## When to Pause Immediately
+
+- Business ambiguity that cannot be resolved from code or docs.
+- Unexpected destructive scope changes, schema migrations, or external side effects (remote pushes, user-level config, production deploys).
+- Repeated verification failures requiring a design trade-off rather than a straightforward fix.

@@ -2,13 +2,12 @@ import { createServer, type Server, type ServerResponse } from 'node:http';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { loadProjectConfig, resolveProjectPath } from '../core/project-config.ts';
-import { findSpecPackage, listSpecPackages } from '../core/specs-manager.ts';
+import { findPlanPackage, listPlanPackages, readLatestVerifySummary } from '../core/plans-manager.ts';
 import { containedPath, hash, isExcluded, readSource, resolveWikiReaderDir, slash, sourcePath, walkFiles, wikiConfig } from './files.ts';
 import { auditKnowledge, inspectKnowledge, mapKnowledge, navigationKnowledge, queryKnowledge, relatedKnowledge, resolveKnowledgeReference, showKnowledge } from './engine.ts';
 import { analyzeChangeLens } from './change-lens.ts';
 import { readWikiLock, lockSourceKey } from './lockfile.ts';
 import { searchKnowledgePage } from './search.ts';
-import { isRegisteredValidationDocumentId, registeredValidationDocuments, showRegisteredValidation } from './validation-documents.ts';
 import { parseDocument, parseSourceSpecifier } from './documents.ts';
 import { parseSections } from './sections.ts';
 import type { Collection, Freshness, SourceRef } from './types.ts';
@@ -64,23 +63,62 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
         const changes = url.searchParams.getAll('path').map((value) => { const index = value.indexOf(':'); if (index < 1) throw new Error('IMPACT_PATH_INVALID'); return { repoId: value.slice(0, index), path: value.slice(index + 1) }; });
         json(response, 200, impactKnowledge(root, changes)); return;
       }
-      if (url.pathname === '/api/specs') {
-        json(response, 200, { specs: listSpecPackages(root, { includeArchived: true, includeLegacy: true }) }); return;
+      if (url.pathname === '/api/plans') {
+        json(response, 200, {
+          plans: listPlanPackages(root, { includeArchived: true, includeLegacy: true }),
+          latestVerify: readLatestVerifySummary(root)
+        });
+        return;
       }
-      if (url.pathname === '/api/spec-preview') {
-        const specId = url.searchParams.get('spec') ?? '';
+      if (url.pathname === '/api/plan-preview') {
+        const planId = url.searchParams.get('plan') ?? '';
         const boardId = url.searchParams.get('board') ?? '';
-        const pkg = findSpecPackage(root, specId);
-        if (!pkg) throw new Error('SPEC_NOT_FOUND');
+        const pkg = findPlanPackage(root, planId);
+        if (!pkg) throw new Error('PLAN_NOT_FOUND');
         const board = pkg.designBoards.find((b) => b.id === boardId);
         if (!board || !board.filePath) throw new Error('BOARD_NOT_FOUND');
-        const file = resolveProjectPath(root, board.filePath, 'spec design preview');
+        const file = resolveProjectPath(root, board.filePath, 'plan design preview');
         if (!existsSync(file) || !statSync(file).isFile() || statSync(file).size > 1_000_000) throw new Error('BOARD_NOT_FOUND');
         const rawHtml = readFileSync(file, 'utf8');
         const wrapped = wrapHtmlFragment(rawHtml, board.label, board.id);
         const presentation = fonts.decorate(wrapped, origin);
         response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': presentation.csp, 'cache-control': 'no-cache' });
         response.end(request.method === 'HEAD' ? undefined : presentation.html); return;
+      }
+      if (url.pathname === '/api/plan-asset') {
+        const planId = url.searchParams.get('plan') ?? '';
+        const relPath = (url.searchParams.get('path') ?? '').replace(/^\.\//, '');
+        const pkg = findPlanPackage(root, planId);
+        if (!pkg) throw new Error('PLAN_NOT_FOUND');
+        const pkgRootPrefix = pkg.rootPath.endsWith('.md') ? path.posix.dirname(pkg.rootPath) : pkg.rootPath;
+        if (!relPath || !(relPath === pkgRootPrefix || relPath.startsWith(`${pkgRootPrefix}/`)) || isExcluded(relPath)) {
+          throw new Error('ASSET_NOT_ALLOWED');
+        }
+        const assetMimeMap: Record<string, { mime: string; maxBytes: number; isSvg?: boolean }> = {
+          '.png': { mime: 'image/png', maxBytes: 10_000_000 },
+          '.jpg': { mime: 'image/jpeg', maxBytes: 10_000_000 },
+          '.jpeg': { mime: 'image/jpeg', maxBytes: 10_000_000 },
+          '.webp': { mime: 'image/webp', maxBytes: 10_000_000 },
+          '.svg': { mime: 'image/svg+xml', maxBytes: 2_000_000, isSvg: true },
+          '.json': { mime: 'application/json; charset=utf-8', maxBytes: 1_000_000 },
+          '.txt': { mime: 'text/plain; charset=utf-8', maxBytes: 1_000_000 },
+          '.log': { mime: 'text/plain; charset=utf-8', maxBytes: 1_000_000 }
+        };
+        const ext = path.extname(relPath).toLowerCase();
+        const spec = assetMimeMap[ext];
+        if (!spec) throw new Error('ASSET_NOT_ALLOWED');
+        const file = resolveProjectPath(root, relPath, 'plan asset');
+        if (!existsSync(file) || !statSync(file).isFile() || statSync(file).size > spec.maxBytes) throw new Error('ASSET_NOT_FOUND');
+        const realRel = slash(path.relative(realpathSync(root), realpathSync(file)));
+        if (!walkFiles(root, relPath, 1).includes(relPath) || !walkFiles(root, realRel, 1).includes(realRel)) throw new Error('ASSET_EXCLUDED');
+        const headers: Record<string, string> = {
+          'content-type': spec.mime,
+          'cache-control': 'no-cache',
+          'x-content-type-options': 'nosniff',
+          'content-security-policy': spec.isSvg ? "default-src 'none'; sandbox" : "default-src 'none'; img-src 'self'"
+        };
+        response.writeHead(200, headers);
+        response.end(request.method === 'HEAD' ? undefined : readFileSync(file)); return;
       }
       if (url.pathname === '/api/lens') {
         const range = url.searchParams.get('range') || undefined;
@@ -95,8 +133,8 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
       }
       if (url.pathname === '/api/config') { json(response, 200, { locale: config.locale, projectId, displayName: project.displayName ?? null, repositories: config.repositories.map((repo) => ({ id: repo.id })), maxCards: config.maxCards }); return; }
       if (url.pathname === '/api/catalog') {
-        const primary = inspectKnowledge(root, ['wiki', 'spec', 'plan'], { includeHistoricalWiki: true }), validation = registeredValidationDocuments(root);
-        json(response, 200, { issues: [...primary.issues, ...validation.issues], documents: [...primary.documents, ...validation.documents].map(({ markdown: _markdown, body: _body, diagrams, sections, ...document }) => ({ ...document, sections: sections.map(({ body: _sectionBody, ...section }) => section), diagrams: diagrams.map(({ code: _code, ...diagram }) => diagram) })) }); return;
+        const primary = inspectKnowledge(root, ['wiki', 'spec', 'plan'], { includeHistoricalWiki: true });
+        json(response, 200, { issues: primary.issues, documents: primary.documents.map(({ markdown: _markdown, body: _body, diagrams, sections, ...document }) => ({ ...document, sections: sections.map(({ body: _sectionBody, ...section }) => section), diagrams: diagrams.map(({ code: _code, ...diagram }) => diagram) })) }); return;
       }
       if (url.pathname === '/api/map') { json(response, 200, mapKnowledge(root)); return; }
       if (url.pathname === '/api/blueprint') {
@@ -115,7 +153,7 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
       if (url.pathname === '/api/navigation') { json(response, 200, navigationKnowledge(root)); return; }
       if (url.pathname === '/api/related') {
         const id = url.searchParams.get('id') ?? '';
-        json(response, 200, isRegisteredValidationDocumentId(root, id) ? { id: showRegisteredValidation(root, id).id, relations: [] } : relatedKnowledge(root, id)); return;
+        json(response, 200, relatedKnowledge(root, id)); return;
       }
       if (url.pathname === '/api/query') {
         const collection = url.searchParams.get('collection') ?? 'wiki';
@@ -132,8 +170,7 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
         if (freshness && !['current', 'stale', 'unverified', 'missing-source', 'conflict'].includes(freshness)) throw new Error('SEARCH_FILTER_INVALID');
         if (repo && !config.repositories.some((item) => item.id === repo)) throw new Error('SEARCH_FILTER_INVALID');
         const primary = inspectKnowledge(root, scope === 'all' ? ['wiki', 'spec', 'plan'] : ['wiki'], { includeHistoricalWiki: scope === 'all' });
-        const validation = scope === 'all' ? registeredValidationDocuments(root) : { documents: [], issues: [] };
-        const documents = [...primary.documents, ...validation.documents]
+        const documents = primary.documents
           .filter((document) => (!repo || document.repositories.includes(repo)) && (!type || document.type === type) && (!freshness || document.freshness === freshness));
         const fingerprint = hash(JSON.stringify({ query, scope, repo, type, freshness, documents: documents.map((document) => [document.id, document.path, document.revision, document.freshness, document.editorialRole, document.normativeScope]) }));
         const rawCursor = url.searchParams.get('cursor');
@@ -142,18 +179,18 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
         const offset = cursor?.offset ?? 0;
         const result = searchKnowledgePage(documents, query, limit, offset);
         const nextCursor = result.hasMore ? Buffer.from(JSON.stringify({ version: 1, fingerprint, offset: offset + result.cards.length } satisfies SearchCursor)).toString('base64url') : null;
-        json(response, 200, { ...result, nextCursor, issues: [...primary.issues, ...validation.issues] }); return;
+        json(response, 200, { ...result, nextCursor, issues: primary.issues }); return;
       }
       if (url.pathname === '/api/document') {
         const full = url.searchParams.get('full') === '1';
         const requested = url.searchParams.get('id') ?? '', requestedFragment = full ? url.searchParams.get('fragment') ?? '' : '';
         const reference = `${requested}${requestedFragment ? `#${requestedFragment}` : ''}`;
         const resolved = resolveKnowledgeReference(root, reference), [id, fragment] = resolved.split('#');
-        const document = isRegisteredValidationDocumentId(root, id) ? showRegisteredValidation(root, id) : showKnowledge(root, full ? id : reference);
+        const document = showKnowledge(root, full ? id : reference);
         json(response, 200, { ...document, canonicalReference: `${document.id}${fragment ? `#${fragment}` : ''}` }); return;
       }
       if (url.pathname === '/api/reference') {
-        const allowed = [config.root, 'docs/specs', 'docs/product-specs', 'docs/exec-plans', 'docs/validation'];
+        const allowed = [config.root, 'docs/plans', 'docs/specs', 'docs/product-specs', 'docs/exec-plans', 'docs/validation'];
         const permittedFile = (relative: string): string => {
           const directory = allowed.find((base) => relative.startsWith(`${base}/`));
           if (!directory || isExcluded(relative)) throw new Error('REFERENCE_NOT_ALLOWED');
@@ -174,8 +211,7 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
           const repository = config.repositories.find((item) => item.id === source.repoId)!;
           fromPath = slash(path.join(repository.path, source.path));
         }
-        else if (isRegisteredValidationDocumentId(root, from)) fromPath = showRegisteredValidation(root, from).path;
-        else if (from.startsWith('docs/validation/') && from.endsWith('.md')) { permittedFile(from); fromPath = from; }
+        else if ((from.startsWith('docs/plans/') || from.startsWith('docs/validation/')) && from.endsWith('.md')) { permittedFile(from); fromPath = from; }
         else fromPath = showKnowledge(root, from).path;
         if (target.startsWith('source:')) {
           const document = showKnowledge(root, owner);
@@ -217,7 +253,7 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
         }
         const file = permittedFile(relative);
         if (!relative.endsWith('.md')) { json(response, 200, { kind: 'attachment', path: relative }); return; }
-        if (!relative.startsWith('docs/validation/') && !relative.startsWith('docs/specs/')) {
+        if (!relative.startsWith('docs/plans/') && !relative.startsWith('docs/validation/') && !relative.startsWith('docs/specs/')) {
           const document = showKnowledge(root, relative);
           json(response, 200, { kind: 'document', id: document.id, path: document.path, status: document.status, fragment: decodeURIComponent(address.hash.slice(1)) }); return;
         }

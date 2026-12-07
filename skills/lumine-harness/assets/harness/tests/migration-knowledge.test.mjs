@@ -39,7 +39,7 @@ test("current and baseline are converted separately; candidates and packet CAS r
 	const f = fixture();
 	try {
 		const human = original.replace("拒绝过期响应。", "拒绝过期响应。人工保留的边界。");
-		f.put("docs/repo-wiki/认证.md", human);
+		f.put("docs/repowiki/认证.md", human);
 		f.put(".lumine/wiki-state/documents/a.json", JSON.stringify({
 			generatedMarkdown: original,
 			appliedRevision: hash(original),
@@ -56,7 +56,7 @@ test("current and baseline are converted separately; candidates and packet CAS r
 		const plan = planKnowledgeMigration(f.root);
 		assert.deepEqual(plan.issues, []);
 		const byPath = new Map(plan.changes.map((c) => [c.path, c.content]));
-		assert.ok(byPath.get("docs/repo-wiki/认证.md")?.includes("人工保留的边界"));
+		assert.ok(byPath.get("docs/repowiki/认证.md")?.includes("人工保留的边界"));
 		const baseline = JSON.parse(byPath.get(".lumine/wiki-state/documents/a.json"));
 		assert.ok(!baseline.generatedMarkdown.includes("人工保留的边界"));
 		assert.equal(baseline.appliedRevision, hash(baseline.generatedMarkdown));
@@ -74,7 +74,7 @@ test("current and baseline are converted separately; candidates and packet CAS r
 test("unfinished transactions prevent conversion before any original state changes", () => {
 	const f = fixture();
 	try {
-		f.put("docs/repo-wiki/认证.md", original);
+		f.put("docs/repowiki/认证.md", original);
 		f.put(".lumine/wiki-state/transactions/open.json", JSON.stringify({
 			status: "pending",
 			content: original
@@ -82,7 +82,7 @@ test("unfinished transactions prevent conversion before any original state chang
 		const plan = planKnowledgeMigration(f.root);
 		assert.equal(plan.changes.length, 0);
 		assert.equal(plan.issues[0].code, "KNOWLEDGE_RECOVERY_REQUIRED");
-		assert.equal(readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8"), original);
+		assert.equal(readFileSync(path.join(f.root, "docs/repowiki/认证.md"), "utf8"), original);
 	} finally {
 		f.clean();
 	}
@@ -90,26 +90,26 @@ test("unfinished transactions prevent conversion before any original state chang
 test("manager backs up knowledge, resumes each interrupted write, and protects later human changes during rollback", () => {
 	const f = fixture();
 	try {
-		f.put("docs/repo-wiki/认证.md", original);
+		f.put("docs/repowiki/认证.md", original);
 		const proposal = createProposal(f.root, {
 			adapters: "none",
 			locale: "zh-CN"
 		});
 		f.put("proposal.json", JSON.stringify(proposal));
 		const file = path.join(f.root, "proposal.json");
-		const knowledgeIndex = proposal.operations.filter((o) => o.action === "write" || o.action === "delete").findIndex((o) => o.path === "docs/repo-wiki/认证.md");
+		const knowledgeIndex = proposal.operations.filter((o) => o.action === "write" || o.action === "delete").findIndex((o) => o.path === "docs/repowiki/认证.md");
 		assert.ok(knowledgeIndex >= 0);
 		assert.throws(() => applyProposal(file, { failAfterWrite: knowledgeIndex + 1 }), /interruption/);
 		applyProposal(file);
-		const current = readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8");
+		const current = readFileSync(path.join(f.root, "docs/repowiki/认证.md"), "utf8");
 		assert.match(current, /kind: related/);
 		assert.ok(existsSync(path.join(f.root, ".lumine/wiki.lock.json")));
 		const managed = JSON.parse(readFileSync(path.join(f.root, ".lumine/managed.json"), "utf8"));
-		assert.equal(managed.files["docs/repo-wiki/认证.md"], undefined);
+		assert.equal(managed.files["docs/repowiki/认证.md"], undefined);
 		assert.equal(managed.files[".lumine/wiki.lock.json"], undefined);
-		f.put("docs/repo-wiki/认证.md", current + "\n用户随后补充。\n");
-		assert.ok(rollbackProposal(file).conflicts.includes("docs/repo-wiki/认证.md"));
-		assert.match(readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8"), /用户随后补充/);
+		f.put("docs/repowiki/认证.md", current + "\n用户随后补充。\n");
+		assert.ok(rollbackProposal(file).conflicts.includes("docs/repowiki/认证.md"));
+		assert.match(readFileSync(path.join(f.root, "docs/repowiki/认证.md"), "utf8"), /用户随后补充/);
 	} finally {
 		f.clean();
 	}
@@ -118,7 +118,7 @@ test("distinct CRLF baseline and pending text are converted without absorbing hu
 	const f = fixture();
 	try {
 		const baseline = original.replace("拒绝过期响应。", "原生成文本。").replaceAll("\n", "\r\n");
-		f.put("docs/repo-wiki/认证.md", original.replaceAll("\n", "\r\n"));
+		f.put("docs/repowiki/认证.md", original.replaceAll("\n", "\r\n"));
 		f.put(".lumine/wiki-state/documents/a.json", JSON.stringify({
 			generatedMarkdown: baseline,
 			appliedRevision: hash(baseline)
@@ -146,9 +146,9 @@ test("a format marker does not hide old transactions or later convertible assets
 			schemaVersion: 1,
 			knowledgeFormat: 3
 		}));
-		f.put("docs/repo-wiki/late.md", original);
+		f.put("docs/repowiki/late.md", original);
 		const plan = planKnowledgeMigration(f.root);
-		assert.ok(plan.changes.some((change) => change.path === "docs/repo-wiki/late.md"));
+		assert.ok(plan.changes.some((change) => change.path === "docs/repowiki/late.md"));
 		assert.ok(!plan.changes.some((change) => change.path.endsWith("format.json")));
 		f.put(".lumine/wiki-state/transactions/late.json", JSON.stringify({ status: "pending" }));
 		assert.equal(planKnowledgeMigration(f.root).issues[0].code, "KNOWLEDGE_RECOVERY_REQUIRED");
@@ -159,7 +159,7 @@ test("a format marker does not hide old transactions or later convertible assets
 test("apply rejects a transaction created after proposal before changing installed files", () => {
 	const f = fixture();
 	try {
-		f.put("docs/repo-wiki/认证.md", original);
+		f.put("docs/repowiki/认证.md", original);
 		const proposal = createProposal(f.root, {
 			adapters: "none",
 			locale: "en"
@@ -172,7 +172,7 @@ test("apply rejects a transaction created after proposal before changing install
 		});
 		f.put(".lumine/wiki-state/transactions/late.json", pending);
 		assert.throws(() => applyProposal(path.join(f.root, "proposal.json")), /KNOWLEDGE_RECOVERY_REQUIRED/);
-		assert.equal(readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8"), original);
+		assert.equal(readFileSync(path.join(f.root, "docs/repowiki/认证.md"), "utf8"), original);
 		assert.equal(readFileSync(path.join(f.root, ".lumine/wiki-state/transactions/late.json"), "utf8"), pending);
 		for (const rel of [
 			".gitignore",
@@ -194,7 +194,7 @@ test("apply rejects late old Markdown and embedded baselines not authorized by p
 				locale: "en"
 			});
 			f.put("proposal.json", JSON.stringify(proposal));
-			const rel = embedded ? ".lumine/wiki-state/documents/late.json" : "docs/repo-wiki/late.md";
+			const rel = embedded ? ".lumine/wiki-state/documents/late.json" : "docs/repowiki/late.md";
 			const content = embedded ? JSON.stringify({
 				generatedMarkdown: original,
 				appliedRevision: hash(original)
@@ -235,7 +235,7 @@ test("apply, finalize and rollback respect the Wiki writer lock", () => {
 test("interrupted knowledge migration still resumes from the journal and rolls back cleanly", () => {
 	const f = fixture();
 	try {
-		f.put("docs/repo-wiki/认证.md", original);
+		f.put("docs/repowiki/认证.md", original);
 		const proposal = createProposal(f.root, {
 			adapters: "none",
 			locale: "en"
@@ -244,13 +244,13 @@ test("interrupted knowledge migration still resumes from the journal and rolls b
 		const file = path.join(f.root, "proposal.json");
 		const writes = proposal.operations.filter((operation) => operation.action !== "preserve").length;
 		assert.throws(() => applyProposal(file, { failAfterWrite: writes - 1 }), /interruption/);
-		assert.match(readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8"), /kind: related/);
+		assert.match(readFileSync(path.join(f.root, "docs/repowiki/认证.md"), "utf8"), /kind: related/);
 		assert.throws(() => finalizeProposal(file), /application is incomplete/);
 		assert.equal(applyProposal(file).status, "applied");
 		assert.equal(existsSync(path.join(f.root, ".lumine/wiki.lock.json")), true);
 		assert.equal(finalizeProposal(file).status, "complete");
 		assert.deepEqual(rollbackProposal(file).conflicts, []);
-		assert.equal(readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8"), original);
+		assert.equal(readFileSync(path.join(f.root, "docs/repowiki/认证.md"), "utf8"), original);
 	} finally {
 		f.clean();
 	}
@@ -258,7 +258,7 @@ test("interrupted knowledge migration still resumes from the journal and rolls b
 test("finalization preserves v3 lockfile and protects later human edits during rollback", () => {
 	const f = fixture();
 	try {
-		f.put("docs/repo-wiki/认证.md", original);
+		f.put("docs/repowiki/认证.md", original);
 		const proposal = createProposal(f.root, {
 			adapters: "none",
 			locale: "en"
@@ -266,12 +266,12 @@ test("finalization preserves v3 lockfile and protects later human edits during r
 		f.put("proposal.json", JSON.stringify(proposal));
 		const file = path.join(f.root, "proposal.json");
 		applyProposal(file);
-		const updated = readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8") + "\n用户随后补充的新结论。\n";
-		f.put("docs/repo-wiki/认证.md", updated);
+		const updated = readFileSync(path.join(f.root, "docs/repowiki/认证.md"), "utf8") + "\n用户随后补充的新结论。\n";
+		f.put("docs/repowiki/认证.md", updated);
 		assert.equal(finalizeProposal(file).status, "complete");
-		assert.equal(readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8"), updated);
-		assert.ok(rollbackProposal(file).conflicts.includes("docs/repo-wiki/认证.md"));
-		assert.equal(readFileSync(path.join(f.root, "docs/repo-wiki/认证.md"), "utf8"), updated);
+		assert.equal(readFileSync(path.join(f.root, "docs/repowiki/认证.md"), "utf8"), updated);
+		assert.ok(rollbackProposal(file).conflicts.includes("docs/repowiki/认证.md"));
+		assert.equal(readFileSync(path.join(f.root, "docs/repowiki/认证.md"), "utf8"), updated);
 	} finally {
 		f.clean();
 	}

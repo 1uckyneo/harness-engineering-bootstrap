@@ -5,12 +5,12 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { doctorAdapter, formatSkillResult, setCliWorkStatus } from "../adapter-manager.ts";
+import { doctorAdapter, formatSkillResult } from "../adapter-manager.ts";
 import { findHarnessRoot } from "../core/root-resolver.ts";
 import { inspectSharedSkillCatalog } from "../core/skill-catalog.ts";
 import { evaluateStopPolicy } from "../core/stop-policy.ts";
-import { initializeSessionState, recordWorkStatus } from "../core/work-status.ts";
-import { beginVerificationRun } from "../core/verification.ts";
+import { initializeSessionState } from "../core/work-status.ts";
+import { observationFilePath } from "../core/verification.ts";
 import { resolveHarnessRuntimeRoot, resolveSkillAssetsRoot } from "../core/runtime-layout.ts";
 import type {
   AdapterCapabilityName,
@@ -19,8 +19,7 @@ import type {
   CapabilityResult,
   HarnessAdapterCapability,
   HarnessProduct,
-  HarnessSessionInput,
-  WorkStatus
+  HarnessSessionInput
 } from "../core/contracts.ts";
 
 interface HookPayload {
@@ -96,21 +95,15 @@ test("stateless Stop Policy allows clean or unchanged workspace silently without
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test("Antigravity SessionStart and Stop translate camelCase payloads, transcripts, and non-normal terminations", () => {
+test("Antigravity SessionStart and Stop translate camelCase payloads, non-normal terminations, and record passive observations", () => {
   const root = tempHarness();
-  const transcriptDir = path.join(root, "logs");
-  mkdirSync(transcriptDir, { recursive: true });
   mkdirSync(path.join(root, ".agents"), { recursive: true });
-  const compactTranscript = path.join(transcriptDir, "transcript.jsonl");
-  const fullTranscript = path.join(transcriptDir, "transcript_full.jsonl");
   const common = {
     conversationId: "ag-conv-1",
     workspacePaths: [root],
-    cwd: root,
-    transcriptPath: compactTranscript
+    cwd: root
   };
   try {
-    const probe = beginVerificationRun(root, "antigravity", { hostVersion: "ag-test" });
     const start = runHook(".lumine/adapters/antigravity/hooks/session-start.mjs", {
       ...common,
       cwd: path.join(root, ".agents"),
@@ -119,20 +112,6 @@ test("Antigravity SessionStart and Stop translate camelCase payloads, transcript
     assert.equal(start.status, 0, start.stderr);
     const startOutput = JSON.parse(start.stdout) as { injectSteps: Array<{ systemMessage: { systemMessage: string } }> };
     assert.match(startOutput.injectSteps[0].systemMessage.systemMessage, /Lumine project context/);
-
-    // Compact transcript has middle-truncated text; full transcript preserves full body.
-    writeFileSync(compactTranscript, [
-      JSON.stringify({ step_index: 0, source: "USER_EXPLICIT", type: "USER_INPUT", content: "old turn" }),
-      JSON.stringify({ step_index: 1, source: "MODEL", type: "PLANNER_RESPONSE", content: "Old done\nWORK_STATUS: done" }),
-      JSON.stringify({ step_index: 2, source: "USER_EXPLICIT", type: "USER_INPUT", content: "current turn" }),
-      JSON.stringify({ step_index: 3, source: "MODEL", type: "PLANNER_RESPONSE", created_at: "2026-12-06T00:00:00Z", content: "Compact truncated\nWORK_STATUS: continue", truncated_fields: ["content"] })
-    ].join("\n") + "\n", "utf8");
-    writeFileSync(fullTranscript, [
-      JSON.stringify({ step_index: 0, source: "USER_EXPLICIT", type: "USER_INPUT", content: "old turn" }),
-      JSON.stringify({ step_index: 1, source: "MODEL", type: "PLANNER_RESPONSE", content: "Old done\nWORK_STATUS: done" }),
-      JSON.stringify({ step_index: 2, source: "USER_EXPLICIT", type: "USER_INPUT", content: "current turn" }),
-      JSON.stringify({ step_index: 3, source: "MODEL", type: "PLANNER_RESPONSE", created_at: "2026-12-06T00:00:00Z", content: "Full step output.\n\nWORK_STATUS: continue" })
-    ].join("\n") + "\n", "utf8");
 
     const canceled = runHook(".lumine/adapters/antigravity/hooks/stop.mjs", {
       ...common,
@@ -162,58 +141,25 @@ test("Antigravity SessionStart and Stop translate camelCase payloads, transcript
     assert.equal(errored.status, 0, errored.stderr);
     assert.deepEqual(JSON.parse(errored.stdout), {});
 
-    const first = runHook(".lumine/adapters/antigravity/hooks/stop.mjs", {
-      ...common,
-      hookEventName: "Stop",
-      terminationReason: "NO_TOOL_CALL",
-      fullyIdle: true,
-      continuationActive: false,
-      executionNum: 0
-    });
-    assert.equal(first.status, 0, first.stderr);
-    const firstOut = JSON.parse(first.stdout) as { decision?: string; reason?: string };
-    assert.deepEqual(firstOut, {});
-
-    const duplicate = runHook(".lumine/adapters/antigravity/hooks/stop.mjs", {
-      ...common,
-      hookEventName: "Stop",
-      terminationReason: "NO_TOOL_CALL",
-      fullyIdle: true,
-      continuationActive: true,
-      executionNum: 1
-    });
-    assert.equal(duplicate.status, 0, duplicate.stderr);
-    assert.deepEqual(JSON.parse(duplicate.stdout), {});
-
-    // New user turn without assistant text must not leak prior turn's WORK_STATUS, and accepts structured CLI status.
-    writeFileSync(fullTranscript, [
-      JSON.stringify({ step_index: 0, source: "USER_EXPLICIT", type: "USER_INPUT", content: "old turn" }),
-      JSON.stringify({ step_index: 1, source: "MODEL", type: "PLANNER_RESPONSE", content: "Old\nWORK_STATUS: continue" }),
-      JSON.stringify({ step_index: 4, source: "USER_EXPLICIT", type: "USER_INPUT", content: "blocked turn" })
-    ].join("\n") + "\n", "utf8");
-    setCliWorkStatus("blocked", { root, cwd: root, product: "antigravity", sessionId: common.conversationId, reason: "Waiting on confirmation" });
-    const blocked = runHook(".lumine/adapters/antigravity/hooks/stop.mjs", {
+    const normal = runHook(".lumine/adapters/antigravity/hooks/stop.mjs", {
       ...common,
       hookEventName: "Stop",
       terminationReason: "NO_TOOL_CALL",
       fullyIdle: true
     });
-    assert.equal(blocked.status, 0, blocked.stderr);
-    assert.deepEqual(JSON.parse(blocked.stdout), {});
+    assert.equal(normal.status, 0, normal.stderr);
+    assert.deepEqual(JSON.parse(normal.stdout), {});
 
-    const verificationRunId = probe.verificationRunId;
-    assert.ok(verificationRunId);
-    assert.equal(existsSync(path.join(root, ".lumine", "local", "runtime", "probes", verificationRunId, "events.jsonl")), true);
+    assert.equal(existsSync(observationFilePath(root, "antigravity")), true);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test("Qoder supports SessionStart and blocks mutation until the routed public Skill was read", () => {
   const root = tempHarness();
-  const skill = writeSharedSkill(root, "lumine-run", "Run an approved Exec Plan");
+  const skill = writeSharedSkill(root, "lumine-run", "Run an approved Tasks plan");
   const securitySkill = writeSharedSkill(root, "security-audit", "Audit authentication and authorization");
   const common = { session_id: "qoder-route", cwd: root };
   try {
-    const probe = beginVerificationRun(root, "qoder", { hostVersion: "test-host" });
     const start = runHook(".lumine/adapters/qoder/hooks/session-start.mjs", { ...common, hook_event_name: "SessionStart", source: "startup" });
     assert.equal(start.status, 0, start.stderr);
     assert.match(start.stdout, /Lumine project context/);
@@ -241,9 +187,7 @@ test("Qoder supports SessionStart and blocks mutation until the routed public Sk
     const allowed = runHook(".lumine/adapters/qoder/hooks/tool-before.mjs", { ...common, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "npm test" } });
     assert.equal(allowed.stdout, "");
 
-    const verificationRunId = probe.verificationRunId;
-    assert.ok(verificationRunId);
-    const evidence = path.join(root, ".lumine", "local", "runtime", "probes", verificationRunId, "events.jsonl");
+    const evidence = observationFilePath(root, "qoder");
     assert.equal(existsSync(evidence), true);
     assert.doesNotMatch(readFileSync(evidence, "utf8"), /使用 \$security-audit/);
   } finally { rmSync(root, { recursive: true, force: true }); }
@@ -277,7 +221,6 @@ test("DeepSeek Harness bridge verifies native Skill evidence before mutation", (
     runHook(".lumine/adapters/deepseek-harness/hooks/dispatch.mjs", { ...common, hook_event_name: "PostToolUse", tool_name: "skill", tool_response: "Loaded skill metadata: name: lumine-run" });
     const allowed = runHook(".lumine/adapters/deepseek-harness/hooks/dispatch.mjs", { ...common, hook_event_name: "PreToolUse", tool_name: "bash", tool_input: { command: "npm test" } });
     assert.equal(allowed.stdout, "");
-    setCliWorkStatus("continue", { root, cwd: root, product: "deepseek-harness", sessionId: common.session_id });
     const stop = runHook(".lumine/adapters/deepseek-harness/hooks/dispatch.mjs", { ...common, hook_event_name: "Stop", last_assistant_message: null, stop_hook_active: false });
     assert.equal(stop.status, 0, stop.stderr);
   } finally { rmSync(root, { recursive: true, force: true }); }
@@ -304,7 +247,6 @@ test("repository keeps one canonical Skill source and capability boundaries rema
     "pre_mutation_gate",
     "stop_gate",
     "automatic_continuation",
-    "work_status_matrix",
     "session_isolation"
   ] as const satisfies readonly AdapterCapabilityName[];
   const results = new Set<CapabilityResult>(["passed", "needs_setup", "not_tested", "not_observable", "not_applicable", "failed"]);

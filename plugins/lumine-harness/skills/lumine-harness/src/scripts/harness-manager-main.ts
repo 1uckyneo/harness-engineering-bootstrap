@@ -32,7 +32,6 @@ import { planKnowledgeMigration } from "../migration/knowledge.ts";
 import { resolveDesignConfig } from "../harness/core/project-config.ts";
 import { AI_WORKFLOW_SURFACES, isHarnessProduct, ROOT_ADAPTER_ENTRIES } from "../harness/core/products.ts";
 import { withWikiLock } from "../harness/wiki/files.ts";
-import { convertWorkStatusSession, planWorkStatusMigration } from "../migration/work-status.ts";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_ROOT =
   path.basename(path.dirname(here)) === "src"
@@ -343,7 +342,7 @@ export function createProposal(
       .split(",")
       .filter((x) => x !== "generated");
   project.wiki ??= {
-    root: "docs/repo-wiki",
+    root: "docs/repowiki",
     watchScopes: project.repositories.map((r: any) => ({
       repoId: r.id,
       path: ".",
@@ -459,7 +458,7 @@ export function createProposal(
     schemaVersion: 2,
     kind: "lumine-root",
     projectId: oldMarker.projectId ?? randomUUID(),
-    distributionVersion: "3.0.0",
+    distributionVersion: "3.1.0",
     instructions: "AGENTS.md",
     skills: options.sourceSelfUse
       ? "skills/lumine-harness/assets/skills"
@@ -470,7 +469,7 @@ export function createProposal(
   };
   add(".lumine/root.json", Buffer.from(json(marker)), undefined, 0o644, true);
   for (const [rel, body] of convertLegacySessions(root)) {
-    if (!existsSync(target(root, rel))) add(rel, Buffer.from(json(convertWorkStatusSession(JSON.parse(body)))));
+    if (!existsSync(target(root, rel))) add(rel, Buffer.from(body));
   }
   // These documents may hold project rules. Installer ownership alone does not
   // establish that unique content and active references have been reconciled.
@@ -558,7 +557,7 @@ export function createProposal(
   // Project knowledge remains an asset, never a distribution-owned file.
   const knowledgeMode: NonNullable<Proposal["knowledgeMode"]> = !legacy.exists && oldMarker.kind === "lumine-root" && oldMarker.schemaVersion === 2 && hasCurrentKnowledgeFormat(root) ? "preserve" : "convert";
   if (knowledgeMode === "preserve") verifyPreservedKnowledge(root);
-  const conversions = [...(knowledgeMode === "convert" ? [planKnowledgeMigration(root, project.wiki.root)] : []), planWorkStatusMigration(root)];
+  const conversions = knowledgeMode === "convert" ? [planKnowledgeMigration(root, project.wiki.root)] : [];
   for (const conversion of conversions) {
     for (const issue of conversion.issues) {
       retirementWarnings.push(`${issue.code}: ${issue.path}: ${issue.message}`);

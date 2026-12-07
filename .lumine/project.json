@@ -29,8 +29,11 @@
       "pnpm runtime:typecheck"
     ]
   },
+  "design": {
+    "openArtifactDir": "docs/plans"
+  },
   "wiki": {
-    "root": "docs/repo-wiki",
+    "root": "docs/repowiki",
     "watchScopes": [
       {
         "repoId": "project",

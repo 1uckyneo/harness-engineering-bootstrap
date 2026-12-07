@@ -37,7 +37,7 @@ function convertKnowledgeMarkdown(markdown) {
 	body = lines.join("\n");
 	return `---\n${metadata.toString()}---\n${body}`;
 }
-function planKnowledgeMigration(root, wikiRoot = "docs/repo-wiki") {
+function planKnowledgeMigration(root, wikiRoot = "docs/repowiki") {
 	const result = {
 		changes: [],
 		issues: []

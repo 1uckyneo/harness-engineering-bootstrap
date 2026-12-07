@@ -23,14 +23,8 @@ export interface HarnessSessionInput {
   loopCount?: number;
   stopHookActive?: boolean;
   sessionMode?: string | null;
-  statusEmissionId?: string | null;
-  userTurnId?: string | null;
   eventId?: string | null;
   userInitiated?: boolean;
-  progressObservable?: boolean;
-  progressObserved?: boolean;
-  workReport?: WorkReport | null;
-  continuationRequestId?: string | null;
 }
 
 export interface HarnessHookInput extends HarnessSessionInput {
@@ -41,15 +35,6 @@ export type UnknownRecord = Record<string, unknown>;
 
 export interface NormalizedHarnessHookInput extends HarnessHookInput {
   raw: UnknownRecord;
-}
-
-export type WorkStatus = "done" | "continue" | "blocked";
-
-export interface WorkReport {
-  protocolVersion: 2;
-  status: WorkStatus;
-  reason?: string;
-  nextStep?: string;
 }
 
 export type StopDisposition =
@@ -65,11 +50,7 @@ export interface HarnessHookDecision {
   /** Host-neutral summary of the decision; adapters use disposition and shouldDeliver. */
   action: "allow" | "continue" | "pause" | "block";
   message?: string;
-  workStatus?: WorkStatus;
-  workReport?: WorkReport;
-  cause?: "continue" | "report_invalid" | "completion_check";
-  workStatusRevision?: number;
-  continuationRequestId?: string;
+  cause?: "continue" | "completion_check";
   shouldDeliver?: boolean;
 }
 
@@ -108,22 +89,8 @@ export interface UsedSkill {
   contentHash?: string;
 }
 
-export type RequestMode = "plan" | "implement" | "verify" | "diagnose" | "check";
-
-/** Local request identity; it never changes the identity or contents of a long-lived task. */
-export interface RequestScope {
-  schemaVersion: 1;
-  id: string;
-  origin: "host" | "agent";
-  declarationKey?: string;
-  userTurnRevision: number;
-  startedAt: string;
-  mode: RequestMode | null;
-  taskId: string | null;
-}
-
 export interface SessionState extends UnknownRecord {
-  requestScope?: RequestScope | null;
+  schemaVersion?: 3;
   product: HarnessProduct;
   sessionId: string;
   updatedAt: string;
@@ -131,57 +98,6 @@ export interface SessionState extends UnknownRecord {
   startedAt?: string;
   resumedAt?: string;
   sessionMode?: string | null;
-  lastAssistantMessage?: string | null;
-  userTurnId?: string | null;
-  /** Bounded tombstones prevent late events from reopening completed request scopes. */
-  retiredUserTurnIds?: string[];
-  userTurnHistoryTruncated?: boolean;
-  /** Stable response hashes, bounded independently from retired request IDs. */
-  handledStopEmissionIds?: string[];
-  retiredStopEmissionIds?: string[];
-  userTurnRevision?: number;
-  hostTurnRevision?: number;
-  statusProtocolVersion?: 2;
-  workStatus?: WorkStatus | null;
-  workReport?: WorkReport | null;
-  workReportSource?: "text" | "structured" | null;
-  workReportHostTurnRevision?: number;
-  consumedWorkReportEmissionId?: string | null;
-  lastStopEmissionId?: string | null;
-  lastStopInputHash?: string | null;
-  lastStopDecision?: HarnessHookDecision | null;
-  repeatedFailureFingerprint?: string | null;
-  repeatedFailureCount?: number;
-  pendingContinuationUserTurnRevision?: number | null;
-  continuationDeliveryUserTurnRevision?: number | null;
-  continuationDeliveryConfirmed?: boolean;
-  migrationRequiresFreshReport?: boolean;
-  workStatusEmissionId?: string | null;
-  workStatusRevision?: number;
-  workStatusUserTurnRevision?: number;
-  workStatusUpdatedAt?: string | null;
-  lastEvaluatedContinuationRevision?: number | null;
-  lastContinuationDisposition?: StopDisposition | null;
-  lastContinuationMessage?: string | null;
-  autonomousChainCount?: number;
-  continuationCount?: number;
-  continuationConsumedRevision?: number | null;
-  pendingContinuationRequestId?: string | null;
-  pendingContinuationRevision?: number | null;
-  continuationRequestedAt?: string | null;
-  continuationDeliveredAt?: string | null;
-  lastContinuationRequestId?: string | null;
-  lastContinuationRequestRevision?: number | null;
-  lastContinuationDeliveryEventId?: string | null;
-  progressObservable?: boolean;
-  progressRevision?: number;
-  lastProgressEventId?: string | null;
-  lastProgressAt?: string | null;
-  lastContinuationProgressRevision?: number | null;
-  noProgressCount?: number;
-  taskId?: string | null;
-  taskUserTurnRevision?: number;
-  requestedActivity?: "plan" | "implement" | "verify" | "diagnose" | "knowledge" | "design" | "check" | null;
   expectedPhase?: string | null;
   expectedSkill?: string | null;
   expectedSkillPath?: string | null;
@@ -207,7 +123,6 @@ export type AdapterCapabilityName =
   | "pre_mutation_gate"
   | "stop_gate"
   | "automatic_continuation"
-  | "work_status_matrix"
   | "session_isolation";
 
 export interface AdapterCapabilityResult {

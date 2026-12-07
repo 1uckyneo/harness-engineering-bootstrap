@@ -1,6 +1,6 @@
 import { requireHarnessRoot } from "./root-resolver.ts";
 import { commandLocale, formatCommandError, formatHumanIssue } from "./messages.ts";
-import { archiveSpecPackage, checkSpecPackages, createSpecPackage, findSpecPackage, listSpecPackages } from "./specs-manager.ts";
+import { archivePlanPackage, checkPlanPackages, createPlanPackage, findPlanPackage, listPlanPackages } from "./plans-manager.ts";
 import { runVerify } from "./verify-runner.ts";
 
 function flagValue(args: string[], name: string): string | undefined {
@@ -21,39 +21,40 @@ export function runWorkflowCommand(args: string[]): unknown {
     return runVerify(root, { skipCommands, designTarget });
   }
 
-  if (command === "spec") {
+  if (command === "plan") {
     const sub = args[1] ?? "list";
     if (sub === "list") {
       const includeArchived = args.includes("--archived") || args.includes("--all");
-      const specs = listSpecPackages(root, { includeArchived });
-      return { specs };
+      const plans = listPlanPackages(root, { includeArchived });
+      return { plans };
     }
     if (sub === "show") {
       const slug = args[2];
-      if (!slug || slug.startsWith("--")) throw new Error("Usage: spec show <slug>");
-      const pkg = findSpecPackage(root, slug);
-      if (!pkg) throw new Error(`Spec package not found: ${slug}`);
+      if (!slug || slug.startsWith("--")) throw new Error("Usage: plan show <slug>");
+      const pkg = findPlanPackage(root, slug);
+      if (!pkg) throw new Error(`Plan package not found: ${slug}`);
       return pkg;
     }
     if (sub === "new") {
       const slug = args[2];
-      if (!slug || slug.startsWith("--")) throw new Error("Usage: spec new <slug> [--title \"...\"] [--single]");
+      if (!slug || slug.startsWith("--")) throw new Error("Usage: plan new <slug> [--title \"...\"] [--single] [--multi]");
       const title = flagValue(args, "--title");
       const singleFile = args.includes("--single");
-      return createSpecPackage(root, slug, { title, mode: singleFile ? "single" : "package" });
+      const multi = args.includes("--multi");
+      return createPlanPackage(root, slug, { title, mode: singleFile ? "single" : multi ? "multi" : "package" });
     }
     if (sub === "archive") {
       const slug = args[2];
-      if (!slug || slug.startsWith("--")) throw new Error("Usage: spec archive <slug>");
-      return archiveSpecPackage(root, slug);
+      if (!slug || slug.startsWith("--")) throw new Error("Usage: plan archive <slug>");
+      return archivePlanPackage(root, slug);
     }
     if (sub === "check") {
-      return checkSpecPackages(root);
+      return checkPlanPackages(root);
     }
-    throw new Error("Usage: spec <list|new|show|check|archive> [slug] [--title ...] [--single] [--archived] [--json]");
+    throw new Error("Usage: plan <list|new|show|check|archive> [slug] [--title ...] [--single] [--multi] [--archived] [--json]");
   }
 
-  throw new Error("Usage: verify [--skip-commands] [--design <path>] [--json] | spec <list|new|show|check|archive> ...");
+  throw new Error("Usage: verify [--skip-commands] [--design <path>] [--json] | plan <list|new|show|check|archive> ...");
 }
 
 export function runWorkflowCli(): void {
@@ -79,28 +80,29 @@ export function runWorkflowCli(): void {
       }
       if (receipt.needsSyncDocs.length > 0) {
         console.log(zh
-          ? `  [提示] 受本次改动影响且待复核同步的 Wiki：${receipt.needsSyncDocs.join(", ")}`
-          : `  [Note] Wiki pages potentially impacted by changes: ${receipt.needsSyncDocs.join(", ")}`);
+          ? `  [提示] 受本次改动影响且待复核同步的 RepoWiki：${receipt.needsSyncDocs.join(", ")}`
+          : `  [Note] RepoWiki pages potentially impacted by changes: ${receipt.needsSyncDocs.join(", ")}`);
       }
       if (!receipt.ok) process.exitCode = 1;
       return;
     }
-    if (argv[0] === "spec") {
+    if (argv[0] === "plan") {
       const sub = argv[1] ?? "list";
       if (sub === "list") {
-        const { specs } = result as { specs: ReturnType<typeof listSpecPackages> };
-        if (!specs.length) {
-          console.log(zh ? "当前没有方案包（docs/specs/）。" : "No spec packages found under docs/specs/.");
+        const { plans } = result as { plans: ReturnType<typeof listPlanPackages> };
+        if (!plans.length) {
+          console.log(zh ? "当前没有方案与任务包（docs/plans/）。" : "No plan packages found under docs/plans/.");
           return;
         }
-        for (const s of specs) {
-          console.log(`- ${s.slug} [${s.status}] ${s.title} (${s.designBoards.length} design, ${s.acceptance.length} AC) -> ${s.rootPath}`);
+        for (const p of plans) {
+          const taskProgress = p.tasksSummary ? `${p.tasksSummary.done}/${p.tasksSummary.total} tasks` : "no tasks.md";
+          console.log(`- ${p.slug} [${p.status}] ${p.title} (${p.designBoards.length} design, ${taskProgress}, ${p.acceptance.length} AC) -> ${p.rootPath}`);
         }
         return;
       }
       if (sub === "check") {
-        const { ok, issues } = result as ReturnType<typeof checkSpecPackages>;
-        console.log(zh ? `方案包检查：${ok ? "通过" : "发现问题"}` : `Spec check: ${ok ? "passed" : "failed"}`);
+        const { ok, issues } = result as ReturnType<typeof checkPlanPackages>;
+        console.log(zh ? `方案与任务包检查：${ok ? "通过" : "发现问题"}` : `Plan check: ${ok ? "passed" : "failed"}`);
         for (const issue of issues) console.log(formatHumanIssue(issue, locale));
         if (!ok) process.exitCode = 1;
         return;

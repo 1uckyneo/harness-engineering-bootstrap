@@ -6,7 +6,6 @@ import { resolveDesignConfig } from "../assets/harness/core/project-config.mjs";
 import { withWikiLock } from "../assets/harness/wiki/files.mjs";
 import { planKnowledgeMigration } from "../migration/knowledge.mjs";
 import { backupLegacy, convertLegacyProject, convertLegacySessions, finishLegacy, inspectLegacy, legacyRetirementConflicts, legacyRetirements, legacyTransition, pruneRetiredSkillDirectories, restoreLegacy } from "../migration/legacy.mjs";
-import { convertWorkStatusSession, planWorkStatusMigration } from "../migration/work-status.mjs";
 import path from "node:path";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
@@ -193,7 +192,7 @@ function createProposal(input, options = {}) {
 	});
 	if (options.modules) project.modules = options.modules.split(",").filter((x) => x !== "generated");
 	project.wiki ??= {
-		root: "docs/repo-wiki",
+		root: "docs/repowiki",
 		watchScopes: project.repositories.map((r) => ({
 			repoId: r.id,
 			path: "."
@@ -269,7 +268,7 @@ function createProposal(input, options = {}) {
 		schemaVersion: 2,
 		kind: "lumine-root",
 		projectId: oldMarker.projectId ?? randomUUID(),
-		distributionVersion: "3.0.0",
+		distributionVersion: "3.1.0",
 		instructions: "AGENTS.md",
 		skills: options.sourceSelfUse ? "skills/lumine-harness/assets/skills" : ".agents/skills",
 		...options.sourceSelfUse ? { runtime: "skills/lumine-harness/assets/harness" } : {},
@@ -278,7 +277,7 @@ function createProposal(input, options = {}) {
 	};
 	add(".lumine/root.json", Buffer.from(json(marker)), undefined, 420, true);
 	for (const [rel, body] of convertLegacySessions(root)) {
-		if (!existsSync(target(root, rel))) add(rel, Buffer.from(json(convertWorkStatusSession(JSON.parse(body)))));
+		if (!existsSync(target(root, rel))) add(rel, Buffer.from(body));
 	}
 	const reviewedRetirements = new Set(options.reviewedRetirements ?? []);
 	for (const rel of RETIRED_DOCUMENT_SEEDS) {
@@ -347,7 +346,7 @@ function createProposal(input, options = {}) {
 	for (const [rel, body] of Object.entries(transition.bridges)) add(rel, Buffer.from(body), undefined, rel.endsWith("/cli") ? 493 : 420, true);
 	const knowledgeMode = !legacy.exists && oldMarker.kind === "lumine-root" && oldMarker.schemaVersion === 2 && hasCurrentKnowledgeFormat(root) ? "preserve" : "convert";
 	if (knowledgeMode === "preserve") verifyPreservedKnowledge(root);
-	const conversions = [...knowledgeMode === "convert" ? [planKnowledgeMigration(root, project.wiki.root)] : [], planWorkStatusMigration(root)];
+	const conversions = knowledgeMode === "convert" ? [planKnowledgeMigration(root, project.wiki.root)] : [];
 	for (const conversion of conversions) {
 		for (const issue of conversion.issues) {
 			retirementWarnings.push(`${issue.code}: ${issue.path}: ${issue.message}`);

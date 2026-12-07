@@ -1,5 +1,5 @@
 import type { BlueprintPillarEntry, BlueprintStackEntry, ChangeLensReport, CoverageMap, Diagram, KnowledgeCard, KnowledgeDocument, KnowledgeMap, Locale, Section, SourceRef, WikiAuditSummary } from '../harness/wiki/types.ts';
-import type { SpecDesignBoard, SpecPackage } from '../harness/core/specs-manager.ts';
+import type { LatestVerifySummary, PlanDesignBoard, PlanPackage } from '../harness/core/plans-manager.ts';
 
 export type CatalogDocument = Omit<KnowledgeDocument, 'markdown' | 'body' | 'diagrams' | 'sections'> & {
   diagrams: Omit<Diagram, 'code'>[];
@@ -20,7 +20,7 @@ export type EvidencePanel = { kind: 'source'; documentId: string; sourceId: stri
   | { kind: 'direct-source'; repoId: string; path: string; symbol?: string; focusStartLine?: number; focusEndLine?: number }
   | { kind: 'reference'; from: string; target: string };
 
-export type SpecsPayload = { specs: SpecPackage[] };
+export type PlansPayload = { plans: PlanPackage[]; latestVerify: LatestVerifySummary | null };
 
 export function isStaticMode(): boolean {
   return typeof document !== 'undefined' && document.documentElement.dataset.lumineMode === 'static';
@@ -142,18 +142,23 @@ const dictionary: Record<Locale, Record<string, string>> = {
     noRelated: '暂无已登记的关联。', skip: '跳到正文', path: '阅读路径', back: '返回',
     serviceChanged: '阅读服务已切换项目，现已返回当前项目首页。',
     unknownProject: '项目知识库',
-    tabWiki: '项目知识', tabSpecs: '方案与设计', tabLens: '变更透视',
-    specsTitle: '方案与设计把关', specsSubtitle: '开工前集中审阅产品方案、交互原型、技术计划与四维验收矩阵。',
-    specsActive: '进行中方案', specsArchived: '历史归档', specsEmpty: '当前尚未创建 docs/specs/ 方案包。可在开工前通过 lumine-plan 创建。',
-    specTabSpec: '方案 Spec', specTabDesign: '设计预览', specTabPlan: '实施 Plan', specTabValidation: '四维验收',
-    specNoDesign: '该方案未声明视觉原型或原位前端预览。', specNoPlan: '该方案尚未拆分独立 plan.md（可能已合并在 spec.md 内）。',
-    specNoValidation: '尚未生成验收矩阵或 AC 条目。',
+    tabWiki: '项目知识', tabPlans: '方案与计划', tabLens: '变更透视',
+    plansTitle: '方案与计划把关', plansSubtitle: '开工前集中审阅规格 Spec、多板设计原型/画布、任务清单 Tasks 与分层验收证据。',
+    plansActive: '进行中方案', plansArchived: '历史归档', plansEmpty: '当前尚未创建 docs/plans/ 方案包。可在开工前通过 lumine-plan 创建。',
+    planTabSpec: '方案 Spec', planTabDesign: '设计预览', planTabTasks: '任务 Tasks', planTabValidation: '分层验收',
+    planNoSpec: '该方案包缺少 spec.md。',
+    planNoDesign: '该方案未声明视觉原型或原位前端预览。', planNoTasks: '该方案尚未拆分独立 tasks.md（可能已合并在单文件方案内）。',
+    planNoValidation: '尚未生成分层验收条目。',
+    openDesignStage: '在设计舞台打开', returnBack: '返回', tasksProgress: '任务完成进度',
+    latestVerifyLabel: '最近一次 cli verify 实时回执', verifyPassed: '检查通过', verifyFailed: '检查未通过', verifyChecksCount: '项通过',
+    humanPendingTitle: '待人工确认', humanPendingBody: '以下验收项仍需人类实机或视觉确认后签收；AI 不会自动代填人工通过。',
+    validationScreenshots: '实机截图与视觉证据', validationEvidenceFiles: '结构化验收证据与日志',
     htmlPrototypes: 'HTML 原型', openArtifactCanvas: 'Open Artifact 画板', inPlaceUi: '原位前端页面',
     openRoute: '新窗口打开路由', componentSource: '查看组件源码',
     viewportDesktop: '桌面 100%', viewportTablet: '平板 768px', viewportMobile: '手机 390px',
     fullscreen: '全屏预览', exitFullscreen: '退出全屏', collapse: '收起', expand: '展开',
     acId: 'AC 编号', acSummary: '验收标准', acAutomated: '自动化测试', acRuntime: '运行/实机', acKnowledge: '知识同步', acHuman: '人类验收',
-    lensTitle: '变更透视 (Change Lens)', lensSubtitle: '实时追踪代码变动如何映射到源码符号与 Repo Wiki 文档，告别黑盒修改。',
+    lensTitle: '变更透视 (Change Lens)', lensSubtitle: '实时追踪代码变动如何映射到源码符号与 RepoWiki 文档，告别黑盒修改。',
     lensWorking: '当前工作区', lensLast1: '最近 1 次提交', lensLast5: '最近 5 次提交',
     lensChangedFiles: '变更文件', lensAffectedDocs: '受影响 Wiki', lensChangedSymbols: '变动符号', lensNeedsSync: '待同步 Wiki',
     lensSynced: '已同步', lensPendingSync: '待同步', lensNoChanges: '当前范围内没有检测到源码或配置变更。',
@@ -218,18 +223,23 @@ const dictionary: Record<Locale, Record<string, string>> = {
     noRelated: 'No recorded relationships yet.', skip: 'Skip to content', path: 'Breadcrumb', back: 'Back',
     serviceChanged: 'The reader switched projects and returned to this project’s home page.',
     unknownProject: 'Project knowledge',
-    tabWiki: 'Repo Wiki', tabSpecs: 'Specs & Designs', tabLens: 'Change Lens',
-    specsTitle: 'Specs & Designs Workbench', specsSubtitle: 'Review product specs, multi-board prototypes, execution plans, and 4D acceptance before and after coding.',
-    specsActive: 'Active specs', specsArchived: 'Archived', specsEmpty: 'No docs/specs/ packages yet. Start a planned change with lumine-plan to create one.',
-    specTabSpec: 'Spec', specTabDesign: 'Design Preview', specTabPlan: 'Plan', specTabValidation: '4D Acceptance',
-    specNoDesign: 'No visual prototypes or in-place frontend UI entries declared for this spec.', specNoPlan: 'No separate plan.md file (technical plan may live inline in spec.md).',
-    specNoValidation: 'No acceptance criteria or validation matrix recorded yet.',
+    tabWiki: 'RepoWiki', tabPlans: 'Plans & Designs', tabLens: 'Change Lens',
+    plansTitle: 'Plans & Designs Workbench', plansSubtitle: 'Review specs, multi-board prototypes/canvases, implementation tasks, and layered acceptance evidence.',
+    plansActive: 'Active plans', plansArchived: 'Archived', plansEmpty: 'No docs/plans/ packages yet. Start a planned change with lumine-plan to create one.',
+    planTabSpec: 'Spec', planTabDesign: 'Design Preview', planTabTasks: 'Tasks', planTabValidation: 'Acceptance',
+    planNoSpec: 'No spec.md found in this plan package.',
+    planNoDesign: 'No visual prototypes or in-place frontend UI entries declared for this plan.', planNoTasks: 'No separate tasks.md file (tasks may live inline in a single-file plan).',
+    planNoValidation: 'No layered acceptance criteria recorded yet.',
+    openDesignStage: 'Open in Design Stage', returnBack: 'Return', tasksProgress: 'Task Progress',
+    latestVerifyLabel: 'Latest cli verify live receipt', verifyPassed: 'Passed', verifyFailed: 'Failed', verifyChecksCount: 'passed',
+    humanPendingTitle: 'Awaiting Human Sign-off', humanPendingBody: 'The criteria below still require explicit human verification; AI never self-approves human acceptance.',
+    validationScreenshots: 'Screenshots & Visual Evidence', validationEvidenceFiles: 'Structured Evidence & Logs',
     htmlPrototypes: 'HTML Prototype', openArtifactCanvas: 'Open Artifact Artboard', inPlaceUi: 'In-Place Frontend UI',
     openRoute: 'Open route', componentSource: 'Inspect component source',
     viewportDesktop: 'Desktop 100%', viewportTablet: 'Tablet 768px', viewportMobile: 'Mobile 390px',
     fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen', collapse: 'Collapse', expand: 'Expand',
     acId: 'AC ID', acSummary: 'Acceptance Criterion', acAutomated: 'Automated', acRuntime: 'Runtime', acKnowledge: 'Knowledge', acHuman: 'Human',
-    lensTitle: 'Change Lens', lensSubtitle: 'Inspect how recent code edits map to changed symbols and Repo Wiki pages.',
+    lensTitle: 'Change Lens', lensSubtitle: 'Inspect how recent code edits map to changed symbols and RepoWiki pages.',
     lensWorking: 'Working tree', lensLast1: 'Last commit', lensLast5: 'Last 5 commits',
     lensChangedFiles: 'Changed files', lensAffectedDocs: 'Affected Wiki', lensChangedSymbols: 'Changed symbols', lensNeedsSync: 'Needs Wiki sync',
     lensSynced: 'Synced', lensPendingSync: 'Needs sync', lensNoChanges: 'No source or config changes detected in this range.',
@@ -376,12 +386,12 @@ export async function fetchDirectSourceData(repoId: string, filePath: string, sy
   return api<SourceResult>(`/api/source?${params}`, signal);
 }
 
-export async function fetchSpecsData(signal?: AbortSignal): Promise<SpecsPayload> {
+export async function fetchPlansData(signal?: AbortSignal): Promise<PlansPayload> {
   if (isStaticMode()) {
-    try { return await api<SpecsPayload>('./data/specs.json', signal); }
-    catch { return { specs: [] }; }
+    try { return await api<PlansPayload>('./data/plans.json', signal); }
+    catch { return { plans: [], latestVerify: null }; }
   }
-  return api<SpecsPayload>('/api/specs', signal);
+  return api<PlansPayload>('/api/plans', signal);
 }
 
 export async function fetchLensData(range = 'working', signal?: AbortSignal): Promise<ChangeLensReport> {
@@ -393,9 +403,17 @@ export async function fetchLensData(range = 'working', signal?: AbortSignal): Pr
   return api<ChangeLensReport>(`/api/lens?${params}`, signal);
 }
 
-export function specPreviewUrl(specId: string, board: SpecDesignBoard): string {
-  if (isStaticMode()) return board.staticUrl ? `./${board.staticUrl}` : '';
-  return `/api/spec-preview?${new URLSearchParams({ spec: specId, board: board.id })}`;
+export function planPreviewUrl(planId: string, board: PlanDesignBoard): string {
+  if (isStaticMode()) return board.staticUrl ? `./${board.staticUrl.replace(/^\.\//, '')}` : '';
+  return `/api/plan-preview?${new URLSearchParams({ plan: planId, board: board.id })}`;
+}
+
+export function planAssetUrl(plan: PlanPackage, relPath: string): string {
+  if (isStaticMode()) {
+    const asset = plan.validationAssets.find((a) => a.path === relPath);
+    return asset?.staticUrl ? `./${asset.staticUrl.replace(/^\.\//, '')}` : '';
+  }
+  return `/api/plan-asset?${new URLSearchParams({ plan: plan.id, path: relPath })}`;
 }
 
 export async function explainerUrl(documentId: string, asset: string): Promise<string> {

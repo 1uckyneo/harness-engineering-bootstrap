@@ -29,7 +29,7 @@ test("registered explainers enforce ownership, containment, independent CSP and 
 	try {
 		for (const name of [
 			".lumine",
-			"docs/repo-wiki/assets",
+			"docs/repowiki/assets",
 			"reader"
 		]) mkdirSync(path.join(root, name), { recursive: true });
 		writeFileSync(path.join(root, ".lumine/root.json"), "{\"schemaVersion\":2,\"kind\":\"lumine-root\"}");
@@ -42,8 +42,8 @@ test("registered explainers enforce ownership, containment, independent CSP and 
 			}]
 		}));
 		writeFileSync(path.join(root, "reader/index.html"), "<html>Reader</html>");
-		writeFileSync(path.join(root, "docs/repo-wiki/overview.md"), "---\nid: overview\ntitle: Overview\nsummary: An explanation\ntype: architecture\nstatus: current\n---\n# Overview\n\nA readable explanation.");
-		const registry = path.join(root, "docs/repo-wiki/assets/registry.json");
+		writeFileSync(path.join(root, "docs/repowiki/overview.md"), "---\nid: overview\ntitle: Overview\nsummary: An explanation\ntype: architecture\nstatus: current\n---\n# Overview\n\nA readable explanation.");
+		const registry = path.join(root, "docs/repowiki/assets/registry.json");
 		const entry = {
 			id: "impact",
 			documentId: "overview",
@@ -55,7 +55,7 @@ test("registered explainers enforce ownership, containment, independent CSP and 
 			schemaVersion: 1,
 			entries: [entry]
 		}));
-		writeFileSync(path.join(root, "docs/repo-wiki/assets/impact.html"), "<!doctype html><html><script>document.body.dataset.ready=\"true\"<\/script></html>");
+		writeFileSync(path.join(root, "docs/repowiki/assets/impact.html"), "<!doctype html><html><script>document.body.dataset.ready=\"true\"<\/script></html>");
 		assert.match(readExplainer(root, "overview", "impact").html, /doctype/);
 		assert.throws(() => readExplainer(root, "other", "impact"), /NOT_REGISTERED/);
 		server = await serveWiki(root, {
@@ -78,7 +78,7 @@ test("registered explainers enforce ownership, containment, independent CSP and 
 		}));
 		assert.throws(() => readExplainer(root, "overview", "impact"), /INVALID/);
 		writeFileSync(path.join(root, "outside.html"), "outside");
-		symlinkSync(path.join(root, "outside.html"), path.join(root, "docs/repo-wiki/assets/escape.html"));
+		symlinkSync(path.join(root, "outside.html"), path.join(root, "docs/repowiki/assets/escape.html"));
 		writeFileSync(registry, JSON.stringify({
 			schemaVersion: 1,
 			entries: [{
@@ -101,7 +101,7 @@ test("opaque explainers load only verified offline font assets, without widening
 	try {
 		for (const name of [
 			".lumine",
-			"docs/repo-wiki/assets",
+			"docs/repowiki/assets",
 			"reader/fonts"
 		]) mkdirSync(path.join(root, name), { recursive: true });
 		writeFileSync(path.join(root, ".lumine/root.json"), "{\"schemaVersion\":2,\"kind\":\"lumine-root\"}");
@@ -114,8 +114,8 @@ test("opaque explainers load only verified offline font assets, without widening
 			}]
 		}));
 		writeFileSync(path.join(root, "reader/index.html"), "<html>Reader</html>");
-		writeFileSync(path.join(root, "docs/repo-wiki/overview.md"), "---\nid: overview\ntitle: Overview\nsummary: An explanation\ntype: architecture\nstatus: current\n---\n# Overview\n\nA readable explanation.");
-		writeFileSync(path.join(root, "docs/repo-wiki/assets/registry.json"), JSON.stringify({
+		writeFileSync(path.join(root, "docs/repowiki/overview.md"), "---\nid: overview\ntitle: Overview\nsummary: An explanation\ntype: architecture\nstatus: current\n---\n# Overview\n\nA readable explanation.");
+		writeFileSync(path.join(root, "docs/repowiki/assets/registry.json"), JSON.stringify({
 			schemaVersion: 1,
 			entries: [{
 				id: "impact",
@@ -126,7 +126,7 @@ test("opaque explainers load only verified offline font assets, without widening
 			}]
 		}));
 		const original = "<!doctype html><html><head><script>const head=\"</head>\";<\/script></head><body>中文知识</body></html>";
-		writeFileSync(path.join(root, "docs/repo-wiki/assets/impact.html"), original);
+		writeFileSync(path.join(root, "docs/repowiki/assets/impact.html"), original);
 		const fontPath = "fonts/noto-sans-sc-test-normal-EXAMPLE.woff2";
 		const font = Buffer.concat([Buffer.from("wOF2"), Buffer.alloc(100)]);
 		const css = `@font-face{font-family:"Noto Sans SC Variable";font-style:normal;font-weight:100 900;src:url("./${fontPath}") format("woff2-variations");unicode-range:U+4E00-9FFF}body{background:url(https://outside.invalid/private)}`;
@@ -219,7 +219,7 @@ test("a valid large registered source remains readable when it exceeds the optio
 	try {
 		for (const directory of [
 			".lumine",
-			"docs/repo-wiki",
+			"docs/repowiki",
 			"reader"
 		]) mkdirSync(path.join(root, directory), { recursive: true });
 		writeFileSync(path.join(root, ".lumine/root.json"), "{\"schemaVersion\":2,\"kind\":\"lumine-root\"}");
@@ -234,7 +234,7 @@ test("a valid large registered source remains readable when it exceeds the optio
 		writeFileSync(path.join(root, "reader/index.html"), "<html>Reader</html>");
 		const text = JSON.stringify({ example: "x".repeat(11e4) });
 		writeFileSync(path.join(root, "example.json"), text);
-		writeFileSync(path.join(root, "docs/repo-wiki/example.md"), `---\n${JSON.stringify({
+		writeFileSync(path.join(root, "docs/repowiki/example.md"), `---\n${JSON.stringify({
 			id: "example",
 			title: "Large evidence",
 			summary: "Read the registered evidence.",

@@ -602,10 +602,11 @@ export function listDocuments(root: string, collections: Collection[] = ['wiki']
   return valid.sort((a, b) => a.title.localeCompare(b.title));
 }
 
-export function findDocument(root: string, reference: string, collections: Collection[] = ['wiki', 'spec', 'plan']): KnowledgeDocument {
-  const issues: CheckIssue[] = [];
-  const documents = listDocuments(root, collections, { includeHistorical: true, issues });
-  const aliases = readDocumentAliases(root);
+export function findDocumentInList(
+  documents: readonly KnowledgeDocument[],
+  aliases: Record<string, string>,
+  reference: string
+): KnowledgeDocument {
   const target = resolveAliasReference(reference, aliases).split('#')[0];
   const exact = documents.filter((document) => document.id === target || document.path === target);
   if (exact.length === 1) return exact[0];
@@ -613,6 +614,13 @@ export function findDocument(root: string, reference: string, collections: Colle
   if (names.length === 1) return names[0];
   if (names.length > 1) throw new Error(`DOCUMENT_AMBIGUOUS:${names.map((document) => document.id).join(',')}`);
   throw new Error('DOCUMENT_NOT_FOUND');
+}
+
+export function findDocument(root: string, reference: string, collections: Collection[] = ['wiki', 'spec', 'plan']): KnowledgeDocument {
+  const issues: CheckIssue[] = [];
+  const documents = listDocuments(root, collections, { includeHistorical: true, issues });
+  const aliases = readDocumentAliases(root);
+  return findDocumentInList(documents, aliases, reference);
 }
 
 export interface WikiMigrateResult {

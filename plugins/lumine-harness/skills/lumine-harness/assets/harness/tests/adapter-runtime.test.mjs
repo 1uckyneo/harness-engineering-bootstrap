@@ -3,7 +3,7 @@
 import { resolveHarnessRuntimeRoot } from "../core/runtime-layout.mjs";
 import { initializeSessionState } from "../core/work-status.mjs";
 import { observeRuntimeProcess } from "../core/runtime-environment.mjs";
-import { appendVerificationEvent, beginVerificationRun, verifyRuntimeEvidence } from "../core/verification.mjs";
+import { appendVerificationEvent, observationFilePath, verifyRuntimeEvidence } from "../core/verification.mjs";
 import { adapterStatus, formatAdapterResult } from "../adapter-manager.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -33,7 +33,6 @@ function fixture() {
 	return root;
 }
 function receipt(root) {
-	beginVerificationRun(root, "qoder", { verificationRunId: "runtime-fixture" });
 	const input = {
 		product: "qoder",
 		event: "session_start",
@@ -48,7 +47,7 @@ function receipt(root) {
 	} } });
 	assert.ok(event);
 	return {
-		file: path.join(root, ".lumine/local/runtime/probes/runtime-fixture/events.jsonl"),
+		file: observationFilePath(root, "qoder"),
 		event
 	};
 }
@@ -73,9 +72,10 @@ test("probe fixtures record the actual current process separately from the produ
 test("legacy receipt fixtures never infer the Hook runtime from the terminal", () => {
 	const root = fixture();
 	try {
-		const { file, event } = receipt(root);
-		delete event.processRuntime;
-		writeFileSync(file, `${JSON.stringify(event)}\n`, "utf8");
+		const { file } = receipt(root);
+		const store = JSON.parse(readFileSync(file, "utf8"));
+		delete store.events[0].processRuntime;
+		writeFileSync(file, `${JSON.stringify(store, null, 2)}\n`, "utf8");
 		assert.equal(verifyRuntimeEvidence(root, "qoder").processRuntime, undefined);
 		const result = adapterStatus("qoder", { cwd: root });
 		assert.equal(result.products[0].environment.hostProcess.status, "not_observed");
@@ -97,14 +97,15 @@ test("legacy receipt fixtures never infer the Hook runtime from the terminal", (
 test("synthetic unsupported Hook receipts cannot inherit readiness from a supported terminal or stored pass label", () => {
 	const root = fixture();
 	try {
-		const { file, event } = receipt(root);
-		event.processRuntime = {
+		const { file } = receipt(root);
+		const store = JSON.parse(readFileSync(file, "utf8"));
+		store.events[0].processRuntime = {
 			source: "actual_process",
 			runtime: "node",
 			version: "20.19.0",
 			support: "supported"
 		};
-		writeFileSync(file, `${JSON.stringify(event)}\n`, "utf8");
+		writeFileSync(file, `${JSON.stringify(store, null, 2)}\n`, "utf8");
 		const result = adapterStatus("qoder", {
 			cwd: root,
 			locale: "en"

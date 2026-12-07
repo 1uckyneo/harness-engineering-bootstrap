@@ -28,13 +28,13 @@ Everyday project work uses the installed `lumine-plan`, `lumine-run`, `lumine-kn
 
 日常工作使用项目内四个 Skill：`lumine-plan`、`lumine-run`、`lumine-knowledge`、`lumine-design`。检查由 Runtime 提供，本入口只负责初始化与维护。
 
-Install the [stage handoff guidance](assets/locales/en/skills/lumine-plan/references/stage-handoff.md): Product Spec, optional design and Spec update, Exec Plan, then Run. The Agent assesses readiness and selects Skills; the user confirms each stage handoff. Verification during or after Run needs no separate confirmation. Adoption and upgrades must reconcile conflicting active project guidance while preserving valid project constraints and historical evidence.
+Install the [stage handoff guidance](assets/locales/en/skills/lumine-plan/references/stage-handoff.md): Spec (`docs/plans/<slug>/spec.md`), optional Design written back into the same Spec, Tasks (`tasks.md`), then Run & Verify (promoting lasting capabilities into `docs/repowiki/features/` before archiving). The Agent assesses readiness and selects Skills; the user confirms each stage handoff. Verification during or after Run needs no separate confirmation. Adoption and upgrades must reconcile conflicting active project guidance while preserving valid project constraints and historical evidence.
 
-安装[阶段交接指导](assets/skills/lumine-plan/references/stage-handoff.md)：先产品 Spec，按需要设计并回写 Spec，再 Exec Plan、Run。Agent 判断就绪程度并选择 Skill，各阶段交接由人确认；Run 中或之后的验证不另设确认。采用或升级时对齐项目活跃指引中的冲突规则，保留有效项目约束和历史证据。
+安装[阶段交接指导](assets/skills/lumine-plan/references/stage-handoff.md)：先规格 `spec.md`，按需设计并回写同一份 `spec.md`，再任务清单 `tasks.md`，随后进入 Run 与分层验收（交付后将长期产品功能升格进 `docs/repowiki/features/` 再归档）。Agent 判断就绪程度并选择 Skill，各阶段交接由人确认；Run 中或之后的验证不另设确认。采用或升级时对齐项目活跃指引中的冲突规则，保留有效项目约束和历史证据。
 
-After first adoption, continue with `lumine-knowledge` for project-specific collaboration guides and major-module Wiki pages (zero trailing JSON, single `.lumine/wiki.lock.json`, inline `source://path#symbol` links, and open-by-default `lumine-html` interactive canvases). Reader assets are shared externally from this Skill package by default (`--bundle-reader` opts into copying them). Report installation, automated checks (`./.lumine/cli verify`), runtime verification, and human acceptance separately.
+After first adoption, continue with `lumine-knowledge` for project-specific collaboration guides and major-module RepoWiki pages under `docs/repowiki/` (zero trailing JSON, single `.lumine/wiki.lock.json`, inline `source://path#symbol` links, and open-by-default `lumine-html` interactive canvases). Reader assets are shared externally from this Skill package by default (`--bundle-reader` opts into copying them). Report installation, automated checks (`./.lumine/cli verify`), runtime verification, and human acceptance separately.
 
-首次采用后接续 `lumine-knowledge`，交付零尾注、符号锚定的核心模块 Repo Wiki（单一 `.lumine/wiki.lock.json` 与默认展开 `lumine-html` 画布）。阅读器静态资源默认从本 Skill 包外置共享（需独立携带时可传 `--bundle-reader`），不向业务仓复制冗余模板。收尾按安装、自动化核检（`./.lumine/cli verify`）、运行验证与人类验收分开报告。
+首次采用后接续 `lumine-knowledge`，在 `docs/repowiki/` 下交付零尾注、符号锚定的核心模块 RepoWiki（单一 `.lumine/wiki.lock.json` 与默认展开 `lumine-html` 画布）。阅读器静态资源默认从本 Skill 包外置共享（需独立携带时可传 `--bundle-reader`），不向业务仓复制冗余模板。收尾按安装、自动化核检（`./.lumine/cli verify`）、运行验证与人工验收分层报告。
 
 Guide readers from a project overview to its actual features or capabilities. Initial adoption sets the editorial direction; everyday Knowledge maintains explanations, diagrams, navigation, and evidence as the project changes. Activate editorial navigation through the explicit versioned migration before applying editorial updates.
 

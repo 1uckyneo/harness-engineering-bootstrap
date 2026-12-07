@@ -2,7 +2,7 @@
 // Source: skills/lumine-harness/src/harness/tests/adapter-manager-cli.test.ts
 import { resolveHarnessRuntimeRoot } from "../core/runtime-layout.mjs";
 import { initializeSessionState } from "../core/work-status.mjs";
-import { appendVerificationEvent, beginVerificationRun } from "../core/verification.mjs";
+import { appendVerificationEvent, observationFilePath } from "../core/verification.mjs";
 import { adapterCheck, adapterStatus, doctorAdapter, formatAdapterResult, runAdapterCommand } from "../adapter-manager.mjs";
 import path from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -168,7 +168,7 @@ test("Antigravity is repository-ready once .agents/hooks.json is installed", () 
 		}).status, "repository_ready");
 		const status = adapterStatus("antigravity", { cwd: root }).products[0];
 		assert.equal(status?.readiness, "ready");
-		assert.match(status?.limitations.join("\n") ?? "", /transcriptPath/);
+		assert.match(status?.limitations.join("\n") ?? "", /允许停止/);
 	} finally {
 		rmSync(root, {
 			recursive: true,
@@ -179,7 +179,6 @@ test("Antigravity is repository-ready once .agents/hooks.json is installed", () 
 test("doctor remains a static setup check even when runtime evidence exists", () => {
 	const root = fixture(["trae"]);
 	try {
-		beginVerificationRun(root, "trae", { hostVersion: "test-host" });
 		appendVerificationEvent(root, {
 			product: "trae",
 			sessionId: "trae-session",
@@ -248,7 +247,6 @@ test("DeepSeek Harness becomes trial-only after setup evidence is observed", () 
 	const root = fixture(["deepseek-harness"]);
 	try {
 		assert.equal(adapterStatus("deepseek-harness", { cwd: root }).products[0]?.readiness, "setup_required");
-		beginVerificationRun(root, "deepseek-harness", { hostVersion: "test-host" });
 		appendVerificationEvent(root, {
 			product: "deepseek-harness",
 			sessionId: "deepseek-session",
@@ -269,10 +267,16 @@ test("DeepSeek Harness becomes trial-only after setup evidence is observed", () 
 test("stale runtime evidence does not turn repository readiness into connection_error", () => {
 	const root = fixture(["qoder"]);
 	try {
-		beginVerificationRun(root, "qoder", {
-			hostVersion: "old-host",
-			maxAgeMs: -1
+		appendVerificationEvent(root, {
+			product: "qoder",
+			sessionId: "old-session",
+			cwd: root,
+			event: "session_start"
 		});
+		const file = observationFilePath(root, "qoder");
+		const store = JSON.parse(readFileSync(file, "utf8"));
+		store.events[0].at = "2020-01-01T00:00:00.000Z";
+		writeFileSync(file, JSON.stringify(store, null, 2), "utf8");
 		const status = adapterStatus("qoder", { cwd: root }).products[0];
 		assert.equal(status?.readiness, "ready");
 		assert.equal(status?.evidence.summary, "failed");
@@ -399,8 +403,8 @@ test("default Chinese output stays concise and details separates evidence", () =
 				details: true
 			}));
 			assert.match(openCodeDetails, /当前产品不提供：[^\n]*结束前门禁/);
-			assert.match(openCodeDetails, /尚待确认：[^\n]*状态转换/);
-			assert.doesNotMatch(openCodeDetails, /仓库中已配置：[^\n]*状态转换/);
+			assert.match(openCodeDetails, /尚待确认：[^\n]*会话隔离/);
+			assert.doesNotMatch(openCodeDetails, /仓库中已配置：[^\n]*会话隔离/);
 		} finally {
 			rmSync(openCodeRoot, {
 				recursive: true,
@@ -417,7 +421,6 @@ test("default Chinese output stays concise and details separates evidence", () =
 test("runtime observations are not presented as repository checks", () => {
 	const root = fixture(["qoder"]);
 	try {
-		beginVerificationRun(root, "qoder", { hostVersion: "test-host" });
 		appendVerificationEvent(root, {
 			product: "qoder",
 			sessionId: "observed-session",
@@ -460,7 +463,6 @@ test("details expands the four equally weighted capability groups", () => {
 test("runtime skill evidence remains independent from readiness", () => {
 	const root = fixture(["qoder"]);
 	try {
-		beginVerificationRun(root, "qoder", { hostVersion: "test-host" });
 		appendVerificationEvent(root, {
 			product: "qoder",
 			sessionId: "ready-session",

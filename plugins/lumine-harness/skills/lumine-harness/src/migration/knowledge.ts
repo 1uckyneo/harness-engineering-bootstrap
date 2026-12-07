@@ -36,7 +36,7 @@ export function convertKnowledgeMarkdown(markdown: string): string {
   return `---\n${metadata.toString()}---\n${body}`;
 }
 
-export function planKnowledgeMigration(root: string, wikiRoot = 'docs/repo-wiki'): KnowledgeMigrationPlan {
+export function planKnowledgeMigration(root: string, wikiRoot = 'docs/repowiki'): KnowledgeMigrationPlan {
   const result: KnowledgeMigrationPlan = { changes: [], issues: [] };
   const lockfile = containedPath(root, '.lumine/wiki.lock.json', false);
   if (existsSync(lockfile)) {

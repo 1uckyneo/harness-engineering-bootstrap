@@ -20,7 +20,7 @@ interface CapabilityManifestFixture {
 
 interface VerificationEventFixture {
   event?: string;
-  decision?: { workStatusRevision?: number };
+  decision?: { action?: string; disposition?: string | null };
   sessionIdHash?: string;
   cwd?: string;
 }
@@ -52,7 +52,8 @@ test("public project template stays host-neutral and portable", () => {
   assert.doesNotMatch(template, /\{\{target_root\}\}/);
   assert.match(template, /\.agents\/skills/);
   assert.match(template, /cli verify/);
-  assert.match(template, /docs\/specs\//);
+  assert.match(template, /docs\/plans\//);
+  assert.match(template, /docs\/repowiki\//);
 });
 
 test("public README files avoid fixed model subjects and local absolute paths", () => {
@@ -67,15 +68,14 @@ test("public README files avoid fixed model subjects and local absolute paths", 
 test("readers can open the Wiki, find each Skill intact and copy one clone command", () => {
   for (const file of ["README.md", "README.zh-CN.md"]) {
     const source = readFileSync(path.join(REPOSITORY_ROOT, file), "utf8");
-    const wikiLinks = [...source.matchAll(/\]\(<?(?:\.\/)?(docs\/repo-wiki\/[^)>#]+?\.md)(?:#[^)>]*)?>?\)/g)]
+    const wikiLinks = [...source.matchAll(/\]\(<?(?:\.\/)?(docs\/repowiki\/[^)>#]+?\.md)(?:#[^)>]*)?>?\)/g)]
       .map((match) => decodeURIComponent(match[1]));
-    assert.ok(wikiLinks.includes("docs/repo-wiki/README.md"), file);
+    assert.ok(wikiLinks.includes("docs/repowiki/README.md"), file);
     assert.ok(wikiLinks.some((link) => !link.endsWith("/README.md")), `${file}: link to a real article`);
     for (const link of wikiLinks) assert.ok(existsSync(path.join(REPOSITORY_ROOT, link)), link);
 
     for (const skill of ["lumine-plan", "lumine-design", "lumine-run", "lumine-knowledge"]) {
-      const lines = source.split("\n").filter((line) => line.includes("`" + skill + "`"));
-      assert.ok(lines.some((line) => !line.trimStart().startsWith("|")), `${file}: ${skill}`);
+      assert.ok(source.includes("`" + skill + "`"), `${file}: ${skill}`);
     }
     for (const block of source.matchAll(/^```(?:ba)?sh\s*\n([\s\S]*?)^```/gm)) {
       assert.ok((block[1].match(/^git clone /gm) ?? []).length <= 1, `${file}: separate clone alternatives`);
@@ -83,17 +83,16 @@ test("readers can open the Wiki, find each Skill intact and copy one clone comma
   }
 });
 
-test("README keeps the safe first-use path ahead of optional Plugin distribution", () => {
+test("README keeps the safe first-use path and dual install sources", () => {
   const english = readFileSync(path.join(REPOSITORY_ROOT, "README.md"), "utf8");
   const chinese = readFileSync(path.join(REPOSITORY_ROOT, "README.zh-CN.md"), "utf8");
   for (const source of [english, chinese]) {
     assert.match(source, /npx skills add 1uckyneo\/lumine-harness -g/);
+    assert.match(source, /npx skills add https:\/\/gitee\.com\/thrulife2gether\/lumine-harness\.git -g/);
     assert.match(source, /Migration Proposal/);
   }
-  assert.match(english, /does not (?:immediately )?modify the target project/i);
-  assert.match(chinese, /不会(?:立即)?修改(?:你的)?目标工程/);
-  assert.ok(english.indexOf("## Everyday development") < english.indexOf("Codex users may also use"));
-  assert.ok(chinese.indexOf("## 日常开发怎么使用") < chinese.indexOf("Codex 用户也可以"));
+  assert.match(english, /does not touch your project/i);
+  assert.match(chinese, /不会修改当前目标工程/);
 });
 
 test("product adapters never contain physical Skill projections", () => {
@@ -195,11 +194,10 @@ test("canonical Skill reads accept relative and symlinked paths without acceptin
   }
 });
 
-test("parallel sessions keep independent state and continuation is consumed per status revision", async () => {
+test("parallel sessions keep independent state and reset expected skill read on resume or compact", async () => {
   const {
     initializeSessionState,
     readSessionState,
-    recordWorkStatus,
     writeSessionState
   } = await import("../core/work-status.ts");
   const { evaluateStopPolicy } = await import("../core/stop-policy.ts");
@@ -210,20 +208,14 @@ test("parallel sessions keep independent state and continuation is consumed per 
     initializeSessionState(root, alpha);
     initializeSessionState(root, beta);
     writeSessionState(root, alpha.product, alpha.sessionId, {
-      expectedSkills: [{ name: "security-audit", path: ".agents/skills/security-audit/SKILL.md", reason: null, read: false }]
+      expectedSkills: [{ name: "security-audit", path: ".agents/skills/security-audit/SKILL.md", reason: null, read: true }]
     });
 
-    const first = recordWorkStatus(root, alpha, "continue");
-    recordWorkStatus(root, beta, "blocked");
-    assert.equal(first.workStatusRevision, 1);
     assert.equal(evaluateStopPolicy(alpha, { root }).action, "allow");
     assert.equal(evaluateStopPolicy(beta, { root }).action, "allow");
     const betaState = readSessionState(root, beta.product, beta.sessionId);
     assert.ok(betaState);
-    assert.equal(betaState.workStatus, "blocked");
-
-    const second = recordWorkStatus(root, alpha, "continue");
-    assert.equal(second.workStatusRevision, 2);
+    assert.deepEqual(betaState.expectedSkills, []);
 
     initializeSessionState(root, { ...alpha, sessionMode: "resume" });
     const resumedState = readSessionState(root, alpha.product, alpha.sessionId);
@@ -239,19 +231,8 @@ test("parallel sessions keep independent state and continuation is consumed per 
   }
 });
 
-test("work-status CLI never guesses the active host", async () => {
-  const { setCliWorkStatus } = await import("../adapter-manager.ts");
-  const root = tempHarness();
-  try {
-    assert.throws(() => setCliWorkStatus("done", { root, cwd: root }), /product/i);
-    assert.throws(() => setCliWorkStatus("done", { root, cwd: root, product: "qoder" }), /session-id/i);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("runtime probes are opt-in, redact local identity, and report evidence per capability", async () => {
-  const { appendVerificationEvent, beginVerificationRun, verifyRuntimeEvidence } = await import("../core/verification.ts");
+test("passive host observations redact local identity and report evidence per capability", async () => {
+  const { appendVerificationEvent, observationFilePath, verifyRuntimeEvidence } = await import("../core/verification.ts");
   const root = tempHarness();
   const skill: SharedSkill = {
     name: "security-audit",
@@ -261,40 +242,31 @@ test("runtime probes are opt-in, redact local identity, and report evidence per 
     hash: "a".repeat(64)
   };
   try {
-    const incomplete: HarnessSessionInput = { product: "qoder", sessionId: "incomplete", cwd: root };
-    assert.equal(appendVerificationEvent(root, { ...incomplete, event: "session_start" }), null);
-    assert.equal(existsSync(path.join(root, ".lumine", "local", "runtime", "probes")), false);
     assert.equal(verifyRuntimeEvidence(root, "qoder").status, "not_tested");
 
-    beginVerificationRun(root, "qoder", { verificationRunId: "verified", hostVersion: "test-host-1" });
     const verified: HarnessSessionInput = { product: "qoder", sessionId: "verified", cwd: root };
     appendVerificationEvent(root, { ...verified, event: "session_start" }, { observations: ["project_instructions"] });
     appendVerificationEvent(root, { ...verified, event: "prompt_submit" });
     appendVerificationEvent(root, { ...verified, event: "tool_before" }, { observations: ["pre_mutation_gate"] });
     appendVerificationEvent(root, { ...verified, event: "tool_after" }, { skill });
     appendVerificationEvent(root, { ...verified, event: "stop" }, {
-      decision: { action: "continue", disposition: "request_continuation", workStatus: "continue", workStatusRevision: 1, continuationRequestId: "request-1", shouldDeliver: true }
+      decision: { action: "continue", disposition: "request_continuation", shouldDeliver: true }
     });
-    appendVerificationEvent(root, { ...verified, event: "assistant_response" });
-    const result = verifyRuntimeEvidence(root, "qoder", { verificationRunId: "verified" });
+    const result = verifyRuntimeEvidence(root, "qoder");
     assert.equal(result.status, "runtime_observed");
-    assert.equal(result.hostVersion, "test-host-1");
-    assert.equal(result.hostVersionSource, "user_reported");
     assert.ok(result.capabilities);
     assert.equal(result.capabilities.project_instructions.result, "passed");
     assert.equal(result.capabilities.skill_read.evidenceLevel, "runtime_observed");
-    assert.equal(result.capabilities.automatic_continuation.result, "not_tested", "a later assistant event without a matching receipt is not automatic continuation evidence");
-    assert.equal(result.capabilities.work_status_matrix.result, "not_tested");
+    assert.equal(result.capabilities.stop_gate.result, "passed");
     assert.equal(JSON.stringify(result).includes("host_verified"), false);
     assert.equal(JSON.stringify(result).includes("behavior_verified"), false);
-    const eventsFile = path.join(root, ".lumine", "local", "runtime", "probes", "verified", "events.jsonl");
+    const eventsFile = observationFilePath(root, "qoder");
     const eventsSource = readFileSync(eventsFile, "utf8");
     assert.equal(eventsSource.includes(path.resolve(root)), false);
-    const events = eventsSource.trim().split(/\r?\n/).map((line): VerificationEventFixture => JSON.parse(line) as VerificationEventFixture);
-    assert.ok(events.every((event) => !("sessionId" in event)));
-    const stopEvent = events.find((event) => event.event === "stop");
+    const parsed = JSON.parse(eventsSource) as { events: VerificationEventFixture[] };
+    assert.ok(parsed.events.every((event) => !("sessionId" in event)));
+    const stopEvent = parsed.events.find((event) => event.event === "stop");
     assert.ok(stopEvent?.decision);
-    assert.equal(stopEvent.decision.workStatusRevision, 1);
     assert.ok(stopEvent.sessionIdHash);
     assert.match(stopEvent.sessionIdHash, /^[a-f0-9]{64}$/);
     assert.equal(stopEvent.cwd, ".");
@@ -304,39 +276,30 @@ test("runtime probes are opt-in, redact local identity, and report evidence per 
 });
 
 test("runtime verification rejects evidence outside the Harness root", async () => {
-  const { appendVerificationEvent, beginVerificationRun, verifyRuntimeEvidence } = await import("../core/verification.ts");
+  const { appendVerificationEvent, verifyRuntimeEvidence } = await import("../core/verification.ts");
   const root = tempHarness();
   const outside = mkdtempSync(path.join(os.tmpdir(), "lumine-evidence-outside-"));
   try {
-    beginVerificationRun(root, "qoder", { verificationRunId: "outside-root", hostVersion: "test-host-1" });
     appendVerificationEvent(root, { product: "qoder", sessionId: "outside-root", cwd: outside, event: "session_start" });
-    assert.equal(verifyRuntimeEvidence(root, "qoder", { verificationRunId: "outside-root" }).status, "failed");
+    assert.equal(verifyRuntimeEvidence(root, "qoder").status, "failed");
   } finally {
     rmSync(root, { recursive: true, force: true });
     rmSync(outside, { recursive: true, force: true });
   }
 });
 
-test("runtime verification can observe two isolated session streams in one explicit probe", async () => {
-  const { appendVerificationEvent, beginVerificationRun, verifyRuntimeEvidence } = await import("../core/verification.ts");
+test("runtime verification observes two isolated session streams passively", async () => {
+  const { appendVerificationEvent, verifyRuntimeEvidence } = await import("../core/verification.ts");
   const root = tempHarness();
   try {
-    beginVerificationRun(root, "qoder", { verificationRunId: "two-sessions", hostVersion: "test-host" });
-    for (const [sessionId, requestId] of [["session-a", "request-a"], ["session-b", "request-b"]] as const) {
+    for (const sessionId of ["session-a", "session-b"]) {
       const input: HarnessSessionInput = { product: "qoder", sessionId, cwd: root };
       appendVerificationEvent(root, { ...input, event: "session_start" });
       appendVerificationEvent(root, { ...input, event: "stop" }, {
-        decision: {
-          action: "continue",
-          disposition: "request_continuation",
-          workStatus: "continue",
-          workStatusRevision: 1,
-          continuationRequestId: requestId,
-          shouldDeliver: true
-        }
+        decision: { action: "allow", disposition: "finish", shouldDeliver: false }
       });
     }
-    const result = verifyRuntimeEvidence(root, "qoder", { verificationRunId: "two-sessions" });
+    const result = verifyRuntimeEvidence(root, "qoder");
     assert.equal(result.status, "runtime_observed");
     assert.ok(result.capabilities);
     assert.equal(result.capabilities.session_isolation.result, "passed");

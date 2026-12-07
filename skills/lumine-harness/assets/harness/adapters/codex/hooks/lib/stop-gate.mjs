@@ -2,7 +2,6 @@
 // Source: skills/lumine-harness/src/harness/adapters/codex/hooks/lib/stop-gate.ts
 import { requireHarnessRoot } from "../../../../core/root-resolver.mjs";
 import { continuationDeliveryFor } from "../../../../core/continuation-delivery.mjs";
-import { WORK_STATUSES, countWorkStatus, extractWorkStatus } from "../../../../core/work-status.mjs";
 import { appendVerificationEvent } from "../../../../core/verification.mjs";
 import { normalizeHookInput } from "../../../../core/hook-io.mjs";
 import { evaluateStopPolicy } from "../../../../core/stop-policy.mjs";
@@ -33,4 +32,4 @@ function decideStopHookResponse(raw = {}) {
 }
 
 //#endregion
-export { WORK_STATUSES, countWorkStatus, decideStopHookResponse, extractWorkStatus };
+export { decideStopHookResponse };

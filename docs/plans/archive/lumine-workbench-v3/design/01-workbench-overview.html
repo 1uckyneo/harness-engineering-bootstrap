@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>三核可视化工作台总览原型</title>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f8f5ee; color: #25231f; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 22px; background: #fff; border-bottom: 1px solid #e4dccd; }
+  .tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 8px; background: #eee7da; }
+  .tabs button { border: 0; border-radius: 6px; padding: 6px 14px; background: transparent; cursor: pointer; font-size: 13px; color: #68625b; }
+  .tabs button.active { background: #fff; color: #9a472f; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  main { max-width: 920px; margin: 24px auto; padding: 0 20px; }
+  .card { background: #fff; border: 1px solid #e4dccd; border-radius: 12px; padding: 20px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip { padding: 4px 10px; border-radius: 999px; background: #f3ede0; color: #473f35; font-size: 12px; }
+  .chip.accent { background: #f8e5db; color: #9a472f; font-weight: 600; }
+</style>
+</head>
+<body>
+  <header>
+    <strong>Lumine Workbench v3</strong>
+    <div class="tabs">
+      <button class="active" onclick="show('wiki', this)">项目知识</button>
+      <button onclick="show('specs', this)">方案与设计 (1)</button>
+      <button onclick="show('lens', this)">变更透视 (2)</button>
+    </div>
+  </header>
+  <main>
+    <section id="panel" class="card"></section>
+  </main>
+  <script>
+    const views = {
+      wiki: '<h2>项目知识 (Repo Wiki)</h2><p>Hero 驾驶舱直接呈现本页核心问题与 Top 源码符号一键跳转，宽屏自动左图右步分栏，内置 lumine-html 交互画布默认展开。</p><div class="chips"><span class="chip accent">lockfile.ts#evaluateDocFreshness</span><span class="chip">9 大知识支柱</span><span class="chip">零尾部 JSON</span></div>',
+      specs: '<h2>方案与计划 (Plans & Designs)</h2><p>集中审阅 docs/plans/ 方案包：支持富文本 spec.md/tasks.md、多页 HTML 原型、Open Artifact 多画板与原位前端页面切换，内置分层验收记录与实时回执。</p><div class="chips"><span class="chip accent">多板 HTML 原型</span><span class="chip">Open Artifact v3</span><span class="chip">原位前端 UI</span><span class="chip">分层验收</span></div>',
+      lens: '<h2>变更透视 (Change Lens)</h2><p>实时对比工作区或最近提交 diff，精确列出 added/modified/removed 符号与待同步的 Wiki 页面，彻底告别黑盒修改。</p><div class="chips"><span class="chip accent">needs-sync 高亮</span><span class="chip">符号级变动</span><span class="chip">一键弹窗看源码</span></div>'
+    };
+    function show(k, btn) {
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel').innerHTML = views[k];
+    }
+    document.getElementById('panel').innerHTML = views.wiki;
+  </script>
+</body>
+</html>

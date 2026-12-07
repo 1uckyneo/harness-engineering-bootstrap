@@ -1,7 +1,6 @@
 import { stdin, stdout } from "node:process";
 import type {
   HarnessHookEvent,
-  HarnessHookInput,
   HarnessProduct,
   NormalizedHarnessHookInput,
   UnknownRecord
@@ -46,8 +45,6 @@ export function normalizeHookInput(
 ): NormalizedHarnessHookInput {
   const sessionId = input.session_id ?? input.sessionId ?? input.conversation_id ?? input.conversationId ?? null;
   const eventId = firstIdentifier(input, ["hook_run_id", "hookRunId", "event_id", "eventId", "request_id", "requestId"]);
-  const responseId = firstIdentifier(input, ["assistant_message_id", "assistantMessageId", "response_id", "responseId", "message_id", "messageId", "generation_id", "generationId"]);
-  const userTurnId = firstIdentifier(input, ["user_turn_id", "userTurnId", "user_prompt_id", "userPromptId"]);
   return {
     product,
     event,
@@ -59,13 +56,7 @@ export function normalizeHookInput(
     stopHookActive: booleanValue(input.stop_hook_active ?? input.stopHookActive ?? input.continuationActive),
     sessionMode: nullableStringValue(input.source ?? input.session_mode ?? input.sessionMode),
     eventId,
-    statusEmissionId: responseId,
-    userTurnId,
     userInitiated: optionalBooleanValue(input.user_initiated ?? input.userInitiated ?? input.is_user_input ?? input.isUserInput),
-    progressObservable: booleanValue(input.harness_progress_observable ?? input.progressObservable),
-    progressObserved: booleanValue(input.harness_progress_observed ?? input.progressObserved),
-    workReport: (input.work_report ?? input.workReport ?? null) as HarnessHookInput["workReport"],
-    continuationRequestId: firstIdentifier(input, ["continuation_request_id", "continuationRequestId"]),
     raw: input
   };
 }

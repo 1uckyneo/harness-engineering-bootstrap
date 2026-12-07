@@ -122,9 +122,9 @@ bash scripts/check-repo-sync.sh
 
 - 本仓配置与运行入口在 `.lumine/`，中文优先；`.lumine/cli` 运行构建后的 Runtime。
 - 四个日常 Skill 直接读取 `skills/lumine-harness/assets/skills/lumine-*/SKILL.md`，由 root manifest 的 skills 字段定位，不创建另一套可编辑副本。
-- [Repo Wiki](docs/repo-wiki/README.md) 解释当前核心能力、使用路径和运行边界。[项目资料导航](docs/index.md) 维护资料职责与入口；`docs/repo-wiki/` 维护零尾注、符号锚定的长期现状知识，`docs/specs/` 维护开工前方案包（`spec.md`、`design/`、`plan.md`、`validation.md` 四维验收矩阵，历史归档在 `docs/specs/archive/`）。
-- 本仓同样遵循[阶段交接指导](skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md)：重大产品/架构变更在 `docs/specs/` 经人类确认后实施，关键技术选型可直接写在 `spec.md`；阶段内自主推进。明确的局部修复、规则维护和仅诊断按自身范围处理，仅诊断不自动修复。
-- 知识真源使用零尾注 Markdown、Mermaid、结构化 `lumine-view` 与默认展开的 `lumine-html` 交互画布；所有文件与符号指纹统一保存在单一 `.lumine/wiki.lock.json`，运行 `./.lumine/cli wiki serve` 启动三核可视化工作台，运行 `./.lumine/cli verify` 执行一键客观验收。
+- [RepoWiki](docs/repowiki/README.md) 解释当前核心能力、已交付功能（`features/`）、使用路径和运行边界。[项目资料导航](docs/index.md) 维护资料职责与入口；`docs/repowiki/` 维护零尾注、符号锚定的长期现状知识，`docs/plans/` 维护开工前方案与任务包（`spec.md`、`[specs/*.md]`、`[design/]`、`tasks.md`、`[validation/]`，历史归档在 `docs/plans/archive/`）。
+- 本仓同样遵循[阶段交接指导](skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md)：重大产品/架构变更在 `docs/plans/` 经人类确认后实施，关键技术选型可直接写在 `spec.md`；阶段内自主推进。明确的局部修复、规则维护和仅诊断按自身范围处理，仅诊断不自动修复。
+- 知识真源使用零尾注 Markdown、Mermaid、结构化 `lumine-view` 与默认展开的 `lumine-html` 交互画布；所有文件与符号指纹统一保存在单一 `.lumine/wiki.lock.json`，运行 `./.lumine/cli wiki serve` 启动三核可视化工作台（`项目知识 | 方案与计划 | 变更透视`），运行 `./.lumine/cli verify` 执行一键客观验收。
 - `.lumine/wiki.lock.json`、`.lumine/project-checks/` 是项目资产；`.lumine/local/` 含本机态与受保护私有材料，不能整体当作随意清理的缓存。
 - 初始化维护、日常 Runtime 与阅读器分别构建，阅读器静态资源默认外置共享不拷贝进目标业务仓；旧格式只由独立迁移模块读取。
-- 收尾时按自动化测试、运行/实机、知识同步与人类验收四维分别报告，无需在回复末尾强制追加 `WORK_STATUS` 仪式行。
+- 收尾时按自动化测试、运行/实机、知识同步与人工验收分层报告；AI 不得代填人工验收通过。

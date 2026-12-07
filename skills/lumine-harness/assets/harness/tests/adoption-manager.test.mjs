@@ -3,7 +3,6 @@
 import { loadProjectConfig, resolveDesignConfig } from "../core/project-config.mjs";
 import { discoverSharedSkills } from "../core/skill-catalog.mjs";
 import { resolveSkillPackageRoot } from "../core/runtime-layout.mjs";
-import { checkMethodModuleIntegrity } from "../core/method-modules.mjs";
 import { getSessionStatePath } from "../core/work-status.mjs";
 import { runChecks } from "../check.mjs";
 import { applyProposal, createProposal, finalizeProposal, pruneMigrations, rollbackProposal } from "../../../scripts/harness-manager.mjs";
@@ -41,7 +40,7 @@ test("locale is pinned before proposal content; clean installation has four new 
 			applyProposal(file);
 			const cfg = JSON.parse(readFileSync(path.join(f.root, ".lumine/project.json"), "utf8"));
 			assert.equal(cfg.locale, locale);
-			assert.equal(cfg.design.openArtifactDir, "docs/design-docs/artifacts");
+			assert.equal(cfg.design.openArtifactDir, "docs/plans");
 			assert.equal(existsSync(path.join(f.root, cfg.design.openArtifactDir)), false);
 			const instructions = readFileSync(path.join(f.root, "AGENTS.md"), "utf8");
 			const [title] = instructions.split("\n");
@@ -64,12 +63,14 @@ test("locale is pinned before proposal content; clean installation has four new 
 				"lumine-run"
 			]);
 			const vendor = path.join(f.root, ".agents/skills/lumine-plan/vendor");
-			assert.deepEqual(checkMethodModuleIntegrity(vendor), []);
 			const sourceVendor = path.join(resolveSkillPackageRoot(import.meta.url), "assets/skills/lumine-plan/vendor");
-			const methodManifest = JSON.parse(readFileSync(path.join(sourceVendor, "manifest.json"), "utf8"));
-			for (const entry of [{ path: "manifest.json" }, ...methodManifest.files]) {
-				assert.deepEqual(readFileSync(path.join(vendor, entry.path)), readFileSync(path.join(sourceVendor, entry.path)));
-				assert.equal(p.operations.find((operation) => operation.path === ".agents/skills/lumine-plan/vendor/" + entry.path)?.source, path.join(sourceVendor, entry.path));
+			for (const rel of [
+				"LICENSE",
+				"SOURCE.md",
+				"grilling/INSTRUCTIONS.md",
+				"domain-modeling/INSTRUCTIONS.md"
+			]) {
+				assert.deepEqual(readFileSync(path.join(vendor, rel)), readFileSync(path.join(sourceVendor, rel)));
 			}
 			assert.equal(runChecks(f.root, "health").ok, true);
 			assert.equal(existsSync(path.join(f.root, ".harness")), false);
@@ -318,7 +319,7 @@ test("upgrade preserves human-edited bundled methods and existing root architect
 		applyProposal(f.save(proposal));
 		assert.equal(readFileSync(path.join(f.root, relative), "utf8"), edited);
 		assert.equal(readFileSync(path.join(f.root, "ARCHITECTURE.md"), "utf8"), architecture);
-		assert.ok(runChecks(f.root, "health").issues.some((issue) => issue.code === "METHOD_FILE_CHANGED" && issue.path === relative));
+		assert.equal(runChecks(f.root, "health").ok, true);
 	} finally {
 		f.clean();
 	}

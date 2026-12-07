@@ -1,34 +1,35 @@
 ---
 name: lumine-run
-description: Execute approved specs or scoped fixes without state-machine bureaucracy, using objective verification (./.lumine/cli verify), Change Lens (./.lumine/cli wiki lens), and 4D acceptance reporting.
+description: Execute approved plans or scoped fixes, diagnostics, and layered acceptance using objective verification (./.lumine/cli verify) and Change Lens (./.lumine/cli wiki lens) to keep code and RepoWiki aligned.
 ---
 
-# lumine-run: Stateless Implementation, Diagnosis & 4D Verification
+# lumine-run: Stateless Implementation, Diagnosis & Layered Acceptance
 
-## Principles: Objective Verification Over Form-Filling
+## Core Principles
 
-- **Zero Ceremony**: No `session begin`, no `.lumine/tasks/*.json` hash forms, and no mandatory trailing `WORK_STATUS` line.
-- **Diagnosis stays read-only**: When asked to investigate, review, or verify only, report findings and evidence without editing code.
-- **Stay in Scope**: Execute within the approved `docs/specs/<slug>/` package or explicit repair scope; flag out-of-scope discoveries before expanding work.
+- **Objective Evidence First**: zero text-level status ceremonies; host stop gates evaluate actual workspace diffs against a fresh `./.lumine/cli verify` receipt.
+- **Scope Discipline**: work within confirmed `docs/plans/<slug>/` (`spec.md` & `tasks.md`) or explicit small-fix authorization; escalate out-of-scope risks or design conflicts before proceeding.
+- **Read-Only Diagnosis**: when asked to investigate, audit, or answer questions, leave the workspace untouched and report code-backed findings.
 
-## Execution & Verification Loop
+## Standard Execution Steps
 
-1. **Inspect Current Truth**: Query `docs/repo-wiki/` or read source files directly to verify symbols, contracts, and conventions.
-2. **Implement Changes**: Apply code and test edits inside the actual target repository.
-3. **Run Objective Verification**:
+1. **Inspect Current Reality**: consult relevant `docs/repowiki/` pages or read source directly to confirm symbols, contracts, and conventions.
+2. **Implement & Update `tasks.md`**: deliver code and automated tests autonomously, checking off `- [x]` items in `tasks.md` as they complete; avoid user-visible placeholders in UI edits.
+3. **Run One-Click Objective Verification**:
    ```bash
    ./.lumine/cli verify
    ```
-   Runs project health, Wiki link/symbol checks, `docs/specs/` checks, UI taste checks on dirty UI files, and configured `verify.commands`, writing a workspace-fingerprinted receipt.
-4. **Inspect Change Lens & Sync Wiki**:
+   Runs project health, RepoWiki link & symbol checks, `docs/plans/` validation (including premature human-approval checks), dirty UI taste checks, and configured `verify.commands`, writing `.lumine/local/verify-receipt.json`.
+4. **Inspect Change Lens & Sync RepoWiki**:
    ```bash
-   ./.lumine/cli wiki lens
+   ./.lumine/cli wiki lens --range working
    ```
-   Review changed symbols (`added` / `modified` / `removed`) and Wiki pages marked `needs-sync`. Update impacted pages and run `./.lumine/cli wiki sync`.
-5. **Record 4D Acceptance (`docs/specs/<slug>/validation.md`)**:
-   Report four dimensions separately without conflating them:
-   - **Automated**: typecheck, unit/integration tests, build, and `cli verify`.
-   - **Runtime**: real service, browser, or host execution evidence (`pending` or `na` if not run).
-   - **Knowledge**: affected `docs/repo-wiki/` pages updated and synced.
-   - **Human**: explicit human sign-off (`approved` only after human confirmation).
-6. **Archive**: Once accepted, archive completed specs via `./.lumine/cli spec archive <slug>`.
+   Review impacted symbols and `docs/repowiki/` pages, update stale prose, run `./.lumine/cli wiki sync --all` to refresh `.lumine/wiki.lock.json`, and re-run `./.lumine/cli verify`.
+5. **Update Layered Acceptance (`docs/plans/<slug>/validation/`)**:
+   Update `validation/README.md` and store live screenshots (`.png/.webp`) or evidence files (`.json/.txt/.log`) in `validation/`:
+   - **Automated**: backed by `./.lumine/cli verify` and test output.
+   - **Runtime**: real browser/CLI runs and screenshots; mark `na` when not applicable.
+   - **Knowledge**: affected `docs/repowiki/` pages verified and synced.
+   - **Human**: **never self-approve**; leave as `pending` for explicit human sign-off.
+6. **Promote & Archive (after human sign-off)**:
+   Promote lasting product capabilities into `docs/repowiki/features/`, then run `./.lumine/cli plan archive <slug>` to archive the package under `docs/plans/archive/`.
