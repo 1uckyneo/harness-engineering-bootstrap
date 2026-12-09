@@ -602,7 +602,7 @@ function ReaderApp() {
           : route.kind === 'topic' ? data.map.topics.find((item) => item.id === route.id)?.title
             : route.kind === 'section' ? data.navigation.groups.flatMap((group) => group.sections).find((item) => item.id === route.id)?.title
               : route.kind === 'search' ? t('search') : t('home');
-    document.title = `${current ?? t('knowledge')} · ${projectTitle(data) || t('unknownProject')} · Lumine`;
+    document.title = `${current ?? t('knowledge')} · ${projectTitle(data) || t('unknownProject')} · ${t('projectLibrary')}`;
     document.documentElement.lang = locale;
   }, [data, route, locale]);
 
@@ -623,7 +623,7 @@ function ReaderApp() {
       {menuOpen && <button className="nav-backdrop" aria-label={t('closeMenu')} onClick={closeMenu} />}
       <aside className="sidebar" role={menuOpen ? 'dialog' : undefined} aria-modal={menuOpen || undefined} aria-label={t('tree')}>
         <button className="mobile-close icon-button" aria-label={t('closeMenu')} onClick={closeMenu}><X size={20} /></button>
-        <a className="brand" href={homeHref()} onClick={(event) => { event.preventDefault(); onHome(); }}><img className="brand-mark" src={isStaticMode() ? './brand.svg' : '/brand.svg'} width="36" height="36" alt="" /><span><strong>{projectName}</strong><small>Lumine · {t('projectLibrary')}</small></span></a>
+        <a className="brand" href={homeHref()} onClick={(event) => { event.preventDefault(); onHome(); }}><img className="brand-mark" src={isStaticMode() ? './brand.svg' : '/brand.svg'} width="36" height="36" alt="" /><span><strong>{projectName}</strong><small>{t('projectLibrary')}</small></span></a>
         <nav className="primary-nav" aria-label={t('knowledge')}>
           <a href={homeHref()} aria-current={route.kind === 'home' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onHome(); }}><BookOpen size={17} aria-hidden="true" />{t('tabWiki')}</a>
           <a href="?view=plans" aria-current={route.kind === 'plans' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onPlans(); }}><Layers size={17} aria-hidden="true" />{t('tabPlans')}{activePlanCount > 0 && <span className="nav-badge">{activePlanCount}</span>}</a>
@@ -635,7 +635,7 @@ function ReaderApp() {
       </aside>
       <div className="main" inert={menuOpen}><header className="topbar">
         <button ref={menuButton} className="mobile-menu" aria-label={t('menu')} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu size={20} /></button>
-        <nav className="workbench-tabs" aria-label="Workbench">
+        <nav className="workbench-tabs" aria-label={t('projectLibrary')}>
           <a href={homeHref()} aria-current={inWikiArea ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onHome(); }}>{t('tabWiki')}</a>
           <a href="?view=plans" aria-current={route.kind === 'plans' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onPlans(); }}>{t('tabPlans')}{activePlanCount > 0 && <span className="nav-badge">{activePlanCount}</span>}</a>
           <a href="?view=lens" aria-current={route.kind === 'lens' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onLens(); }}>{t('tabLens')}{lensPendingCount > 0 && <span className="nav-badge warn">{lensPendingCount}</span>}</a>

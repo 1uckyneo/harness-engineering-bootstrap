@@ -17,7 +17,7 @@ export interface ProjectConfig {
   wiki: { root: string; watchScopes: Array<{ repoId: string; path: string }>; maxCards: number; maxContextChars: number };
   selectedAdapters: HarnessProduct[];
   extensions: Record<string, unknown>;
-  autonomy: { maxContinuationChain: number; noProgressThreshold: number; requestScopeMode: "task-aware" | "strict" };
+  autonomy: { maxContinuationChain: number; noProgressThreshold: number };
   [key: string]: unknown;
 }
 
@@ -106,8 +106,6 @@ export function loadProjectConfig(root: string): ProjectConfig {
   const adapters = raw.selectedAdapters ?? [];
   if (!Array.isArray(adapters) || adapters.some((item) => !isHarnessProduct(item))) throw new Error("selectedAdapters contains an unsupported product");
   const autonomy = raw.autonomy === undefined ? {} : object(raw.autonomy, "autonomy");
-  const requestScopeMode = autonomy.requestScopeMode ?? "task-aware";
-  if (requestScopeMode !== "task-aware" && requestScopeMode !== "strict") throw new Error("autonomy.requestScopeMode must be task-aware or strict");
   const verifyRaw = raw.verify === undefined ? undefined : object(raw.verify, "verify");
   const verifyCommands = verifyRaw?.commands === undefined ? undefined : verifyRaw.commands;
   if (verifyCommands !== undefined && (!Array.isArray(verifyCommands) || verifyCommands.some((c) => typeof c !== "string" || !c.trim()))) {
@@ -120,6 +118,6 @@ export function loadProjectConfig(root: string): ProjectConfig {
     wiki: { root: wikiRoot, watchScopes, maxCards: positive(wiki.maxCards, 6, "wiki.maxCards"), maxContextChars: positive(wiki.maxContextChars, 12000, "wiki.maxContextChars") },
     selectedAdapters: [...new Set(adapters)] as HarnessProduct[],
     extensions: raw.extensions === undefined ? {} : object(raw.extensions, "extensions"),
-    autonomy: { maxContinuationChain: positive(autonomy.maxContinuationChain, 20, "autonomy.maxContinuationChain"), noProgressThreshold: positive(autonomy.noProgressThreshold, 2, "autonomy.noProgressThreshold"), requestScopeMode }
+    autonomy: { maxContinuationChain: positive(autonomy.maxContinuationChain, 20, "autonomy.maxContinuationChain"), noProgressThreshold: positive(autonomy.noProgressThreshold, 2, "autonomy.noProgressThreshold") }
   };
 }

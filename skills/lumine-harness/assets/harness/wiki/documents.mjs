@@ -746,12 +746,19 @@ function migrateWikiFilesToCleanMarkdown(root, options = {}) {
 		});
 		if (!options.dryRun) atomicWrite(absolute, next);
 	}
-	const legacyNav = containedPath(root, ".lumine/wiki-state/navigation.json", false);
-	const nextNav = containedPath(root, `${config.root}/_navigation.json`, false);
+	const legacyStateNav = containedPath(root, ".lumine/wiki-state/navigation.json", false);
+	const legacyWikiNav = containedPath(root, `${config.root}/_navigation.json`, false);
+	const nextNav = containedPath(root, ".lumine/wiki-navigation.json", false);
 	let navigationMigrated = false;
-	if (existsSync(legacyNav) && !existsSync(nextNav)) {
-		navigationMigrated = true;
-		if (!options.dryRun) atomicWrite(nextNav, readFileSync(legacyNav, "utf8"));
+	if (!existsSync(nextNav)) {
+		const sourceNav = existsSync(legacyWikiNav) ? legacyWikiNav : existsSync(legacyStateNav) ? legacyStateNav : null;
+		if (sourceNav) {
+			navigationMigrated = true;
+			if (!options.dryRun) {
+				atomicWrite(nextNav, readFileSync(sourceNav, "utf8"));
+				if (sourceNav === legacyWikiNav) rmSync(legacyWikiNav, { force: true });
+			}
+		}
 	}
 	const legacyAliases = containedPath(root, ".lumine/wiki-state/document-aliases.json", false);
 	const nextAliases = containedPath(root, ".lumine/wiki-aliases.json", false);

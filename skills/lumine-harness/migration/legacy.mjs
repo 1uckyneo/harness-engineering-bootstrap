@@ -90,10 +90,9 @@ function inspectLegacy(root) {
 	};
 }
 function convertLegacyProject(current, children) {
-	const { generatedTargets, childRepositories, ...rest } = current;
+	const { generatedTargets, childRepositories, modules: _modules, ...rest } = current;
 	return {
 		...rest,
-		modules: (current.modules ?? ["workflow"]).filter((module) => module !== "generated"),
 		repositories: current.repositories ?? [{
 			id: "project",
 			path: "."

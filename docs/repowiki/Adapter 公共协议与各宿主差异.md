@@ -129,7 +129,7 @@ body: |
   Skill 选择声明与宿主观察分开。任务绑定的 `readObservability: not_observable` 明确表达协议缺口，`read: false` 只表示未观察到；Codex 不会仅因此阻塞证据充分的任务完成。探针也不会把 Agent 自报的读取标签升成该宿主的真实读取能力证明。
 ```
 
-“需要人工设置”是 Adapter 就绪诊断的一种情况，不属于公共 `WORK_STATUS` 的新状态；若阻塞当前任务，Agent 用 `blocked` 并解释具体设置步骤。
+“需要人工设置”是 Adapter 就绪诊断的一种情况；若缺少宿主配置导致自动化能力受限，应直接向人类说明具体设置步骤，而不是绕过校验。
 
 <a id="adapters-evidence"></a>
 ## 真实续跑证据必须关联到原请求

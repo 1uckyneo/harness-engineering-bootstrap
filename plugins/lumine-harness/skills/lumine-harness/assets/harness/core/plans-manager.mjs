@@ -5,10 +5,23 @@ import { parse } from "../vendor/yaml.mjs";
 import { parseViewBlock, viewFences } from "../wiki/view-blocks.mjs";
 import path from "node:path";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 //#region skills/lumine-harness/src/harness/core/plans-manager.ts
 const slash = (value) => value.split(path.sep).join("/");
-const SAFE_SLUG = /^[a-z0-9][a-z0-9._-]{0,119}$/i;
+const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
+function isValidPlanSlug(slug) {
+	if (!slug || slug.length > 120 || slug !== slug.trim()) return false;
+	if (slug === "." || slug === ".." || slug === "archive") return false;
+	if (/[\\/:*?"<>|\x00-\x1f\x7f]/.test(slug) || /[. ]$/.test(slug) || WINDOWS_RESERVED.test(slug)) return false;
+	return /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,119}$/u.test(slug);
+}
+function makeBoardId(prefix, index, filePath) {
+	const stem = path.posix.basename(filePath, path.posix.extname(filePath));
+	const ascii = stem.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+	if (ascii) return `${prefix}-${index + 1}-${ascii}`;
+	return `${prefix}-${index + 1}-${createHash("sha256").update(filePath).digest("hex").slice(0, 8)}`;
+}
 const ASSET_MIME = {
 	".png": {
 		kind: "image",
@@ -363,6 +376,68 @@ function extractDesignBoardsFromMarkdown(root, markdown, baseDirRel, existing) {
 		}
 	}
 }
+function readMarkdownFolder(absDir, dirRel, subDir, includeTasksSummary = false) {
+	const folderAbs = path.join(absDir, subDir);
+	if (!existsSync(folderAbs) || !statSync(folderAbs).isDirectory()) {
+		return {
+			children: [],
+			all: [],
+			latestMtime: 0
+		};
+	}
+	const entries = readdirSync(folderAbs, { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".md") && !entry.name.startsWith(".")).sort((a, b) => {
+		const aOverview = /^(?:readme|index)\.md$/i.test(a.name) ? 0 : 1;
+		const bOverview = /^(?:readme|index)\.md$/i.test(b.name) ? 0 : 1;
+		return aOverview - bOverview || a.name.localeCompare(b.name);
+	});
+	let overview;
+	const children = [];
+	let latestMtime = 0;
+	for (const entry of entries) {
+		const full = path.join(folderAbs, entry.name);
+		const md = readFileSync(full, "utf8");
+		const { meta, body } = parseFrontmatter(md);
+		const subSlug = path.basename(entry.name, ".md");
+		const isOverview = /^(?:readme|index)$/i.test(subSlug);
+		const title = typeof meta.title === "string" && meta.title.trim() ? meta.title.trim() : firstHeading(body, subSlug);
+		const tasksSummary = includeTasksSummary ? parseTasksSummary(md) : undefined;
+		latestMtime = Math.max(latestMtime, statSync(full).mtimeMs);
+		const doc = {
+			slug: subSlug,
+			title,
+			path: slash(path.join(dirRel, subDir, entry.name)),
+			markdown: md,
+			...isOverview ? { isOverview: true } : {},
+			...tasksSummary ? { tasksSummary } : {}
+		};
+		if (isOverview && !overview) overview = doc;
+		else children.push(doc);
+	}
+	const all = [...overview ? [overview] : [], ...children];
+	return {
+		overview,
+		children,
+		all,
+		latestMtime
+	};
+}
+function aggregateTasksSummary(docs) {
+	let total = 0;
+	let done = 0;
+	let pending = 0;
+	for (const doc of docs) {
+		const s = doc.tasksSummary ?? parseTasksSummary(doc.markdown);
+		if (!s) continue;
+		total += s.total;
+		done += s.done;
+		pending += s.pending;
+	}
+	return total > 0 ? {
+		total,
+		done,
+		pending
+	} : undefined;
+}
 function readPackageDir(root, slug, dirRel, archived, legacy = false) {
 	const absDir = resolveProjectPath(root, dirRel, "plan package");
 	const readIf = (relName) => {
@@ -374,35 +449,95 @@ function readPackageDir(root, slug, dirRel, archived, legacy = false) {
 			mtimeMs: statSync(file).mtimeMs
 		};
 	};
-	const specFile = readIf("spec.md") ?? readIf("README.md");
-	const tasksFile = readIf("tasks.md") ?? readIf("plan.md");
-	const validationFile = readIf("validation/README.md") ?? readIf("validation.md");
-	const validationDirAbs = path.join(absDir, "validation");
-	const validationAssets = existsSync(validationDirAbs) && statSync(validationDirAbs).isDirectory() ? discoverValidationAssets(root, path.posix.join(dirRel, "validation")) : [];
-	const subSpecs = [];
-	const specsDirAbs = path.join(absDir, "specs");
-	let latestSubSpecMtime = 0;
-	if (existsSync(specsDirAbs) && statSync(specsDirAbs).isDirectory()) {
-		for (const entry of readdirSync(specsDirAbs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-			if (!entry.isFile() || !entry.name.endsWith(".md") || entry.name.startsWith(".")) continue;
-			const full = path.join(specsDirAbs, entry.name);
-			const md = readFileSync(full, "utf8");
-			const { meta, body } = parseFrontmatter(md);
-			const subSlug = path.basename(entry.name, ".md");
-			const title = typeof meta.title === "string" && meta.title.trim() ? meta.title.trim() : firstHeading(body, subSlug);
-			latestSubSpecMtime = Math.max(latestSubSpecMtime, statSync(full).mtimeMs);
-			subSpecs.push({
-				slug: subSlug,
-				title,
-				path: slash(path.join(dirRel, "specs", entry.name)),
-				markdown: md
+	const specsFolder = readMarkdownFolder(absDir, dirRel, "specs", false);
+	const outerSpec = readIf("spec.md") ?? readIf("README.md");
+	const specDocs = [];
+	if (specsFolder.all.length > 0) {
+		if (!specsFolder.overview && outerSpec) {
+			const parsedOuter = parseFrontmatter(outerSpec.text);
+			const outerTitle = typeof parsedOuter.meta.title === "string" && parsedOuter.meta.title.trim() ? parsedOuter.meta.title.trim() : firstHeading(parsedOuter.body, slug);
+			specDocs.push({
+				slug: "spec",
+				title: outerTitle,
+				path: outerSpec.path,
+				markdown: outerSpec.text,
+				isOverview: true
 			});
 		}
+		specDocs.push(...specsFolder.all);
+	} else if (outerSpec) {
+		const parsedOuter = parseFrontmatter(outerSpec.text);
+		const outerTitle = typeof parsedOuter.meta.title === "string" && parsedOuter.meta.title.trim() ? parsedOuter.meta.title.trim() : firstHeading(parsedOuter.body, slug);
+		specDocs.push({
+			slug: path.basename(outerSpec.path, ".md"),
+			title: outerTitle,
+			path: outerSpec.path,
+			markdown: outerSpec.text,
+			isOverview: true
+		});
 	}
+	const primarySpecDoc = specDocs[0];
+	const subSpecs = specDocs.slice(1).map(({ slug: s, title: t, path: p, markdown: m }) => ({
+		slug: s,
+		title: t,
+		path: p,
+		markdown: m
+	}));
+	const tasksFolder = readMarkdownFolder(absDir, dirRel, "tasks", true);
+	const outerTasks = readIf("tasks.md") ?? readIf("plan.md");
+	const taskDocs = [];
+	if (tasksFolder.all.length > 0) {
+		if (!tasksFolder.overview && outerTasks) {
+			const parsedOuter = parseFrontmatter(outerTasks.text);
+			const outerTitle = typeof parsedOuter.meta.title === "string" && parsedOuter.meta.title.trim() ? parsedOuter.meta.title.trim() : firstHeading(parsedOuter.body, "tasks");
+			const outerSummary = parseTasksSummary(outerTasks.text);
+			taskDocs.push({
+				slug: "tasks",
+				title: outerTitle,
+				path: outerTasks.path,
+				markdown: outerTasks.text,
+				isOverview: true,
+				...outerSummary ? { tasksSummary: outerSummary } : {}
+			});
+		}
+		taskDocs.push(...tasksFolder.all);
+	} else if (outerTasks) {
+		const parsedOuter = parseFrontmatter(outerTasks.text);
+		const outerTitle = typeof parsedOuter.meta.title === "string" && parsedOuter.meta.title.trim() ? parsedOuter.meta.title.trim() : firstHeading(parsedOuter.body, "tasks");
+		const outerSummary = parseTasksSummary(outerTasks.text);
+		taskDocs.push({
+			slug: path.basename(outerTasks.path, ".md"),
+			title: outerTitle,
+			path: outerTasks.path,
+			markdown: outerTasks.text,
+			isOverview: true,
+			...outerSummary ? { tasksSummary: outerSummary } : {}
+		});
+	}
+	const primaryTaskDoc = taskDocs[0];
+	const valFolder = readMarkdownFolder(absDir, dirRel, "validation", false);
+	const outerVal = readIf("validation.md");
+	const validationDocs = [];
+	if (valFolder.all.length > 0) {
+		validationDocs.push(...valFolder.all);
+	} else if (outerVal) {
+		const parsedOuter = parseFrontmatter(outerVal.text);
+		const outerTitle = typeof parsedOuter.meta.title === "string" && parsedOuter.meta.title.trim() ? parsedOuter.meta.title.trim() : firstHeading(parsedOuter.body, "validation");
+		validationDocs.push({
+			slug: "validation",
+			title: outerTitle,
+			path: outerVal.path,
+			markdown: outerVal.text,
+			isOverview: true
+		});
+	}
+	const primaryValDoc = validationDocs[0];
+	const validationDirAbs = path.join(absDir, "validation");
+	const validationAssets = existsSync(validationDirAbs) && statSync(validationDirAbs).isDirectory() ? discoverValidationAssets(root, path.posix.join(dirRel, "validation")) : [];
 	const htmlFiles = discoverHtmlFiles(root, dirRel);
-	if (!specFile && !subSpecs.length && !tasksFile && !validationFile && !htmlFiles.length) return null;
-	const primary = specFile ?? tasksFile ?? validationFile;
-	const parsed = primary ? parseFrontmatter(primary.text) : {
+	if (!specDocs.length && !taskDocs.length && !validationDocs.length && !htmlFiles.length) return null;
+	const primary = primarySpecDoc ?? primaryTaskDoc ?? primaryValDoc;
+	const parsed = primary ? parseFrontmatter(primary.markdown) : {
 		meta: {},
 		body: ""
 	};
@@ -410,7 +545,7 @@ function readPackageDir(root, slug, dirRel, archived, legacy = false) {
 	const title = typeof parsed.meta.title === "string" && parsed.meta.title.trim() ? parsed.meta.title.trim() : firstHeading(parsed.body, slug);
 	const summary = typeof parsed.meta.summary === "string" && parsed.meta.summary.trim() ? parsed.meta.summary.trim() : firstParagraph(parsed.body);
 	const designBoards = htmlFiles.map((filePath, index) => ({
-		id: `proto-${index + 1}-${path.posix.basename(filePath, path.posix.extname(filePath)).replace(/[^a-zA-Z0-9_-]+/g, "-")}`,
+		id: makeBoardId("proto", index, filePath),
 		label: path.posix.basename(filePath, path.posix.extname(filePath)).replace(/[-_]+/g, " "),
 		kind: "html-prototype",
 		filePath
@@ -437,41 +572,40 @@ function readPackageDir(root, slug, dirRel, archived, legacy = false) {
 			}
 		}
 	}
-	if (specFile) extractDesignBoardsFromMarkdown(root, specFile.text, dirRel, designBoards);
-	for (const sub of subSpecs) extractDesignBoardsFromMarkdown(root, sub.markdown, path.posix.dirname(sub.path), designBoards);
-	if (tasksFile) extractDesignBoardsFromMarkdown(root, tasksFile.text, dirRel, designBoards);
-	const specMarkdowns = [
-		...specFile ? [specFile.text] : [],
-		...subSpecs.map((s) => s.markdown),
-		...!specFile && !subSpecs.length && tasksFile ? [tasksFile.text] : []
-	];
-	const acceptance = parseAcceptanceCriteria(specMarkdowns, validationFile?.text);
-	const tasksSummary = parseTasksSummary(tasksFile?.text);
-	const latestMtime = Math.max(specFile?.mtimeMs ?? 0, latestSubSpecMtime, tasksFile?.mtimeMs ?? 0, validationFile?.mtimeMs ?? 0, statSync(absDir).mtimeMs);
+	for (const doc of specDocs) extractDesignBoardsFromMarkdown(root, doc.markdown, path.posix.dirname(doc.path), designBoards);
+	for (const doc of taskDocs) extractDesignBoardsFromMarkdown(root, doc.markdown, path.posix.dirname(doc.path), designBoards);
+	const specMarkdowns = [...specDocs.map((d) => d.markdown), ...!specDocs.length && taskDocs.length ? taskDocs.map((d) => d.markdown) : []];
+	const combinedValidationMarkdown = validationDocs.length ? validationDocs.map((d) => d.markdown).join("\n\n") : undefined;
+	const acceptance = parseAcceptanceCriteria(specMarkdowns, combinedValidationMarkdown);
+	const tasksSummary = aggregateTasksSummary(taskDocs);
+	const latestMtime = Math.max(outerSpec?.mtimeMs ?? 0, specsFolder.latestMtime, outerTasks?.mtimeMs ?? 0, tasksFolder.latestMtime, outerVal?.mtimeMs ?? 0, valFolder.latestMtime, statSync(absDir).mtimeMs);
 	return {
 		id,
 		slug,
 		title,
 		summary,
 		status: normalizeStatus(parsed.meta.status, archived),
-		mode: legacy ? "legacy" : subSpecs.length > 0 ? "multi" : "package",
+		mode: legacy ? "legacy" : subSpecs.length > 0 || taskDocs.length > 1 ? "multi" : "package",
 		archived,
 		updatedAt: new Date(latestMtime).toISOString(),
 		rootPath: dirRel,
-		...specFile ? {
-			specMarkdown: specFile.text,
-			specPath: specFile.path
+		...primarySpecDoc ? {
+			specMarkdown: primarySpecDoc.markdown,
+			specPath: primarySpecDoc.path
 		} : {},
 		subSpecs,
-		...tasksFile ? {
-			tasksMarkdown: tasksFile.text,
-			tasksPath: tasksFile.path
+		specDocs,
+		...primaryTaskDoc ? {
+			tasksMarkdown: primaryTaskDoc.markdown,
+			tasksPath: primaryTaskDoc.path
 		} : {},
+		taskDocs,
 		...tasksSummary ? { tasksSummary } : {},
-		...validationFile ? {
-			validationMarkdown: validationFile.text,
-			validationPath: validationFile.path
+		...primaryValDoc ? {
+			validationMarkdown: primaryValDoc.markdown,
+			validationPath: primaryValDoc.path
 		} : {},
+		validationDocs,
 		validationAssets,
 		designBoards,
 		acceptance
@@ -502,7 +636,16 @@ function readSinglePlanFile(root, fileRel, archived, mode = "single") {
 		specMarkdown: markdown,
 		specPath: fileRel,
 		subSpecs: [],
+		specDocs: [{
+			slug,
+			title,
+			path: fileRel,
+			markdown,
+			isOverview: true
+		}],
+		taskDocs: [],
 		...tasksSummary ? { tasksSummary } : {},
+		validationDocs: [],
 		validationAssets: [],
 		designBoards,
 		acceptance
@@ -576,7 +719,7 @@ function readLatestVerifySummary(root) {
 	}
 }
 function createPlanPackage(root, slug, options = {}) {
-	if (!SAFE_SLUG.test(slug)) throw new Error("PLAN_SLUG_INVALID");
+	if (!isValidPlanSlug(slug)) throw new Error("PLAN_SLUG_INVALID");
 	const locale = options.locale ?? loadProjectConfig(root).locale;
 	const zh = locale === "zh-CN";
 	const title = options.title?.trim() || slug;
@@ -675,33 +818,80 @@ Describe preconditions, actions, and observable outcome.
 	const dirRel = `docs/plans/${slug}`;
 	const absDir = resolveProjectPath(root, dirRel, "plan package");
 	if (existsSync(absDir)) throw new Error(`PLAN_ALREADY_EXISTS:${dirRel}`);
+	mkdirSync(path.join(absDir, "specs"), { recursive: true });
+	mkdirSync(path.join(absDir, "tasks"), { recursive: true });
 	mkdirSync(path.join(absDir, "design"), { recursive: true });
 	mkdirSync(path.join(absDir, "validation"), { recursive: true });
-	if (mode === "multi") mkdirSync(path.join(absDir, "specs"), { recursive: true });
-	const specRel = `${dirRel}/spec.md`;
-	const tasksRel = `${dirRel}/tasks.md`;
+	const specReadmeRel = `${dirRel}/specs/README.md`;
+	const mainSpecName = `${slug}.md`;
+	const mainSpecRel = `${dirRel}/specs/${mainSpecName}`;
+	const tasksReadmeRel = `${dirRel}/tasks/README.md`;
+	const firstTaskName = zh ? `01-${slug}实施任务.md` : `01-${slug}-implementation.md`;
+	const firstTaskRel = `${dirRel}/tasks/${firstTaskName}`;
 	const valRel = `${dirRel}/validation/README.md`;
 	const createdFiles = [
-		specRel,
-		tasksRel,
+		specReadmeRel,
+		mainSpecRel,
+		tasksReadmeRel,
+		firstTaskRel,
 		valRel
 	];
-	const specContent = zh ? `---
+	const specReadmeContent = zh ? `---
 id: ${slug}
 title: ${title}
-summary: 明确产品目标、业务规则、关键技术选型与可观察验收标准。
+summary: 方案总纲：明确背景目标、边界范围、模块导航与全局验收标准索引。
 status: spec-review
+---
+
+# ${title}（总纲）
+
+> [!NOTE]
+> **薄总纲约定**：本文件只写全局目标、范围边界与文档导航，具体业务规则与设计详情写在下方模块规格中，不重复抄录正文。
+
+## 规格与任务导航
+
+| 文档 | 职责 |
+| --- | --- |
+| [${title}](./${mainSpecName}) | 核心需求场景、业务规则、关键技术选型与可观察验收标准 |
+| [任务总览](../tasks/README.md) | 分阶段文件级实施蓝图、任务勾选清单与验证命令 |
+| [分层验收](../validation/README.md) | 自动化测试、实机运行、知识同步与人工签收记录 |
+` : `---
+id: ${slug}
+title: ${title}
+summary: Plan overview covering goals, boundaries, module navigation, and global acceptance index.
+status: spec-review
+---
+
+# ${title} (Overview)
+
+> [!NOTE]
+> **Thin overview rule**: Keep this file concise (goals, boundaries, navigation). Put detailed rules and decisions in the spec document(s) below without duplicating prose.
+
+## Navigation
+
+| Document | Responsibility |
+| --- | --- |
+| [${title}](./${mainSpecName}) | User scenarios, rules, key technical choices, and observable ACs |
+| [Tasks Overview](../tasks/README.md) | Phased file-level implementation blueprints, checklists, and verification commands |
+| [Layered Acceptance](../validation/README.md) | Automated, runtime, knowledge sync, and human sign-off records |
+`;
+	const mainSpecContent = zh ? `---
+title: ${title}
+summary: 明确产品目标、核心业务规则、关键技术选型与可观察验收标准。
 ---
 
 # ${title}
 
+> [!IMPORTANT]
+> **待拍板关键决策**：在进入编码前，请核对本方案的范围边界、核心交互原型（如有）与下方验收标准。
+
 ## 目标与范围
 
-说明为谁解决什么问题、包含范围与非目标。
+说明为谁解决什么问题、包含范围与明确的非目标。
 
 ## 场景规则与关键技术选型
 
-可直接在此记录影响产品体验或数据契约的关键技术选型（使用 \`lumine-view\` 的 \`decision\` / \`comparison\` / \`callout\` 块），并在界面定稿后以相对链接回写 [任务清单](./tasks.md) 与设计原型。
+可直接在此记录影响体验或数据契约的关键技术选型（推荐用 \`lumine-view\` 的 \`decision\` / \`comparison\` / \`callout\` 块），并在界面定稿后以相对链接回写原型（例如 \`[概览原型](../design/01-overview.html)\`）。
 
 ## 验收标准
 
@@ -709,21 +899,22 @@ status: spec-review
 
 描述前提条件、用户操作与系统可观察结果。
 ` : `---
-id: ${slug}
 title: ${title}
-summary: Product goals, rules, key technical decisions, and observable acceptance criteria.
-status: spec-review
+summary: Product goals, core rules, key technical decisions, and observable acceptance criteria.
 ---
 
 # ${title}
 
+> [!IMPORTANT]
+> **Key Decisions Before Coding**: Review scope boundaries, interactive prototypes (if any), and acceptance criteria below before starting implementation.
+
 ## Goals & Scope
 
-Describe who benefits, in-scope changes, and non-goals.
+Describe who benefits, in-scope changes, and explicit non-goals.
 
 ## Scenarios, Rules & Key Technical Decisions
 
-Document business rules alongside key technical choices, and link finalized prototypes and [implementation tasks](./tasks.md) using relative Markdown links.
+Document business rules alongside key technical choices, and link finalized prototypes using relative Markdown links (for example \`[Overview Prototype](../design/01-overview.html)\`).
 
 ## Acceptance Criteria
 
@@ -731,48 +922,109 @@ Document business rules alongside key technical choices, and link finalized prot
 
 Describe preconditions, actions, and expected observable results.
 `;
-	const tasksContent = zh ? `---
+	const tasksReadmeContent = zh ? `---
 id: ${slug}-tasks
-title: ${title} · 实施任务清单
+title: ${title} · 任务总览
 status: draft
 ---
 
-# ${title} · 实施任务清单
+# ${title} · 任务总览
 
-## 改动模块与落点
+> [!NOTE]
+> 本文件只汇总实施批次导航与阶段进度；具体文件级变更蓝图与 \`- [ ]\` 勾选清单维护在各任务文件中。后续新增阶段或返修批次时直接平级新增 \`02-<任务名>.md\`。
 
-列出受影响仓库、核心模块及文件边界。
-
-## 任务拆解
-
-- [ ] 任务 1：核心实现
-- [ ] 任务 2：补充自动化测试与验证
-- [ ] 任务 3：将已交付功能升格进 \`docs/repowiki/features/\` 并归档本包
-
-## 验证安排
-
-说明 \`./.lumine/cli verify\` 命令、真实运行抽查与人工确认项。
+| 批次 | 任务文档 | 目标与验证重点 |
+| --- | --- | --- |
+| 阶段 1 | [${title}实施任务](./${firstTaskName}) | 核心实现、自动化测试、实机验证与 RepoWiki 升格归档 |
 ` : `---
 id: ${slug}-tasks
-title: ${title} · Implementation Tasks
+title: ${title} · Tasks Overview
 status: draft
 ---
 
-# ${title} · Implementation Tasks
+# ${title} · Tasks Overview
 
-## Affected Modules
+> [!NOTE]
+> Keep this file as a batch index; put detailed file-level change blueprints and \`- [ ]\` checklists in each task file. Add \`02-<task-name>.md\` alongside when new phases arise.
 
-List affected repositories, modules, and file boundaries.
+| Phase | Task Document | Focus |
+| --- | --- | --- |
+| Phase 1 | [${title} Implementation](./${firstTaskName}) | Core implementation, automated & live verification, and RepoWiki promotion |
+`;
+	const firstTaskContent = zh ? `---
+title: ${title}实施任务
+status: draft
+---
 
-## Task Checklist
+# ${title}实施任务
 
-- [ ] Task 1: Core implementation
-- [ ] Task 2: Automated tests and verification
-- [ ] Task 3: Promote delivered features into \`docs/repowiki/features/\` and archive this package
+## 目标与范围红线
+
+说明本批次交付边界与严禁越界修改的范围。
+
+> [!WARNING]
+> **风险与兼容边界**：列明涉及的公共接口、数据兼容或回退策略。
+
+## 分阶段文件变更（Proposed Changes）
+
+### 阶段 1：核心实现
+
+#### [MODIFY] 目标文件路径
+- 说明该文件的具体改动点与不变量约束。
+
+- [ ] 完成核心模块实现与边界处理
+
+### 阶段 2：测试与收尾
+
+- [ ] 补充自动化测试并确认全部通过
+- [ ] 将长期有效的产品能力升格进 \`docs/repowiki/features/\` 后再归档本方案包
+
+## 验证计划（Verification Plan）
+
+### 自动化验证
+\`\`\`bash
+./.lumine/cli verify
+\`\`\`
+
+### 实机与人工核验
+- 说明需观察的界面、接口或 CLI 实机证据；人工验收项保持 \`pending\` 等待人类签收。
+` : `---
+title: ${title} Implementation
+status: draft
+---
+
+# ${title} Implementation
+
+## Goal & Scope Redlines
+
+State what this batch delivers and what must stay untouched.
+
+> [!WARNING]
+> **Risk & Compatibility Boundary**: Call out public contracts, migration risks, or rollback steps.
+
+## Proposed Changes
+
+### Phase 1: Core Implementation
+
+#### [MODIFY] path/to/target.ts
+- Describe exact changes and invariants.
+
+- [ ] Implement core behavior and edge-case handling
+
+### Phase 2: Tests & Wrap-up
+
+- [ ] Add automated tests and verify all checks pass
+- [ ] Promote lasting capabilities into \`docs/repowiki/features/\` before archiving this plan package
 
 ## Verification Plan
 
-List \`./.lumine/cli verify\` checks, live runtime checks, and human confirmation items.
+### Automated Checks
+\`\`\`bash
+./.lumine/cli verify
+\`\`\`
+
+### Runtime & Manual Verification
+- List observable UI, API, or CLI checks; keep human acceptance \`pending\` until explicit human sign-off.
 `;
 	const valContent = zh ? `---
 id: ${slug}-validation
@@ -782,7 +1034,8 @@ status: draft
 
 # ${title} · 分层验收记录
 
-> 客观自动化结果以 \`./.lumine/cli verify\` 实时回执为准；人工验收项仅可由人类确认后填写。
+> [!NOTE]
+> 客观自动化结果以 \`./.lumine/cli verify\` 实时回执为准；人工验收项仅可由人类确认后填写，AI 严禁代填通过。
 
 | 验收项 | 自动化测试 | 真实运行 | 知识同步 | 人工验收 | 证据说明 |
 | --- | --- | --- | --- | --- | --- |
@@ -795,21 +1048,18 @@ status: draft
 
 # ${title} · Layered Acceptance Record
 
+> [!NOTE]
 > Live automated results come from \`./.lumine/cli verify\`; human acceptance may only be marked approved after explicit human sign-off.
 
 | AC | Automated | Runtime | Knowledge | Human | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | AC-001 | pending | pending | pending | pending | Pending ./.lumine/cli verify |
 `;
-	writeFileSync(path.join(absDir, "spec.md"), specContent, "utf8");
-	writeFileSync(path.join(absDir, "tasks.md"), tasksContent, "utf8");
+	writeFileSync(path.join(absDir, "specs", "README.md"), specReadmeContent, "utf8");
+	writeFileSync(path.join(absDir, "specs", mainSpecName), mainSpecContent, "utf8");
+	writeFileSync(path.join(absDir, "tasks", "README.md"), tasksReadmeContent, "utf8");
+	writeFileSync(path.join(absDir, "tasks", firstTaskName), firstTaskContent, "utf8");
 	writeFileSync(path.join(absDir, "validation", "README.md"), valContent, "utf8");
-	if (mode === "multi") {
-		const subRel = `${dirRel}/specs/01-module.md`;
-		const subContent = zh ? `---\ntitle: 模块一规格\n---\n\n# 模块一规格\n\n描述子模块交互流程、数据契约与上游/下游串联边界。\n` : `---\ntitle: Module 1 Spec\n---\n\n# Module 1 Spec\n\nDescribe this module's user flow, contracts, and integration boundaries.\n`;
-		writeFileSync(path.join(absDir, "specs", "01-module.md"), subContent, "utf8");
-		createdFiles.push(subRel);
-	}
 	return {
 		path: dirRel,
 		files: createdFiles,
@@ -900,7 +1150,8 @@ function checkPlanPackages(root, targetRef) {
 			}
 		}
 		if (!pkg.archived && pkg.mode !== "legacy") {
-			const hasDocConfirm = Boolean(pkg.validationMarkdown && HUMAN_CONFIRMATION_HINT.test(pkg.validationMarkdown));
+			const combinedValidation = pkg.validationDocs.map((d) => d.markdown).join("\n");
+			const hasDocConfirm = Boolean(combinedValidation && HUMAN_CONFIRMATION_HINT.test(combinedValidation));
 			for (const row of pkg.acceptance) {
 				if (row.human === "approved" && !hasDocConfirm && !HUMAN_CONFIRMATION_HINT.test(row.evidenceNote ?? "")) {
 					issues.push({
@@ -921,4 +1172,4 @@ function checkPlanPackages(root, targetRef) {
 }
 
 //#endregion
-export { archivePlanPackage, checkPlanPackages, createPlanPackage, findPlanPackage, listPlanPackages, readLatestVerifySummary };
+export { archivePlanPackage, checkPlanPackages, createPlanPackage, findPlanPackage, isValidPlanSlug, listPlanPackages, readLatestVerifySummary };

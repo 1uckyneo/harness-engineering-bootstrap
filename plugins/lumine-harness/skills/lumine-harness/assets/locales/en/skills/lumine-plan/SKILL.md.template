@@ -1,43 +1,46 @@
 ---
 name: lumine-plan
-description: Plan product and technical changes before coding through Grill interviews, Domain Modeling, Spec authoring, design write-back, and Tasks breakdown under docs/plans/ with layered acceptance criteria.
+description: Plan product and technical changes before coding through Grill interviews, Domain Modeling, specs/ authoring, design write-back, and phased tasks/ blueprints under docs/plans/ with layered acceptance criteria.
 ---
 
-# lumine-plan: Pre-Coding Planning, Specs & Tasks Breakdown
+# lumine-plan: Pre-Coding Planning, Specs & Phased Task Blueprints
 
 ## Core Responsibility
 
 Turn ambiguous ideas into concise, human-reviewable `docs/plans/` packages before modifying business code:
 
-- **Adaptive structure by scope**:
-  - **Standard feature / technical change**: `docs/plans/<slug>/` (`spec.md`, optional `design/`, `tasks.md`, optional `validation/`). Run `./.lumine/cli plan new <slug> --title "..."`.
-  - **Large multi-module interconnected requirement**: `docs/plans/<slug>/` (master `spec.md` + `specs/*.md` module specs + shared `design/`, `tasks.md`, `validation/`). Run `./.lumine/cli plan new <slug> --multi --title "..."`.
-  - **Small / single-point change**: single file `docs/plans/<slug>.md` (`./.lumine/cli plan new <slug> --single`).
-  - See `references/spec-and-tasks.md` for full directory boundaries and authoring rules.
+- **Unified 4-folder plan package (same structure for single-feature and multi-module work)**:
+  - `docs/plans/<plan-name>/` (`./.lumine/cli plan new <plan-name> --title "..."`):
+    - `specs/`: `README.md` (thin 15–30 line overview; never duplicate module spec prose) + `<module-spec>.md` (one or more detailed specs).
+    - `tasks/`: `README.md` (thin batch index table; never duplicate `- [ ]` checkboxes) + `<task-name>.md` (phased file-level implementation blueprints, e.g. `01-core-api.md`).
+    - `design/` (optional): offline multi-board HTML prototypes (`*.html`) or Open Artifact canvases.
+    - `validation/` (optional): `README.md` layered acceptance record plus screenshots, logs, and additional `*.md` reports.
+- **Lightweight single-file plan (tiny changes only)**: `docs/plans/<plan-name>.md` (`./.lumine/cli plan new <plan-name> --single`).
+- See `references/spec-and-tasks.md` for full directory boundaries and authoring rules.
 
-## Workflow Loop (Spec → Optional Design → Tasks)
+## Workflow Loop (Specs → Optional Design → Tasks)
 
 1. **Clarify & model on demand**:
    - When requirements or boundaries are ambiguous, follow `references/grill.md` and `vendor/grilling/` before writing code.
    - For complex entities, state machines, or cross-module invariants, follow `vendor/domain-modeling/`.
-2. **Author Spec (`spec.md` / `specs/*.md`)**:
-   - Capture goals, scope/non-goals, user flows, business rules, and key technical decisions (inline via `lumine-view` `decision` / `comparison` / `callout` cards).
-   - Define observable acceptance criteria (`### AC-001: ...`) and identify applicable verification layers (automated, runtime, knowledge, human; mark non-applicable layers `na`).
-3. **Optional Design & write-back to the same Spec**:
-   - When UI/interaction design is needed, hand off to `lumine-design` to create multi-board HTML prototypes, Open Artifact canvases, or in-place UI under `docs/plans/<slug>/design/`.
-   - After human design confirmation, write finalized prototype/canvas relative links back into `spec.md` (e.g., `[Overview Prototype](./design/01-overview.html)`) so reviewers can jump straight into the Interactive Design Stage from `spec.md`.
-4. **Break down Tasks (`tasks.md`)**:
-   - Use `- [ ]` checkboxes to list affected modules, implementation order, rollback boundaries, and verification commands.
-   - Include the delivery close-out step: promote lasting product capabilities into `docs/repowiki/features/` before archiving the plan package.
+2. **Author Specs (`specs/README.md` + `specs/<module-spec>.md`)**:
+   - Keep `specs/README.md` concise (overall goal, scope/non-goals, module spec table).
+   - Write user flows, business rules, key technical decisions (`lumine-view` `decision` / `comparison` / `callout`), and observable acceptance criteria (`### AC-001: ...`) inside `specs/<module-spec>.md`. Mark non-applicable verification layers `na`.
+3. **Optional Design & write-back to Specs**:
+   - When UI/interaction design is needed, hand off to `lumine-design` to create offline multi-board HTML prototypes, Open Artifact canvases, or in-place UI under `docs/plans/<plan-name>/design/`.
+   - After human design confirmation, write finalized relative links back into `specs/<module-spec>.md` (from `specs/`, link up one level: `[Overview Prototype](../design/01-overview.html)`) so reviewers can jump straight into the Interactive Design Stage inside **Lumine Reader**.
+4. **Author Phased Task Blueprints (`tasks/README.md` + `tasks/<task-name>.md`)**:
+   - Structure each `tasks/<task-name>.md` as a file-level execution blueprint: goal & redlines, pure Markdown 5-color GFM Alerts (`> [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]`, never hand-written `<div style="...">`, never stacked/nested), phased `[NEW]` / `[MODIFY]` / `[DELETE]` file edits with `- [ ]` checkboxes, and a layered Verification Plan.
+   - Include the delivery close-out step: promote lasting product capabilities into `docs/repowiki/features/` before archiving the package.
 5. **Human stage handoff**:
-   - Follow `references/stage-handoff.md`: invite human review in the 3-core workbench (`./.lumine/cli wiki serve` -> `?view=plans`) before moving to `lumine-run`.
+   - Follow `references/stage-handoff.md`: invite human review in **Lumine Reader** (`./.lumine/cli wiki reader start` -> `?view=plans`) before moving to `lumine-run`.
 
 ## Commands
 
 ```bash
-./.lumine/cli plan list                         # List active plan packages
-./.lumine/cli plan new <slug> --title "..."     # Create a package (--multi for multi-module, --single for single file)
-./.lumine/cli plan show <slug>                  # Inspect package structure and progress
-./.lumine/cli plan check                        # Validate design links and human acceptance constraints
-./.lumine/cli plan archive <slug>               # Archive to docs/plans/archive/ after promoting to RepoWiki
+./.lumine/cli plan list                             # List active plan packages
+./.lumine/cli plan new <plan-name> --title "..."    # Create a 4-folder package (--single for single file)
+./.lumine/cli plan show <plan-name>                 # Inspect package structure and multi-file task progress
+./.lumine/cli plan check                            # Validate design links and human acceptance constraints
+./.lumine/cli plan archive <plan-name>              # Archive to docs/plans/archive/ after promoting to RepoWiki
 ```

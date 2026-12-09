@@ -17,12 +17,12 @@ const HARNESS_PHASES = [
 	{
 		id: "knowledge",
 		skill: "lumine-knowledge",
-		pattern: /repo[ -]?wiki|知识库|知识卡片|仓库定位|\b(?:wiki|knowledge)\b/i
+		pattern: /(?:lumine|卢米安)\s*(?:项目)?(?:知识)?阅读器|repowiki|repo[ -]?wiki|\blumine[ -]?(?:reader|wiki|knowledge)\b/i
 	},
 	{
 		id: "plan",
 		skill: "lumine-plan",
-		pattern: /需求澄清|产品方案|技术方案|制定计划|只.*(?:讨论|方案)|\b(?:product spec|exec(?:ution)? plan|planning|plan only)\b/i
+		pattern: /需求澄清|方案规格|任务拆解|制定计划|只.*(?:讨论|方案)|\b(?:plan package|planning|plan only|specs?\/tasks?)\b/i
 	},
 	{
 		id: "run",

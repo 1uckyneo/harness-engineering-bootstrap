@@ -31,7 +31,7 @@ function decodeSearchCursor(value: string): SearchCursor {
 }
 
 export async function serveWiki(root: string, options: { port?: number; assetsRoot?: string } = {}): Promise<{ server: Server; url: string; close: () => Promise<void> }> {
-  const assets = options.assetsRoot ?? resolveWikiReaderDir(root, import.meta.url), config = wikiConfig(root), project = loadProjectConfig(root);
+  const assets = options.assetsRoot ?? process.env.LUMINE_WIKI_ASSETS_ROOT ?? resolveWikiReaderDir(root, import.meta.url), config = wikiConfig(root), project = loadProjectConfig(root);
   const markerFile = containedPath(root, '.lumine/root.json', false);
   const marker = existsSync(markerFile) ? JSON.parse(readFileSync(markerFile, 'utf8')) as { projectId?: unknown } : {};
   const projectId = typeof marker.projectId === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}$/.test(marker.projectId) ? marker.projectId : null;

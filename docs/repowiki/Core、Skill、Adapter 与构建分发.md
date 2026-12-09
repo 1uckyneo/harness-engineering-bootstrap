@@ -61,20 +61,26 @@ Agent 产品的 Harness 提供模型与工具循环、上下文管理、权限�
 
 ```mermaid
 flowchart TB
-  T[规范 TypeScript] --> B[服务端实现构建为 Node 22 ESM]
-  T --> G[薄入口先核对实际 Node]
-  G -->|支持版本才加载实现| C
-  B --> C[公共 Core 和 CLI]
-  B --> A[Adapter 协议转换]
-  B --> M[独立维护迁移器]
-  R[浏览器 React 与 TypeScript] --> E[Markdown Mermaid 清洗与样式打包]
-  L[选定语言规范 Skills] --> P[目标项目工具环境]
+  subgraph src["规范源码（skills/lumine-harness/）"]
+    T["src/ TypeScript"]
+    R["src/browser/ React 阅读器"]
+    L["assets/skills/ 双语规范"]
+  end
+  subgraph build["独立构建产物"]
+    C["Core / Adapter / CLI (.mjs)"]
+    E["wiki-reader/ 离线静态包"]
+  end
+  subgraph dist["目标仓与分发"]
+    P["目标工程 .lumine/ + .agents/"]
+    W["plugins/lumine-harness/ 同步副本"]
+  end
+
+  T --> C
+  R --> E
   C --> P
-  A --> P
-  E --> P
-  M -->|提案与保护性转换| P
-  P --> K[项目自己的知识 任务 证据]
-  N[规范分发包] --> W[Plugin 同步副本]
+  L --> P
+  E -.外置共享.-> P
+  C -.rsync.-> W
 ```
 
 Core 统一任务、身份、工作报告和停止条件；Adapter 只翻译宿主输入输出。四个 Skills 提供理解和判断方法，不能把关键词命中当授权或把检查结果当语义正确。阅读器只负责展示与文本定位，不内置模型聊天和任务管理。
@@ -110,7 +116,7 @@ body: |
   浏览器入口是 `reader.tsx`，React 负责本地阅读与静态导出界面；Markdown 清洗、Mermaid 渲染与离线字体打包在 `assets/wiki-reader/` 内。`build-reader.ts` 先原子写入新 chunk 与样式，再切换 `reader.js` 与 `manifest.json`，随后立即清理旧版本失效 chunk，避免历史死 chunk 随迭代无限堆积。升级提案同样跳过未变更文件的冗余 base64 载荷并删除过时受管 chunk（备份在恢复日志中可完整回滚）；浏览器在检测到动态 chunk 更新时弹出温和刷新提示条。采用与回滚细节见[迁移恢复](首次采用、升级与迁移恢复.md#cas-and-recovery)。
 ```
 
-知识正文不属于 Runtime 模板。升级不能用旧受管文件淘汰逻辑删除 `.lumine/wiki-state/`、任务与项目检查扩展。模型撰写的知识、人工决定和恢复候选都可能是唯一资产，不能当作可重新下载的工具副本。
+知识正文不属于 Runtime 模板。升级不能用旧受管文件淘汰逻辑删除 `.lumine/wiki.lock.json`、`.lumine/wiki-navigation.json`、`.lumine/wiki-aliases.json` 与项目检查扩展。模型撰写的知识、人工决定和恢复材料都是项目资产，不能当作可重新下载的工具副本。
 
 <a id="locales-and-installation"></a>
 ## 中英文与两种安装保持同一行为
@@ -135,9 +141,9 @@ body: |
 | 层次 | 关键技术 / 依赖 | 锁定版本 | 职责与定制点 |
 | --- | --- | --- | --- |
 | 运行时与包管理 | Node.js / pnpm | `>=22.18.0` / `11.13.0` | 正式分发 Runtime 零外部运行依赖；对外入口薄层预检实际进程版本 |
-| 服务端构建与语言 | TypeScript / tsdown / tsx | `^5.x` / `^0.22.14` / `^4.23.12` | `scripts/build-runtime.ts` 将 `skills/lumine-harness/src/` 编译为自包含 `.mjs` |
-| 浏览器阅读器 | React / react-aria-components / esbuild | `19.2.0` / `1.22.1` / `0.28.2` | `scripts/build-reader.ts` 打包离线与静态导出双模式 HTML 阅读器 |
-| 图解与代码高亮 | Mermaid / Shiki / lucide-react | `11.16.1` / `4.6.0` / `1.73.0` | 客户端即时渲染 Mermaid；服务端与静态导出预计算 Shiki 高亮 tokens |
+| 服务端构建与语言 | TypeScript / tsdown / tsx | `^7.0.2` / `^0.22.14` / `^4.23.12` | `scripts/build-runtime.ts` 将 `skills/lumine-harness/src/` 编译为自包含 `.mjs` |
+| 浏览器阅读器 | React / react-aria-components / esbuild | `19.2.0` / `1.22.1` / `0.28.2` | `scripts/build-reader.ts` 打包离线与静态导出双模式 **Lumine 阅读器** |
+| 图解与代码高亮 | Mermaid / @mermaid-js/layout-elk / Shiki / lucide-react | `11.16.1` / `^1.0.2` / `4.6.0` / `1.73.0` | 客户端永久内置离线 ELK 正交总线布局引擎；服务端与静态导出预计算 Shiki 高亮 tokens |
 
 ```lumine-view
 version: 1

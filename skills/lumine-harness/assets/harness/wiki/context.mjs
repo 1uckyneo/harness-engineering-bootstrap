@@ -93,7 +93,7 @@ function contextKnowledge(root, question, options = {}) {
 		requiredReading,
 		ruleRouting: {
 			instructions: "AGENTS.md",
-			index: `${config.root}/_navigation.json`,
+			index: ".lumine/wiki-navigation.json",
 			command: "wiki map",
 			readApplicableRulesInFull: true
 		},

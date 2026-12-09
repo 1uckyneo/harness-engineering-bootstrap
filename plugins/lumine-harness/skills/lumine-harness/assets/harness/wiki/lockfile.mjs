@@ -87,27 +87,6 @@ function computeDocLockEntry(root, config, doc, syncedAt = new Date().toISOStrin
 		sources
 	};
 }
-function readLegacyObservationFreshness(root, doc) {
-	try {
-		const legacyFile = containedPath(root, `.lumine/wiki-state/observations/${hash(doc.id)}.json`, false);
-		if (!existsSync(legacyFile)) return null;
-		const raw = JSON.parse(readFileSync(legacyFile, "utf8"));
-		const obs = raw?.kind === "lumine-wiki-state" && raw.schemaVersion === 3 ? raw.value : raw;
-		if (!obs || typeof obs.freshness !== "string") return null;
-		if (obs.revision === doc.revision && obs.freshness === "current") {
-			return {
-				freshness: "current",
-				checkedAt: obs.checkedAt ?? null
-			};
-		}
-		return {
-			freshness: obs.freshness === "missing-source" ? "missing-source" : "stale",
-			checkedAt: obs.checkedAt ?? null
-		};
-	} catch {
-		return null;
-	}
-}
 function evaluateDocFreshness(root, config, doc, lock, fileCache = new Map(), ignoreCache) {
 	const staleSources = [];
 	const readCached = (source) => {
@@ -142,11 +121,6 @@ function evaluateDocFreshness(root, config, doc, lock, fileCache = new Map(), ig
 	}
 	const entry = lock.documents[doc.id];
 	if (!entry) {
-		const legacy = readLegacyObservationFreshness(root, doc);
-		if (legacy) return {
-			...legacy,
-			staleSources: []
-		};
 		return {
 			freshness: "unverified",
 			checkedAt: null,

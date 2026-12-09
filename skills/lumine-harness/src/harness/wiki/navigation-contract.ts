@@ -1,6 +1,7 @@
-import type { NavigationContent, NavigationGroupId, NormativeChange } from './types.ts';
+import type { NavigationContent, NavigationGroupId } from './types.ts';
 
-export const NAVIGATION_PATH = '.lumine/wiki-state/navigation.json';
+export const NAVIGATION_PATH = '.lumine/wiki-navigation.json';
+export const LEGACY_NAVIGATION_PATH = '.lumine/wiki-state/navigation.json';
 export const NAVIGATION_GROUPS = ['understand', 'operate', 'reference'] as const satisfies readonly NavigationGroupId[];
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isId = (value: unknown): value is string => typeof value === 'string' && /^[\p{L}\p{N}][\p{L}\p{N}_.:-]{0,159}$/u.test(value);
@@ -35,14 +36,4 @@ export function validateNavigation(value: unknown): NavigationContent {
     norms.add(item.id);
   }
   return value as unknown as NavigationContent;
-}
-
-export function validateNormativeChanges(value: unknown): NormativeChange[] {
-  if (!Array.isArray(value)) throw new Error('NORMATIVE_CHANGES_INVALID');
-  const ids = new Set<string>();
-  for (const item of value as unknown[]) {
-    if (!isRecord(item) || !hasOnly(item, ['id', 'reason']) || !isId(item.id) || !isText(item.reason) || ids.has(item.id)) throw new Error('NORMATIVE_CHANGES_INVALID');
-    ids.add(item.id);
-  }
-  return value as NormativeChange[];
 }

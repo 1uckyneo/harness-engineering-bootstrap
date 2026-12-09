@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { archivePlanPackage, checkPlanPackages, createPlanPackage, listPlanPackages, readLatestVerifySummary } from '../core/plans-manager.ts';
+import { archivePlanPackage, checkPlanPackages, createPlanPackage, isValidPlanSlug, listPlanPackages, readLatestVerifySummary } from '../core/plans-manager.ts';
 import { serveWiki } from '../wiki/server.ts';
 import { exportWikiSite } from '../wiki/export.ts';
 
@@ -138,17 +138,46 @@ test('plans-manager discovers multi-module specs, HTML prototypes, Open Artifact
     const exp = await exportWikiSite(f.root, outDir, { assetsRoot: path.join(f.root, 'reader') });
     assert.equal(exp.plans, 2);
 
-    // Verify createPlanPackage and archivePlanPackage
-    const created = createPlanPackage(f.root, 'new-search', { title: '搜索升级', mode: 'multi' });
-    assert.equal(created.path, 'docs/plans/new-search');
-    assert.ok(created.files.includes('docs/plans/new-search/tasks.md'));
-    assert.ok(created.files.includes('docs/plans/new-search/validation/README.md'));
-    assert.ok(created.files.includes('docs/plans/new-search/specs/01-module.md'));
+    // Verify unified 4-folder createPlanPackage (specs/ + tasks/ + validation/) and archivePlanPackage
+    const created = createPlanPackage(f.root, '首版搜索升级', { title: '首版搜索升级' });
+    assert.equal(created.path, 'docs/plans/首版搜索升级');
+    assert.ok(created.files.includes('docs/plans/首版搜索升级/specs/README.md'));
+    assert.ok(created.files.includes('docs/plans/首版搜索升级/specs/首版搜索升级.md'));
+    assert.ok(created.files.includes('docs/plans/首版搜索升级/tasks/README.md'));
+    assert.ok(created.files.includes('docs/plans/首版搜索升级/tasks/01-首版搜索升级实施任务.md'));
+    assert.ok(created.files.includes('docs/plans/首版搜索升级/validation/README.md'));
 
-    const archived = archivePlanPackage(f.root, 'new-search');
-    assert.equal(archived.to, 'docs/plans/archive/new-search');
-    assert.equal(listPlanPackages(f.root, { includeArchived: false }).some((p) => p.slug === 'new-search'), false);
-    assert.equal(listPlanPackages(f.root, { includeArchived: true }).some((p) => p.slug === 'new-search' && p.archived), true);
+    // Multi-file tasks/ progress aggregation + Chinese HTML prototype safe board ID + validation/*.md fallback
+    f.put('docs/plans/首版搜索升级/tasks/02-联调与验收任务.md', '# 联调与验收\n\n- [x] 跑通接口\n- [ ] 完成视觉复核\n');
+    f.put('docs/plans/首版搜索升级/design/搜索主界面.html', '<!doctype html><html><body><h1>搜索原型</h1></body></html>');
+    const cnPkg = listPlanPackages(f.root).find((p) => p.slug === '首版搜索升级')!;
+    assert.equal(cnPkg.specDocs.length, 2);
+    assert.equal(cnPkg.taskDocs.length, 3); // README + 01 + 02
+    assert.equal(cnPkg.tasksSummary?.done, 1);
+    assert.ok((cnPkg.tasksSummary?.total ?? 0) >= 4);
+    assert.equal(cnPkg.designBoards.length, 1);
+    assert.match(cnPkg.designBoards[0].id, /^proto-1-[a-f0-9]{8}$/);
+
+    // Validation fallback when validation/README.md is absent but validation/check.md exists
+    f.put('docs/plans/无总览验收/specs/README.md', '# 无总览验收\n\n### AC-01: 回退有效\n');
+    f.put('docs/plans/无总览验收/validation/实机报告.md', '# 实机报告\n\n- **AC-01**：自动化 passed · 运行 passed · 知识 na · 人工 pending\n');
+    const fallbackPkg = listPlanPackages(f.root).find((p) => p.slug === '无总览验收')!;
+    assert.equal(fallbackPkg.validationDocs.length, 1);
+    assert.equal(fallbackPkg.validationPath, 'docs/plans/无总览验收/validation/实机报告.md');
+    assert.equal(fallbackPkg.acceptance[0]?.automated, 'passed');
+
+    // Slug validation accepts Unicode Chinese and rejects unsafe names
+    assert.equal(isValidPlanSlug('首版产品方案'), true);
+    assert.equal(isValidPlanSlug('v3.2-升级'), true);
+    assert.equal(isValidPlanSlug('archive'), false);
+    assert.equal(isValidPlanSlug('../escape'), false);
+    assert.equal(isValidPlanSlug('CON'), false);
+    assert.equal(isValidPlanSlug('bad.'), false);
+
+    const archived = archivePlanPackage(f.root, '首版搜索升级');
+    assert.equal(archived.to, 'docs/plans/archive/首版搜索升级');
+    assert.equal(listPlanPackages(f.root, { includeArchived: false }).some((p) => p.slug === '首版搜索升级'), false);
+    assert.equal(listPlanPackages(f.root, { includeArchived: true }).some((p) => p.slug === '首版搜索升级' && p.archived), true);
   } finally {
     f.cleanup();
   }

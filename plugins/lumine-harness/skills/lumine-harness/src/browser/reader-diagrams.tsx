@@ -32,6 +32,7 @@ function failedModuleLoad(error: unknown): boolean {
 export async function drawMermaid(
   target: Element, diagram: Diagram, locale: Locale,
   loadMermaid: () => Promise<typeof import('mermaid')> = () => import('mermaid'),
+  loadElk: () => Promise<typeof import('@mermaid-js/layout-elk')> = () => import('@mermaid-js/layout-elk'),
 ): Promise<SVGSVGElement | null> {
   if (!allowedDiagram(diagram.code)) {
     target.textContent = translate(locale, 'diagramError');
@@ -40,14 +41,47 @@ export async function drawMermaid(
   }
   let mermaid: typeof import('mermaid').default;
   try {
-    mermaidPromise ??= loadMermaid().then((module) => {
+    mermaidPromise ??= loadMermaid().then(async (module) => {
+      if (typeof module.default.registerLayoutLoaders === 'function') {
+        try {
+          const elk = await loadElk();
+          if (Array.isArray(elk?.default)) {
+            module.default.registerLayoutLoaders(elk.default);
+          }
+        } catch {
+          // Fall back gracefully to Mermaid's built-in dagre layout if ELK chunk is unavailable.
+        }
+      }
       module.default.initialize({
-        startOnLoad: false, securityLevel: 'strict', theme: 'base', htmlLabels: false,
-        flowchart: { htmlLabels: false }, maxTextSize: 50_000, maxEdges: 300,
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: 'base',
+        htmlLabels: false,
+        flowchart: {
+          htmlLabels: false,
+          defaultRenderer: 'elk',
+          nodeSpacing: 36,
+          rankSpacing: 52,
+          padding: 14,
+        },
+        elk: {
+          mergeEdges: true,
+          nodePlacementStrategy: 'BRANDES_KOEPF',
+        },
+        maxTextSize: 50_000,
+        maxEdges: 300,
         themeVariables: {
-          primaryColor: '#FFFFFF', primaryTextColor: '#25231F', primaryBorderColor: '#CFCAC1',
-          lineColor: '#8A857D', fontFamily: 'Noto Sans SC Variable, Noto Sans SC, sans-serif', fontSize: '16px', secondaryColor: '#F8EEE8',
-          tertiaryColor: '#FAF9F6', clusterBkg: '#FAF9F6', clusterBorder: '#E2DED5', edgeLabelBackground: '#FFFFFF',
+          primaryColor: '#F8FAFC',
+          primaryTextColor: '#1E293B',
+          primaryBorderColor: '#CBD5E1',
+          lineColor: '#64748B',
+          fontFamily: 'Noto Sans SC Variable, Noto Sans SC, sans-serif',
+          fontSize: '13.5px',
+          secondaryColor: '#F8F4EC',
+          tertiaryColor: '#FAF8F4',
+          clusterBkg: '#FAF8F4',
+          clusterBorder: '#D8D1C4',
+          edgeLabelBackground: '#FFFFFF',
         },
       });
       return module;
@@ -73,9 +107,9 @@ export async function drawMermaid(
       if (box.width && box.height) {
         element.setAttribute('width', String(Math.ceil(box.width)));
         element.setAttribute('height', String(Math.ceil(box.height)));
-        element.style.width = Math.ceil(box.width) + 'px';
-        element.style.height = Math.ceil(box.height) + 'px';
-        element.style.maxWidth = 'none';
+        element.style.width = '100%';
+        element.style.maxWidth = Math.ceil(box.width) + 'px';
+        element.style.height = 'auto';
       }
       for (const node of element.querySelectorAll('g.node')) {
         const id = node.getAttribute('data-id') || node.id.match(/(?:^|-)flowchart-(.+)-\d+$/)?.[1];

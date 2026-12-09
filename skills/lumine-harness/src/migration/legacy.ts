@@ -52,10 +52,9 @@ export function inspectLegacy(root: string) {
 }
 
 export function convertLegacyProject(current: Record<string, any>, children: string[]) {
-  const { generatedTargets, childRepositories, ...rest } = current;
+  const { generatedTargets, childRepositories, modules: _modules, ...rest } = current;
   return {
     ...rest,
-    modules: (current.modules ?? ['workflow']).filter((module: string) => module !== 'generated'),
     repositories: current.repositories ?? [{ id: 'project', path: '.' }, ...(childRepositories ?? children).map((relative: string) => ({ id: relative.replace(/[^a-zA-Z0-9_-]/g, '-'), path: relative }))],
     autonomy: current.autonomy ?? { maxContinuationChain: 20, noProgressThreshold: 2 },
     extensions: { ...current.extensions },

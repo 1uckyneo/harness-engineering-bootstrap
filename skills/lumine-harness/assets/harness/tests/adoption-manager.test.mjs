@@ -5,7 +5,7 @@ import { discoverSharedSkills } from "../core/skill-catalog.mjs";
 import { resolveSkillPackageRoot } from "../core/runtime-layout.mjs";
 import { getSessionStatePath } from "../core/work-status.mjs";
 import { runChecks } from "../check.mjs";
-import { applyProposal, createProposal, finalizeProposal, pruneMigrations, rollbackProposal } from "../../../scripts/harness-manager.mjs";
+import { applyProposal, createProposal, finalizeProposal, inspectTarget, pruneMigrations, rollbackProposal } from "../../../scripts/harness-manager.mjs";
 import path from "node:path";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -798,6 +798,59 @@ test("deselection requires ownership metadata and does not touch unrelated unsel
 		assert.throws(() => applyProposal(f.save(p)), /conflicts/);
 		assert.ok(existsSync(path.join(f.root, ".trae/hooks.json")));
 		assert.equal(readFileSync(path.join(f.root, ".qoder/settings.json"), "utf8"), "{\"userOnly\":true}");
+	} finally {
+		f.clean();
+	}
+});
+test("inspectTarget detects monorepo-fullstack workspace, verify commands, dev services, missing gitignore, and upgrades preserve .lumine/wiki-navigation.json", () => {
+	const f = fixture();
+	try {
+		writeFileSync(path.join(f.root, "pnpm-workspace.yaml"), "packages:\n  - apps/*\n  - packages/*\n");
+		writeFileSync(path.join(f.root, "package.json"), JSON.stringify({
+			name: "demo-monorepo",
+			scripts: {
+				typecheck: "tsc --noEmit",
+				test: "vitest run",
+				dev: "turbo dev"
+			}
+		}));
+		mkdirSync(path.join(f.root, "apps/web"), { recursive: true });
+		mkdirSync(path.join(f.root, "apps/api"), { recursive: true });
+		writeFileSync(path.join(f.root, "apps/web/package.json"), JSON.stringify({
+			name: "@demo/web",
+			scripts: { dev: "vite --port 5173" },
+			dependencies: {
+				vite: "^6.0.0",
+				react: "^19.0.0"
+			}
+		}));
+		writeFileSync(path.join(f.root, "apps/api/package.json"), JSON.stringify({
+			name: "@demo/api",
+			scripts: { dev: "nest start --watch" },
+			dependencies: { "@nestjs/core": "^11.0.0" }
+		}));
+		const inspected = inspectTarget(f.root);
+		assert.equal(inspected.topology, "monorepo-fullstack");
+		assert.ok(inspected.candidateVerifyCommands.some((c) => c.includes("typecheck")));
+		assert.ok(inspected.candidateVerifyCommands.some((c) => c.includes("test")));
+		assert.ok(inspected.candidateDevServices.some((s) => s.name === "web"));
+		assert.ok(inspected.candidateDevServices.some((s) => s.name === "api"));
+		assert.ok(inspected.missingGitignorePatterns.includes(".lumine/local/"));
+		const p = createProposal(f.root, { locale: "zh-CN" });
+		applyProposal(f.save(p));
+		const navContent = JSON.stringify({
+			schemaVersion: 1,
+			overview: "demo",
+			groups: []
+		}, null, 2) + "\n";
+		writeFileSync(path.join(f.root, ".lumine/wiki-navigation.json"), navContent);
+		const up = createProposal(f.root, {
+			locale: "zh-CN",
+			mode: "upgrade"
+		});
+		assert.equal(up.operations.some((op) => op.path === ".lumine/wiki-navigation.json" && op.action === "delete"), false);
+		applyProposal(f.save(up));
+		assert.equal(readFileSync(path.join(f.root, ".lumine/wiki-navigation.json"), "utf8"), navContent);
 	} finally {
 		f.clean();
 	}

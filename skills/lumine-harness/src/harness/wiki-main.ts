@@ -2,6 +2,7 @@ import { requireHarnessRoot } from './core/root-resolver.ts';
 import { auditKnowledge, blueprintKnowledge, checkWiki, inspectKnowledge, loadWikiConfig, mapKnowledge, migrateWiki, outlineKnowledge, queryKnowledge, relatedKnowledge, scanWiki, showKnowledge, syncWiki } from './wiki/engine.ts';
 import { analyzeChangeLens } from './wiki/change-lens.ts';
 import { serveWiki } from './wiki/server.ts';
+import { manageWikiReader, type WikiReaderAction } from './wiki/reader-daemon.ts';
 import { exportWikiSite } from './wiki/export.ts';
 import { renderKnowledgeMapMarkdown } from './wiki/map-markdown.ts';
 import { contextKnowledge, impactKnowledge } from './wiki/context.ts';
@@ -81,7 +82,7 @@ async function runWikiCommand(argv: string[]): Promise<void> {
         zh ? '本检查不证明语义准确、实际运行或人类接受。' : 'This check does not establish semantic accuracy, runtime behavior or human acceptance.'
       ];
     }
-    else if (typeof data.url === 'string') lines = [`${zh ? '本地只读工作台' : 'Local read-only workbench'}: ${data.url}`];
+    else if (typeof data.url === 'string') lines = [`${zh ? 'Lumine 阅读器' : 'Lumine Reader'}: ${data.url}`];
     else if (Array.isArray(data.commands)) lines = [String(data.description), ...data.commands.map(String), ...(data.options as string[] ?? [])];
     else lines = [JSON.stringify(value, null, 2)];
     process.stdout.write(`${lines.join('\n')}\n`);
@@ -135,7 +136,24 @@ async function runWikiCommand(argv: string[]): Promise<void> {
       if (!outDir) throw new Error('EXPORT_OUT_REQUIRED');
       const result = await exportWikiSite(root, outDir, { includeSources: !noSources, includeHistory });
       if (jsonIndex >= 0) output(result);
-      else process.stdout.write(`${config.locale === 'zh-CN' ? '静态 HTML 工作台已导出' : 'Static HTML Workbench exported'}: ${result.outDir}\n${config.locale === 'zh-CN' ? `文档 ${result.documents} 篇 · 源码片段 ${result.sources} 条 · 交互画布 ${result.explainers} 个 · ${(result.totalBytes / 1024 / 1024).toFixed(2)} MB` : `${result.documents} docs · ${result.sources} sources · ${result.explainers} explainers · ${(result.totalBytes / 1024 / 1024).toFixed(2)} MB`}\n`);
+      else process.stdout.write(`${config.locale === 'zh-CN' ? 'Lumine 静态阅读器已导出' : 'Static Lumine Reader exported'}: ${result.outDir}\n${config.locale === 'zh-CN' ? `文档 ${result.documents} 篇 · 源码片段 ${result.sources} 条 · 交互画布 ${result.explainers} 个 · ${(result.totalBytes / 1024 / 1024).toFixed(2)} MB` : `${result.documents} docs · ${result.sources} sources · ${result.explainers} explainers · ${(result.totalBytes / 1024 / 1024).toFixed(2)} MB`}\n`);
+      break;
+    }
+    case 'reader': {
+      const action = (args[1] ?? 'status') as WikiReaderAction;
+      const result = await manageWikiReader(root, action, { port: port !== undefined ? Number(port) : undefined });
+      if (jsonIndex >= 0) output(result);
+      else {
+        const zh = config.locale === 'zh-CN';
+        const statusText = result.running
+          ? (zh
+              ? `Lumine 阅读器已运行：${result.url} (PID ${result.pid}${result.portShifted ? `，已避让端口冲突` : ''}${result.reused ? '，复用已有实例' : ''})`
+              : `Lumine Reader running: ${result.url} (PID ${result.pid}${result.portShifted ? ', shifted past busy port' : ''}${result.reused ? ', reused' : ''})`)
+          : (zh
+              ? `Lumine 阅读器未运行（状态：${result.status}${result.pid ? `，原 PID ${result.pid}` : ''}）。`
+              : `Lumine Reader stopped (status: ${result.status}${result.pid ? `, previous PID ${result.pid}` : ''}).`);
+        process.stdout.write(`${statusText}\n`);
+      }
       break;
     }
     case 'serve': {
@@ -147,7 +165,7 @@ async function runWikiCommand(argv: string[]): Promise<void> {
     default:
       if (args[0] && !['help', '--help', '-h'].includes(args[0])) throw new Error('UNKNOWN_COMMAND');
       output({
-        description: config.locale === 'zh-CN' ? 'Repo Wiki 工作台：画像、同步、无尾注迁移、质量审计、变更透视、静态导出与本地阅读。' : 'Repo Wiki Workbench: blueprint, sync, migrate, audit, change lens, static export and local reader.',
+        description: config.locale === 'zh-CN' ? 'Lumine 阅读器与 RepoWiki 工具：画像、同步、无尾注迁移、质量审计、变更透视、静态导出与本地阅读服务。' : 'Lumine Reader & RepoWiki CLI: blueprint, sync, migrate, audit, change lens, static export and reader lifecycle.',
         commands: [
           'wiki blueprint [--json]',
           'wiki sync [doc-id...] [--all] [--compact] [--dry-run]',
@@ -162,6 +180,7 @@ async function runWikiCommand(argv: string[]): Promise<void> {
           'wiki map [--markdown]',
           'wiki related <id> [--direction in|out|both]',
           'wiki scan',
+          'wiki reader <start|stop|restart|status> [--port 4318] [--json]',
           'wiki serve [--port 4318]',
           'wiki export --out <dir> [--no-sources] [--include-history]'
         ],

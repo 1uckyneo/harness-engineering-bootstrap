@@ -2,7 +2,7 @@
 // Source: skills/lumine-harness/src/harness/wiki/navigation.ts
 import { loadProjectConfig } from "../core/project-config.mjs";
 import { containedPath, hash } from "./files.mjs";
-import { NAVIGATION_GROUPS, NAVIGATION_PATH, validateNavigation } from "./navigation-contract.mjs";
+import { LEGACY_NAVIGATION_PATH, NAVIGATION_GROUPS, NAVIGATION_PATH, validateNavigation } from "./navigation-contract.mjs";
 import path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -170,10 +170,12 @@ function defaultNavigation(wikiRoot, locale, input) {
 function navigationFilePath(root) {
 	const config = loadProjectConfig(root);
 	const wikiRoot = config.wiki?.root ?? "docs/repowiki";
-	const modern = containedPath(root, `${wikiRoot}/_navigation.json`, false);
-	if (existsSync(modern)) return modern;
-	const legacy = containedPath(root, NAVIGATION_PATH, false);
-	if (existsSync(legacy)) return legacy;
+	const canonical = containedPath(root, NAVIGATION_PATH, false);
+	if (existsSync(canonical)) return canonical;
+	const legacyInWiki = containedPath(root, `${wikiRoot}/_navigation.json`, false);
+	if (existsSync(legacyInWiki)) return legacyInWiki;
+	const legacyState = containedPath(root, LEGACY_NAVIGATION_PATH, false);
+	if (existsSync(legacyState)) return legacyState;
 	return null;
 }
 function readNavigation(root, documents) {

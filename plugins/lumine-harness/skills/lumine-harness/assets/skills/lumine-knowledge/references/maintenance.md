@@ -1,13 +1,39 @@
-# RepoWiki 维护、同步与阅读约定
+# RepoWiki 维护同步与 Lumine 阅读器生命周期
 
-## 唯一真源与指纹机制
+## 一、唯一真源与持久化边界
 
-- **纯净正文**：每篇 `docs/repowiki/**/*.md` 只包含极简 Frontmatter 与人类可读的 Markdown，支持行内 `[标签](source://path#symbol)` 符号锚点、`mermaid` 图解、`lumine-view` 结构化卡片与默认展开的 `lumine-html` 交互画布。
-- **单一锁文件**：所有文件与符号级指纹统一保存在 `.lumine/wiki.lock.json`；当代码文件仅改动无关区域而锚定符号未变时，不会产生误报过时。
-- **导航配置**：`docs/repowiki/_navigation.json` 定义首页 `overview`、三大阅读分区（`understand` / `operate` / `reference`）以及 AGENTS 授权的规范条目 `norms`。未显式列出的当前页面会自动按支柱归入合适分区。
-- **安全与边界**：遵守 `.gitignore` 与排除规则，绝不将密钥、凭据、私有路径或 `.lumine/local/` 中的本机私有态写入共享 RepoWiki。
+- **100% 纯净 Markdown 目录**：`docs/repowiki/` 下只放 `.md` 文件，极简 Frontmatter + 行内 `[标签](source://path#symbol)` + `mermaid`（ELK 正交布局）+ `lumine-view` + 默认展开的 `lumine-html`。
+- **单一锁文件**：所有文件与符号级指纹统一保存在 `.lumine/wiki.lock.json`；同一源码文件修改无关函数时不误触发过期。
+- **可选导航配置**：`.lumine/wiki-navigation.json` 定义首页 `overview`、三大阅读分区（`understand` / `operate` / `reference`）与 AGENTS 授权规范列表 `norms`（兼容回退读取旧路径，新建一律写入 `.lumine/wiki-navigation.json`）。
+- **隐私与边界**：严守 `.gitignore` 与排除规则，绝不把凭据、密钥、私有路径或 `.lumine/local/` 中的本机态写入共享 RepoWiki。
 
-## 常用维护命令
+## 二、Lumine 阅读器可控生命周期与防误触发约束
+
+### 1. 显式命名触发边界（严禁抢占业务词）
+
+- **命中范围**：仅当用户明确提到 **`Lumine 阅读器`**、**`卢米安阅读器`**、**`Lumine 项目阅读器`**、**`Lumine 项目知识阅读器`**、**`RepoWiki 阅读器`** 或 **`Lumine Reader`**（以及对应“启动/打开/查看/重启/停止/状态”动作）时，执行本节阅读器启停流程。
+- **严禁误触发**：当用户只说泛化的“知识库”“知识库阅读器”“打开知识库”“知识卡片”等词时，**不得**擅自启动 Lumine 阅读器，因为教育/学习/内容类业务项目本身可能就存在同名的业务功能模块；应先结合上下文判断或向用户确认。
+- **仅看文档不启服务**：只需检索、阅读 Markdown 或同步正文时，无需启动 HTTP 服务；启动阅读器也不会触发建库或改写正文。
+
+### 2. 受控启停命令
+
+Lumine Runtime 原生提供受控后台生命周期命令（状态记录在 `.lumine/local/wiki/reader-server.json`，日志在 `.lumine/local/wiki/reader-server.log`）：
+
+```bash
+./.lumine/cli wiki reader start [--port 4318] [--json]    # 启动（已运行则直接复用，端口被无关进程占用自动递增寻址）
+./.lumine/cli wiki reader status [--json]                 # 查询当前项目阅读器运行状态与地址
+./.lumine/cli wiki reader restart [--port 4318] [--json]  # 核验归属后平滑重启
+./.lumine/cli wiki reader stop [--json]                   # 核验进程归属后安全停止（绝不强杀未知 PID）
+./.lumine/cli wiki serve [--port 4318]                    # 前台调试模式（适合需要直接观测 stdout/stderr 的终端）
+```
+
+安全与归属硬规则：
+- 只监听 `127.0.0.1` 回环地址，不扩大监听范围。
+- 停止与重启前由 Runtime 核验 PID 存活且命令行确属当前项目 `wiki serve`；归属不明时绝不执行 `pkill node` 或按端口强杀。
+- 仅修改 Markdown 正文后刷新浏览器页面即可；Runtime 或静态资源更新后执行 `wiki reader restart`。
+- 启动完成后向用户汇报实际 URL、PID 以及“复用已有实例 / 新启动 / 已避让端口冲突”的真实状态；仅完成 HTTP 探活只报告服务可达，不冒充浏览器视觉验收。
+
+## 三、日常维护与增量同步命令
 
 ```bash
 ./.lumine/cli wiki blueprint --json        # 扫描拓扑、技术栈与 9 大支柱覆盖缺口
@@ -15,21 +41,17 @@
 ./.lumine/cli wiki show <id>               # 查看单篇知识详情与来源状态
 ./.lumine/cli wiki related <id>            # 查看双向关联文档
 ./.lumine/cli wiki lens --range working    # 变更透视：追踪代码变动对符号与 RepoWiki 的影响
-./.lumine/cli wiki sync [doc-id...] --all  # 校验富文本块与符号锚点并更新 .lumine/wiki.lock.json
+./.lumine/cli wiki sync [doc-id...] --all  # 校验富文本块与符号锚点并刷新 .lumine/wiki.lock.json
 ./.lumine/cli wiki check                   # 检查链接、符号锚点、导航与锁文件一致性
-./.lumine/cli wiki audit                   # 深度审计结构、图解、ADR 与视觉质量
+./.lumine/cli wiki audit                   # 深度审计 9 大支柱、符号锚点、图解清晰度与文字墙
 ./.lumine/cli wiki migrate                 # 将旧版尾注格式无损迁移为极简 Markdown + wiki.lock.json
-./.lumine/cli wiki serve                   # 启动三核可视化工作台（项目知识 | 方案与计划 | 变更透视）
-./.lumine/cli wiki export --out <dir>      # 导出零服务端离线静态 HTML 站点
+./.lumine/cli wiki export --out <dir>      # 导出零服务端离线静态 HTML 阅读器
 ```
 
-## 维护阅读路径
+## 四、按影响范围维护（不盲目重建全库）
 
-从本次代码交付、查询缺口或明确整理请求出发，按影响范围维护，不必每轮重建全库：
+1. **先用 `wiki lens` 定位影响**：代码交付后运行 `./.lumine/cli wiki lens --range working`，核对命中的符号与受影响的 RepoWiki 页面。若仅格式化或注释变动且行为不变，核实后执行 `./.lumine/cli wiki sync --all` 刷新基线；若角色、条件、状态、接口或行为有变，必须同步更新正文、图解、摘要与符号锚点。
+2. **新交付功能及时升格**：功能经人类确认交付后，把长期有效的产品功能与业务规则升格写入 `docs/repowiki/features/`，再执行 `./.lumine/cli plan archive <方案名称>`。
+3. **验证闭环**：修订后运行 `./.lumine/cli verify` 与 `./.lumine/cli wiki audit`，并核实阅读器导航、图解和源码抽屉无异常。
 
-1. **明确读者问题**：说清读者要弄懂什么机制、边界或操作；新交付的产品功能应及时升格进 `docs/repowiki/features/`。
-2. **用 `wiki lens` 精准定位变化**：运行 `./.lumine/cli wiki lens` 查看本次改动影响的源码符号和 RepoWiki 页面；若仅格式化或注释变动且语义不变，核实后执行 `./.lumine/cli wiki sync --all` 刷新基线；若角色、条件、状态、接口或行为变化，必须同步修正正文、图解、摘要与符号锚点。
-3. **保持规范与现状分离**：AGENTS 授权的工程规范必须按任务完整读取，普通知识同步不改变工程规范效力；已确认的长期决定标明形成依据与替代关系。
-4. **冷启动核验**：改动后运行 `./.lumine/cli verify` 与 `./.lumine/cli wiki audit`，并在必要时通过 `./.lumine/cli wiki serve` 验证真实阅读与源码跳转体验。
-
-写作范式与富表现力组件细则见[写作与编排](写作与编排.md)与[阅读表达](阅读表达.md)。
+建库、命名与 Mermaid 构图规范见 [建库与构图规范](建库与构图规范.md)，结构化视图与交互画布细则见 [阅读表达](阅读表达.md)。

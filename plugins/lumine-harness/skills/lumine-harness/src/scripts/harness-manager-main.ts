@@ -153,6 +153,73 @@ function git(root: string, args: string[]): string {
     return "";
   }
 }
+interface DetectedDevService {
+  name: string;
+  path: string;
+  kind: "frontend" | "backend" | "worker" | "fullstack" | "container-stack";
+  commandHint: string;
+}
+
+function detectPackageManager(root: string): "pnpm" | "yarn" | "bun" | "npm" {
+  try {
+    const pkgPath = path.join(root, "package.json");
+    if (existsSync(pkgPath)) {
+      const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { packageManager?: unknown };
+      if (typeof pkg.packageManager === "string") {
+        if (pkg.packageManager.startsWith("pnpm")) return "pnpm";
+        if (pkg.packageManager.startsWith("yarn")) return "yarn";
+        if (pkg.packageManager.startsWith("bun")) return "bun";
+      }
+    }
+  } catch { /* ignore */ }
+  if (existsSync(path.join(root, "pnpm-lock.yaml")) || existsSync(path.join(root, "pnpm-workspace.yaml"))) return "pnpm";
+  if (existsSync(path.join(root, "yarn.lock"))) return "yarn";
+  if (existsSync(path.join(root, "bun.lock")) || existsSync(path.join(root, "bun.lockb"))) return "bun";
+  return "npm";
+}
+
+function collectWorkspaceDirs(root: string): string[] {
+  const dirs = new Set<string>();
+  const addChildDirs = (parentRel: string) => {
+    const abs = path.join(root, parentRel);
+    if (!existsSync(abs) || !statSync(abs).isDirectory()) return;
+    for (const entry of readdirSync(abs, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      dirs.add(slash(path.join(parentRel, entry.name)));
+    }
+  };
+  for (const container of ["apps", "packages", "services"]) addChildDirs(container);
+  for (const single of ["web", "frontend", "client", "admin", "server", "backend", "api", "worker"]) {
+    const abs = path.join(root, single);
+    if (existsSync(abs) && statSync(abs).isDirectory() && (existsSync(path.join(abs, "package.json")) || existsSync(path.join(abs, "go.mod")) || existsSync(path.join(abs, "pyproject.toml")) || existsSync(path.join(abs, "pom.xml")))) {
+      dirs.add(single);
+    }
+  }
+  return [...dirs].sort();
+}
+
+function classifyNodePackage(dirAbs: string): { isFrontend: boolean; isBackend: boolean; isWorker: boolean; devScript?: string } {
+  const pkgFile = path.join(dirAbs, "package.json");
+  let deps: Record<string, string> = {};
+  let scripts: Record<string, string> = {};
+  if (existsSync(pkgFile)) {
+    try {
+      const pkg = JSON.parse(readFileSync(pkgFile, "utf8")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string>; scripts?: Record<string, string> };
+      deps = { ...pkg.dependencies, ...pkg.devDependencies };
+      scripts = pkg.scripts ?? {};
+    } catch { /* ignore */ }
+  }
+  const hasAnyDep = (names: string[]) => names.some((n) => n in deps);
+  const isFrontend = hasAnyDep(["vite", "react", "vue", "nuxt", "next", "svelte", "@sveltejs/kit", "@angular/core"])
+    || ["vite.config.ts", "vite.config.mts", "vite.config.js", "nuxt.config.ts", "next.config.ts", "next.config.mjs", "src/views"].some((f) => existsSync(path.join(dirAbs, f)));
+  const isBackend = hasAnyDep(["@nestjs/core", "express", "fastify", "koa", "hono", "@hono/node-server", "elysia"])
+    || ["nest-cli.json", "go.mod", "pom.xml", "pyproject.toml"].some((f) => existsSync(path.join(dirAbs, f)));
+  const baseName = path.basename(dirAbs).toLowerCase();
+  const isWorker = !isFrontend && (baseName.includes("worker") || baseName.includes("queue") || (hasAnyDep(["bullmq", "agenda", "bee-queue"]) && !isBackend));
+  const devScript = scripts.dev ? "dev" : scripts["start:dev"] ? "start:dev" : undefined;
+  return { isFrontend, isBackend, isWorker, devScript };
+}
+
 export function inspectTarget(input: string) {
   const root = realpathSync(path.resolve(input));
   const childRepositories = readdirSync(root, { withFileTypes: true })
@@ -164,42 +231,103 @@ export function inspectTarget(input: string) {
     )
     .map((e) => e.name)
     .sort();
+  const workspaceDirs = collectWorkspaceDirs(root);
+  const isMonorepo = existsSync(path.join(root, "pnpm-workspace.yaml"))
+    || existsSync(path.join(root, "turbo.json"))
+    || workspaceDirs.some((d) => d.startsWith("apps/") || d.startsWith("packages/"));
   const roots = [root, ...childRepositories.map((r) => path.join(root, r))];
-  const backend = roots.some((r) =>
-    ["go.mod", "server/go.mod", "pom.xml", "pyproject.toml"].some((f) =>
-      existsSync(path.join(r, f)),
-    ),
-  );
-  const frontend = roots.some((r) =>
-    ["vite.config.ts", "nuxt.config.ts", "web/package.json", "src/views"].some(
-      (f) => existsSync(path.join(r, f)),
-    ),
-  );
-  const nodeProject = existsSync(path.join(root, "package.json"));
+  const scanDirs = [...new Set([...roots, ...workspaceDirs.map((rel) => path.join(root, rel))])];
+  let backend = false;
+  let frontend = false;
+  const candidateDevServices: DetectedDevService[] = [];
+  const pm = detectPackageManager(root);
+
+  for (const dirAbs of scanDirs) {
+    const rel = slash(path.relative(root, dirAbs)) || ".";
+    const info = classifyNodePackage(dirAbs);
+    if (info.isBackend || info.isWorker) backend = true;
+    if (info.isFrontend) frontend = true;
+    if (rel !== "." && (info.devScript || existsSync(path.join(dirAbs, "go.mod")))) {
+      const kind: DetectedDevService["kind"] = info.isFrontend && info.isBackend
+        ? "fullstack"
+        : info.isFrontend
+          ? "frontend"
+          : info.isWorker
+            ? "worker"
+            : "backend";
+      const commandHint = existsSync(path.join(dirAbs, "go.mod"))
+        ? "go run ."
+        : `${pm} run ${info.devScript}`;
+      candidateDevServices.push({ name: path.basename(rel), path: rel, kind, commandHint });
+    }
+  }
+  const rootInfo = classifyNodePackage(root);
+  if (!candidateDevServices.length && rootInfo.devScript) {
+    candidateDevServices.push({
+      name: path.basename(root),
+      path: ".",
+      kind: rootInfo.isFrontend && rootInfo.isBackend ? "fullstack" : rootInfo.isFrontend ? "frontend" : "backend",
+      commandHint: `${pm} run ${rootInfo.devScript}`
+    });
+  }
+  const composeFile = ["docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"].find((f) => existsSync(path.join(root, f)));
+  if (composeFile) {
+    candidateDevServices.push({ name: "docker-compose", path: composeFile, kind: "container-stack", commandHint: "docker compose up -d" });
+  }
+
+  const candidateVerifyCommands: string[] = [];
+  const rootPkgFile = path.join(root, "package.json");
+  if (existsSync(rootPkgFile)) {
+    try {
+      const pkg = JSON.parse(readFileSync(rootPkgFile, "utf8")) as { scripts?: Record<string, string> };
+      const scripts = pkg.scripts ?? {};
+      const runPrefix = pm === "npm" ? "npm run" : pm;
+      for (const scriptName of ["typecheck", "lint", "test"]) {
+        if (typeof scripts[scriptName] === "string" && !/no test specified/i.test(scripts[scriptName])) {
+          candidateVerifyCommands.push(`${runPrefix} ${scriptName}`);
+        }
+      }
+    } catch { /* ignore */ }
+  }
+  if (existsSync(path.join(root, "go.mod"))) candidateVerifyCommands.push("go test ./...");
+
+  const ignorePath = path.join(root, ".gitignore");
+  const ignoreLines = existsSync(ignorePath) ? readFileSync(ignorePath, "utf8").split(/\r?\n/).map((line) => line.trim()) : [];
+  const missingGitignorePatterns = [".lumine/local/", ".lumine-migrations/"].filter((p) => !ignoreLines.includes(p));
+
+  const nodeProject = existsSync(rootPkgFile);
   return {
     schemaVersion: 2,
     targetRoot: root,
     childRepositories,
+    workspacePackages: workspaceDirs,
     hasGit: git(root, ["rev-parse", "--show-toplevel"]) === root,
     gitStatus: git(root, ["status", "--porcelain=v1", "-uall"]),
     topology: childRepositories.length
       ? "workspace-with-child-repos"
-      : backend && frontend
-        ? "single-fullstack"
-        : backend
-          ? "backend-only"
-          : frontend
-            ? "frontend-only"
-            : nodeProject
-              ? "library-or-cli"
-              : "unknown-traditional",
+      : isMonorepo && backend && frontend
+        ? "monorepo-fullstack"
+        : backend && frontend
+          ? "single-fullstack"
+          : backend
+            ? "backend-only"
+            : frontend
+              ? "frontend-only"
+              : nodeProject
+                ? "library-or-cli"
+                : "unknown-traditional",
     signals: {
       backend,
       frontend,
+      monorepo: isMonorepo,
+      dockerCompose: Boolean(composeFile),
       nodeProject,
-      database: backend,
+      database: backend || Boolean(composeFile),
       libraryOrCli: nodeProject && !frontend && !backend,
     },
+    candidateVerifyCommands,
+    candidateDevServices,
+    missingGitignorePatterns,
     aiWorkflowSurfaces: AI_WORKFLOW_SURFACES.filter((f) => existsSync(path.join(root, f))),
   };
 }
@@ -458,7 +586,7 @@ export function createProposal(
     schemaVersion: 2,
     kind: "lumine-root",
     projectId: oldMarker.projectId ?? randomUUID(),
-    distributionVersion: "3.1.0",
+    distributionVersion: "3.2.0",
     instructions: "AGENTS.md",
     skills: options.sourceSelfUse
       ? "skills/lumine-harness/assets/skills"
@@ -521,6 +649,9 @@ export function createProposal(
       operations.some((o) => o.path === rel) ||
       !rel.startsWith(".lumine/") ||
       rel.startsWith(".lumine/wiki-state/") ||
+      rel === ".lumine/wiki.lock.json" ||
+      rel === ".lumine/wiki-navigation.json" ||
+      rel === ".lumine/wiki-aliases.json" ||
       rel.startsWith(".lumine/tasks/") ||
       rel.startsWith(".lumine/project-checks/") ||
       rel.startsWith(".lumine/local/")

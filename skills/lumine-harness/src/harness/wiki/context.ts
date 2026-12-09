@@ -55,7 +55,7 @@ export function contextKnowledge(root: string, question: string, options: { limi
     schemaVersion: 1 as const, question: question.trim(), cards: ranked.cards, related,
     topics: [] as { id: string; title: string; questions: string[]; documentRefs: string[] }[],
     requiredReading,
-    ruleRouting: { instructions: 'AGENTS.md', index: `${config.root}/_navigation.json`, command: 'wiki map', readApplicableRulesInFull: true },
+    ruleRouting: { instructions: 'AGENTS.md', index: '.lumine/wiki-navigation.json', command: 'wiki map', readApplicableRulesInFull: true },
     followUp: { section: 'wiki show <id#section>', source: 'Read the registered source file and relevant tests.', impact: 'wiki impact <repo:path...>' },
     noAnswer: seeds.size === 0, omitted: { cards: Math.max(0, ranked.total - ranked.cards.length), related: relatedAll.length - related.length, topics: 0 },
     issues, contextChars: 0

@@ -8,6 +8,7 @@ import { parseViewBlock } from '../harness/wiki/view-blocks.ts';
 import { decode, documentHref, evidenceHref, sourceTitle, translate, type CatalogDocument } from './reader-common.ts';
 import { drawMermaid } from './reader-diagrams.tsx';
 import { ArticleView, CodeSnippet, InlineHtmlCanvas } from './reader-article.tsx';
+import { decorateChangeKindBadges, renderGfmBlockquote } from './reader-alerts.tsx';
 
 type AstNode = {
   type: string;
@@ -172,7 +173,8 @@ function DiagramFigure({ diagram, doc, catalog, locale, onOpen, onSource }: {
 function proseHeadings(sections: Section[], titleId?: string): Components {
   const heading = (Tag: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6') => ({ node, children }: ExtraProps & { children?: ReactNode }) => {
     const id = node?.properties['data-section-id'] as string | undefined;
-    return !id || id !== titleId ? <Tag id={id} data-reading-line={node?.properties['data-reading-line']} tabIndex={id ? -1 : undefined}>{children}</Tag> : null;
+    const decorated = Tag === 'h3' || Tag === 'h4' ? decorateChangeKindBadges(children) : children;
+    return !id || id !== titleId ? <Tag id={id} data-reading-line={node?.properties['data-reading-line']} tabIndex={id ? -1 : undefined}>{decorated}</Tag> : null;
   };
   return { h1: heading('h1'), h2: heading('h2'), h3: heading('h3'), h4: heading('h4'), h5: heading('h5'), h6: heading('h6') };
 }
@@ -198,6 +200,8 @@ function proseComponents(
   return {
     a: ({ href, children }) => link(href, children),
     img: ({ src, alt }) => link(src, alt || translate(locale, 'attachment')),
+    blockquote: ({ node, children }) => renderGfmBlockquote(children, node?.properties['data-reading-line']),
+    li: ({ node, children, className }) => <li className={className} data-reading-line={node?.properties['data-reading-line']}>{decorateChangeKindBadges(children)}</li>,
     div: ({ node, children }) => {
       const kind = node?.properties['data-wiki-component'];
       if (kind === 'diagram') return showDiagram?.(String(node?.properties['data-wiki-id'])) ?? null;

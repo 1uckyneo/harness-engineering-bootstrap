@@ -1,6 +1,6 @@
 ---
 name: lumine-run
-description: Execute approved plans or scoped fixes, diagnostics, and layered acceptance using objective verification (./.lumine/cli verify) and Change Lens (./.lumine/cli wiki lens) to keep code and RepoWiki aligned.
+description: Execute approved plans (docs/plans/ specs/ and tasks/) or scoped fixes, diagnostics, and layered acceptance using objective verification (./.lumine/cli verify) and Change Lens (./.lumine/cli wiki lens) to keep code and RepoWiki aligned.
 ---
 
 # lumine-run: Stateless Implementation, Diagnosis & Layered Acceptance
@@ -8,13 +8,13 @@ description: Execute approved plans or scoped fixes, diagnostics, and layered ac
 ## Core Principles
 
 - **Objective Evidence First**: zero text-level status ceremonies; host stop gates evaluate actual workspace diffs against a fresh `./.lumine/cli verify` receipt.
-- **Scope Discipline**: work within confirmed `docs/plans/<slug>/` (`spec.md` & `tasks.md`) or explicit small-fix authorization; escalate out-of-scope risks or design conflicts before proceeding.
+- **Scope Discipline**: work within confirmed `docs/plans/<plan-name>/` (`specs/` & `tasks/`) or explicit small-fix authorization; escalate out-of-scope risks or design conflicts before proceeding.
 - **Read-Only Diagnosis**: when asked to investigate, audit, or answer questions, leave the workspace untouched and report code-backed findings.
 
 ## Standard Execution Steps
 
-1. **Inspect Current Reality**: consult relevant `docs/repowiki/` pages or read source directly to confirm symbols, contracts, and conventions.
-2. **Implement & Update `tasks.md`**: deliver code and automated tests autonomously, checking off `- [x]` items in `tasks.md` as they complete; avoid user-visible placeholders in UI edits.
+1. **Inspect Current Reality & Standards**: read applicable engineering standards routed from root `AGENTS.md` and relevant `docs/repowiki/` pages, or read source directly to confirm symbols and contracts.
+2. **Implement Phased Blueprints & Check Off `tasks/<task-name>.md`**: deliver code and automated tests following `[NEW]` / `[MODIFY]` / `[DELETE]` entries, checking off `- [x]` items in `tasks/<task-name>.md` as they complete. When live browser/API checks require local dev servers and `.agents/skills/dev-servers/SKILL.md` is installed, prefer it over ad-hoc background processes.
 3. **Run One-Click Objective Verification**:
    ```bash
    ./.lumine/cli verify
@@ -25,11 +25,11 @@ description: Execute approved plans or scoped fixes, diagnostics, and layered ac
    ./.lumine/cli wiki lens --range working
    ```
    Review impacted symbols and `docs/repowiki/` pages, update stale prose, run `./.lumine/cli wiki sync --all` to refresh `.lumine/wiki.lock.json`, and re-run `./.lumine/cli verify`.
-5. **Update Layered Acceptance (`docs/plans/<slug>/validation/`)**:
-   Update `validation/README.md` and store live screenshots (`.png/.webp`) or evidence files (`.json/.txt/.log`) in `validation/`:
+5. **Update Layered Acceptance (`docs/plans/<plan-name>/validation/`)**:
+   Update `validation/README.md` (and optional `validation/*.md` reports) and store live screenshots (`.png/.webp`) or evidence files (`.json/.txt/.log`) in `validation/`:
    - **Automated**: backed by `./.lumine/cli verify` and test output.
    - **Runtime**: real browser/CLI runs and screenshots; mark `na` when not applicable.
    - **Knowledge**: affected `docs/repowiki/` pages verified and synced.
    - **Human**: **never self-approve**; leave as `pending` for explicit human sign-off.
 6. **Promote & Archive (after human sign-off)**:
-   Promote lasting product capabilities into `docs/repowiki/features/`, then run `./.lumine/cli plan archive <slug>` to archive the package under `docs/plans/archive/`.
+   Promote lasting product capabilities into `docs/repowiki/features/`, then run `./.lumine/cli plan archive <plan-name>` to archive the package under `docs/plans/archive/`.

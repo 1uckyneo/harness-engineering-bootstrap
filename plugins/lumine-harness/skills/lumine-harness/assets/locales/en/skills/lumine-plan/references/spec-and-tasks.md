@@ -1,27 +1,39 @@
-# Plan Packages (`docs/plans/`) & Tasks Breakdown
+# Plan Packages (`docs/plans/`) & Phased Task Blueprints
 
-## Three Package Shapes
+## 1. Two Package Forms (Consistent Growth Without Folder Churn)
 
-1. **Standard Feature / Tech Change**: `docs/plans/<slug>/`
-   - `spec.md`: goals, rules, key technical decisions, design write-back links, and observable `AC-*` criteria.
-   - `design/` (optional): multi-board HTML prototypes (`*.html`) or Open Artifact canvases (`project/canvas.json` + `*.dc.html`).
-   - `tasks.md`: affected modules, `- [ ]` / `- [x]` implementation checklist, and verification plan.
-   - `validation/` (optional): `README.md` (layered acceptance notes) plus screenshots (`.png/.jpg/.webp/.svg`) or structured evidence (`.json/.txt/.log`).
-2. **Large Multi-Module Requirement**: `docs/plans/<slug>/`
-   - `spec.md`: master overview with cross-module workflow, shared rules, and sub-spec links.
-   - `specs/*.md`: per-module detailed specs rendered with a switcher bar in the workbench.
-   - Shared `design/`, `tasks.md`, and `validation/` to avoid scattered M:N cross-directory sprawl.
-3. **Lightweight Single-File Plan**: `docs/plans/<slug>.md`
-   - For small scoped changes; keeps goal, technical choices, `- [ ]` checklist, and acceptance items in one file.
+1. **Unified 4-Folder Plan Package**: `docs/plans/<plan-name>/`
+   - Used for both standard single-feature work and large multi-module initiatives so adding modules or phases never requires restructuring:
+     - `specs/`:
+       - `README.md` (thin 15–30 line overview: overall goal, non-goals, and module spec index—never duplicate module spec prose).
+       - `<module-spec>.md` (detailed behavior, technical choices, design links, and observable `### AC-001` criteria).
+     - `tasks/`:
+       - `README.md` (thin batch/phase index table—never duplicate `- [ ]` checkboxes).
+       - `<task-name>.md` (phased file-level blueprint, e.g., `01-core-api.md`; **Lumine Reader** aggregates checkbox progress across all task files automatically).
+     - `design/` (optional): offline multi-board HTML prototypes (`*.html`) or Open Artifact canvases (`project/canvas.json` + `*.dc.html`).
+     - `validation/` (optional): `README.md` layered acceptance record, optional extra `*.md` reports, screenshots (`.png/.jpg/.webp/.svg`), and logs/evidence (`.json/.txt/.log`).
+2. **Lightweight Single-File Plan**: `docs/plans/<plan-name>.md`
+   - Reserved for tiny, self-contained changes combining goal, choices, `- [ ]` tasks, and ACs in one file.
 
-## Authoring Rules
+## 2. Relative Links & Cross-Document Navigation
 
-- Always name the task checklist **`tasks.md`** (plural).
-- Link prototypes or Open Artifact canvases from `spec.md` using relative Markdown links (e.g. `[Workbench Overview](./design/01-overview.html)`); the workbench turns them into direct jumps to the Interactive Design Stage with a one-click return button.
-- Anchor critical code locations with `source://path#symbol` for instant source-drawer inspection.
+Because specs and tasks live inside `specs/` and `tasks/`, link sibling folders using `../`:
+- Design prototypes: `[Overview Prototype](../design/01-overview.html)` or `[Canvas](../design/canvas/project/canvas.json)`
+- Tasks & validation: `[Phase 1 Tasks](../tasks/01-core-api.md)`, `[Acceptance](../validation/README.md)`
+- Source symbols: `[runVerify](source://src/core/verify-runner.ts#runVerify)`
 
-## Layered Acceptance & Promotion Before Archiving
+**Lumine Reader** intercepts all of these links for seamless in-app navigation, Interactive Design Stage previews, and `← Return` back to the exact tab and document.
 
-- Report Automated, Runtime, Knowledge, and Human acceptance layers separately; mark non-applicable layers `na`.
-- **AI never self-approves Human acceptance**: keep `human` as `pending` on active packages until the human explicitly signs off with a confirmation note/date (`./.lumine/cli plan check` flags premature approvals as `HUMAN_ACCEPTANCE_PREMATURE`).
-- **Promote before archiving**: once delivered and confirmed, promote lasting product capabilities into `docs/repowiki/features/`, then archive the package via `./.lumine/cli plan archive <slug>`.
+## 3. Authoring Phased Blueprints in `tasks/<task-name>.md`
+
+Keep each task blueprint concrete and implementation-ready:
+1. **Goal & Redlines**: 1–3 crisp sentences defining phase scope and hard constraints.
+2. **Pure Markdown 5-Color GFM Alerts**: Use `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]` for scope, prerequisites, and risks—never hand-author `<div style="...">`, and never stack or nest alerts.
+3. **Phased File-Level Blueprints**: Group edits by phase with `[NEW]` / `[MODIFY]` / `[DELETE]` badges and `- [ ]` checkboxes (rendered as green/amber/red semantic pills in Lumine Reader).
+4. **Verification Plan**: List exact automated test commands, live runtime/browser checks, impacted `docs/repowiki/` pages, and human sign-off items.
+
+## 4. Layered Acceptance, Promote & Archive
+
+- Separate Automated, Runtime, Knowledge, and Human acceptance; mark inapplicable layers `na`.
+- **Never self-approve human acceptance**: active packages must keep `human: pending` until explicit human sign-off with confirmation note/date (`./.lumine/cli plan check` flags `HUMAN_ACCEPTANCE_PREMATURE`).
+- **Promote before archiving**: after delivery sign-off, promote lasting product capabilities into `docs/repowiki/features/`, then run `./.lumine/cli plan archive <plan-name>`.

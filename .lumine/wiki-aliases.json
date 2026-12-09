@@ -1,5 +1,4 @@
 {
-  "docs/exec-plans/active/Lumine 一次性重构.md": "lumine-source-refactor-plan",
   "lumine-architecture#一次修改怎样进入项目": "lumine-architecture#canonical-source",
   "lumine-architecture#core-和宿主各管什么": "lumine-architecture#canonical-source",
   "lumine-architecture#为什么单独构建阅读器": "lumine-architecture#server-browser-boundary",
@@ -12,7 +11,6 @@
   "lumine-wiki#从当前方案追溯记录": "lumine-wiki-reader#reader-evidence",
   "lumine-task-check#任务检查停止状态与继续条件": "lumine-task-check#lumine-task-check-overview",
   "lumine-task-check#完成先对应当前请求": "lumine-task-check#status-answer",
-  "lumine-task-check#六种公共状态": "lumine-task-check#status-values",
   "lumine-task-check#内容变化怎样影响任务": "lumine-workflow#workflow-identity",
   "lumine-task-check#检查和语义判断的边界": "lumine-task-check#status-checks",
   "lumine-adoption#提案先固定什么": "lumine-adoption#proposal-inputs",

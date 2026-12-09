@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "overview": "lumine-project-overview",
+  "groups": [
+    {
+      "id": "understand",
+      "sections": [
+        {
+          "id": "lumine-first-read",
+          "title": "第一次使用 Lumine",
+          "documents": [
+            "reader-explanation",
+            "lumine-adoption",
+            "lumine-collaboration-guide"
+          ]
+        },
+        {
+          "id": "lumine-capabilities",
+          "title": "核心能力",
+          "documents": [
+            "lumine-workbench-and-planning-loop",
+            "lumine-workflow",
+            "lumine-wiki",
+            "lumine-wiki-reader"
+          ]
+        },
+        {
+          "id": "lumine-systems",
+          "title": "组成与适配",
+          "documents": [
+            "lumine-architecture",
+            "lumine-root-config",
+            "lumine-adapters"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "operate",
+      "sections": [
+        {
+          "id": "lumine-how-to",
+          "title": "日常操作与设计宪章",
+          "documents": [
+            "lumine-command-guide",
+            "lumine-anti-bloat-charter"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reference",
+      "sections": [
+        {
+          "id": "lumine-verification",
+          "title": "验证与恢复",
+          "documents": [
+            "lumine-task-check"
+          ]
+        }
+      ]
+    }
+  ],
+  "unlisted": [],
+  "norms": [
+    {
+      "id": "lumine-anti-bloat-charter",
+      "scope": "修改 Lumine Core、日常 Skill、方案包契约或 Lumine 阅读器前必读"
+    }
+  ]
+}

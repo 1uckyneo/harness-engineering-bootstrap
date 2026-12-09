@@ -198,3 +198,59 @@ items:
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('wiki audit emits non-blocking DIAGRAM_DENSE_UNLAYERED warning for dense unlayered or over-labeled flowcharts', () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'lumine-wiki-diagram-audit-'));
+  try {
+    mkdirSync(path.join(root, '.lumine'), { recursive: true });
+    mkdirSync(path.join(root, 'docs/repowiki'), { recursive: true });
+    writeFileSync(path.join(root, '.lumine/root.json'), JSON.stringify({ schemaVersion: 2, kind: 'lumine-root' }));
+    writeFileSync(path.join(root, '.lumine/project.json'), JSON.stringify({ schemaVersion: 4, workflowVersion: 3, locale: 'zh-CN', repositories: [{ id: 'root', path: '.' }], wiki: { root: 'docs/repowiki', watchScopes: [] } }));
+    writeFileSync(path.join(root, 'docs/repowiki/混乱架构.md'), [
+      '---',
+      'id: messy-arch',
+      'title: 混乱图测试',
+      'summary: 测试未分层密集连线提醒。',
+      'question: 如何识别密集未分层图？',
+      'type: architecture',
+      '---',
+      '# 混乱图测试',
+      '',
+      '```mermaid',
+      'flowchart TB',
+      '  A[这是一个明显超过四十二个字符限制用来测试构图审计告警的超级冗长节点标签文本内容示例并且附带大量冗余参数说明] --> B[节点B]',
+      '  A --> C[节点C]',
+      '  A --> D[节点D]',
+      '  B --> E[节点E]',
+      '  B --> F[节点F]',
+      '  C --> E',
+      '  C --> F',
+      '  D --> E',
+      '  D --> F',
+      '  E --> G[节点G]',
+      '  F --> G',
+      '```',
+      '',
+      '```mermaid',
+      'flowchart TB',
+      '  subgraph app["应用层"]',
+      '    Web["apps/web"]',
+      '    Api["apps/api"]',
+      '  end',
+      '  subgraph data["数据层"]',
+      '    Db["packages/db"]',
+      '  end',
+      '  Web --> Api',
+      '  Api --> Db',
+      '```',
+    ].join('\n'));
+    const audited = auditKnowledge(root);
+    const warnings = audited.issues.filter((i) => i.code === 'DIAGRAM_DENSE_UNLAYERED');
+    assert.equal(warnings.length, 1);
+    assert.equal(warnings[0].severity, 'warning');
+    assert.match(warnings[0].message, /11 edges without subgraph layering/);
+    assert.match(warnings[0].message, /> 42 chars/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

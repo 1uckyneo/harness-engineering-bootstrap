@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadProjectConfig } from '../core/project-config.ts';
 import { containedPath, hash } from './files.ts';
-import { NAVIGATION_GROUPS, NAVIGATION_PATH, validateNavigation } from './navigation-contract.ts';
+import { LEGACY_NAVIGATION_PATH, NAVIGATION_GROUPS, NAVIGATION_PATH, validateNavigation } from './navigation-contract.ts';
 import type { CheckIssue, EditorialNavigation, EditorialPlacement, EditorialRole, KnowledgeDocument, Locale, NavigationContent, NavigationGroup, NavigationGroupId, NormativeChange } from './types.ts';
 
 const roles: Record<string, EditorialRole> = {
@@ -104,10 +104,12 @@ function defaultNavigation(wikiRoot: string, locale: Locale, input: KnowledgeDoc
 export function navigationFilePath(root: string): string | null {
   const config = loadProjectConfig(root);
   const wikiRoot = config.wiki?.root ?? 'docs/repowiki';
-  const modern = containedPath(root, `${wikiRoot}/_navigation.json`, false);
-  if (existsSync(modern)) return modern;
-  const legacy = containedPath(root, NAVIGATION_PATH, false);
-  if (existsSync(legacy)) return legacy;
+  const canonical = containedPath(root, NAVIGATION_PATH, false);
+  if (existsSync(canonical)) return canonical;
+  const legacyInWiki = containedPath(root, `${wikiRoot}/_navigation.json`, false);
+  if (existsSync(legacyInWiki)) return legacyInWiki;
+  const legacyState = containedPath(root, LEGACY_NAVIGATION_PATH, false);
+  if (existsSync(legacyState)) return legacyState;
   return null;
 }
 

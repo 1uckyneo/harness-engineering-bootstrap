@@ -343,6 +343,30 @@ function buildWikiAuditReport(root, documents, baseCheck, existingBlueprint, ign
 				message: `${orphanCount} registered source(s) are not bound to any section, diagram, or lumine-view block.`
 			});
 		}
+		for (const diagram of doc.diagrams) {
+			const trimmedCode = diagram.code.trim();
+			if (/^(?:flowchart|graph)\b/i.test(trimmedCode)) {
+				const edgeCount = trimmedCode.match(/-->|==>|-.->|--\)|--x|--o|<-->/g)?.length ?? 0;
+				const hasSubgraph = /^\s*subgraph\b/m.test(trimmedCode);
+				const labelLengths = [];
+				for (const match of trimmedCode.matchAll(/\[(?:"([^"\n]+)"|([^\]\n]+))\]|\((?:"([^"\n]+)"|([^)\n]+))\)|\{(?:"([^"\n]+)"|([^\}\n]+))\}/g)) {
+					const rawLabel = (match[1] ?? match[2] ?? match[3] ?? match[4] ?? match[5] ?? match[6] ?? "").replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim();
+					if (rawLabel) labelLengths.push(rawLabel.length);
+				}
+				const maxLabelLength = labelLengths.length ? Math.max(...labelLengths) : 0;
+				if (edgeCount > 10 && !hasSubgraph || maxLabelLength > 42) {
+					const reasons = [];
+					if (edgeCount > 10 && !hasSubgraph) reasons.push(`${edgeCount} edges without subgraph layering`);
+					if (maxLabelLength > 42) reasons.push(`node label length ${maxLabelLength} > 42 chars`);
+					issues.push({
+						code: "DIAGRAM_DENSE_UNLAYERED",
+						severity: "warning",
+						document: doc.id,
+						message: `Diagram "${diagram.title}" (${diagram.id}) may read cluttered (${reasons.join("; ")}). Layer nodes with subgraph, prune transitive edges, and keep labels concise.`
+					});
+				}
+			}
+		}
 		for (const section of doc.sections) {
 			if (section.level >= 2 && isWallOfTextSection(section.body)) {
 				wallOfTextSections++;

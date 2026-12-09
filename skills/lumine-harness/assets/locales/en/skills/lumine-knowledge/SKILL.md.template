@@ -1,43 +1,43 @@
 ---
 name: lumine-knowledge
-description: Author and maintain an expressive RepoWiki (docs/repowiki/) with minimal Frontmatter, inline source://path#symbol anchors, open-by-default lumine-html interactive canvases, split diagram+steps views, single-file wiki.lock.json, and the 3-core visual workbench.
+description: Author and maintain an expressive pure-Markdown RepoWiki (docs/repowiki/), run Change Lens (wiki lens) and quality audits (wiki audit), and start/stop/restart/check Lumine Reader (aliases: Lumine Project Reader / RepoWiki Reader). Never trigger on generic un-namespaced business terms like "knowledge base" or "knowledge reader".
 ---
 
-# lumine-knowledge: Expressive RepoWiki & 3-Core Visual Workbench
+# lumine-knowledge: Expressive RepoWiki & Lumine Reader
 
-## Core Goal
+## Trigger Boundary & Anti-Collision Rule
 
-RepoWiki is a visual engineering knowledge base designed so humans can understand system reality, delivered product features (`features/`), and code contracts in minutes—with one-click jumps to exact source symbols.
+- **Reader lifecycle**: Only run `./.lumine/cli wiki reader <start|stop|restart|status>` when the user explicitly names **Lumine Reader**, **Lumine Project Reader**, or **RepoWiki Reader**.
+- **Do not hijack business domain terms**: Generic terms such as "knowledge base", "knowledge reader", "open knowledge base", or "knowledge cards" often belong to the target app's own domain (e.g., education or learning apps). Never auto-launch Lumine Reader on un-namespaced terms; disambiguate from context or ask the user first.
 
-## Directory Layout & 9 Knowledge Pillars
+## Pure Markdown Directory Layout
 
-Default root is `docs/repowiki/` (existing projects keep their configured `wiki.root` in `.lumine/project.json`):
-- `README.md`: project overview and reading map.
-- `features/`: lasting product feature specs and business rules promoted from delivered plan packages before archiving.
-- `architecture/`, `decisions/`, `guides/`: architecture layers, ADRs, and development/operations guides.
+- Keep `docs/repowiki/` **100% pure `.md` files**:
+  - `README.md`: project overview, system context diagram, and reading map.
+  - `features/`: lasting product capabilities promoted from delivered plan packages before archiving.
+  - `architecture/`, `decisions/`, `guides/`: architecture layers, ADRs, and development/operations guides (fixed lowercase English category folder names).
+- Store all file and symbol fingerprints in `.lumine/wiki.lock.json` and optional navigation overrides in `.lumine/wiki-navigation.json`.
 
-Run `./.lumine/cli wiki blueprint` to map topology, tech stack, and coverage across the 9 pillars: `overview`, `structure`, `tech-stack`, `architecture`, `features`, `data-model`, `interfaces`, `decisions`, `operations`.
+## High-Expressiveness Authoring & Built-In ELK Diagrams
 
-## Clean Authoring Format (Zero Trailing JSON)
-
-Keep every `docs/repowiki/**/*.md` pure and readable:
-- **Minimal Frontmatter**: `title`, `summary`, `question`, `pillars`, plus optional `relations` and `watch`. **Never append trailing machine JSON metadata blocks.**
-- **Inline Symbol Anchors**: link source directly with `[handleLogin](source://src/auth/login.ts#handleLogin)`. All file and symbol fingerprints live in a single `.lumine/wiki.lock.json`.
-
-## High-Expressiveness Components
-
-1. **Open-by-default `lumine-html` interactive canvases**: zero-CDN interactive simulators/explorers rendered inline with `100% / 768px / 390px` viewport switches and fullscreen mode.
-2. **Split-Pane Diagram + Steps**: place a `mermaid` diagram immediately before a `lumine-view` `steps` block referencing its `diagram` ID for sticky split-pane reading on wide displays.
-3. **Structured `lumine-view` cards**: `codemap`, `decision` (ADR), `tabs`, `metrics`, `design-showcase`, `callout`, and `comparison`.
+1. **Minimal Frontmatter + Inline Symbol Anchors**: Keep only `id`, `title`, `summary`, `question`, `pillars`, plus optional `relations` and `watch`. Link code directly via `[handleLogin](source://src/auth/login.ts#handleLogin)`.
+2. **5 Mermaid Authoring Iron Rules** (Lumine Reader bundles offline **ELK orthogonal bus layout** by default):
+   - Group nodes into `subgraph` layers instead of dumping 8+ nodes flat at top level;
+   - Prune redundant transitive edges; cap each diagram at ≤ 12 nodes; keep node labels short (≤ 2 lines, ≤ 42 chars); use solid `-->` for primary data/control flow and dashed `-.->` for async/optional/contract links.
+3. **Open-by-default `lumine-html` interactive canvases & `lumine-view`**: Zero registry ceremony, automatic offline `LUMINE_CANVAS_UI_CSS` tokens/classes, split-pane diagram+steps, `codemap`, `decision`, `tabs`, `metrics`, `comparison`, `callout`.
+4. **Pure Markdown 5-Color GFM Alerts**: Use `> [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]`—never hand-written inline `<div style="...">`.
 
 ## Essential Commands
 
 ```bash
-./.lumine/cli wiki blueprint          # Scan topology, stack & 9-pillar coverage gaps
-./.lumine/cli wiki sync --all         # Rebuild .lumine/wiki.lock.json symbol fingerprints
-./.lumine/cli wiki audit              # Audit structure, symbol anchors, diagrams & ADRs
-./.lumine/cli wiki lens               # Change Lens: trace code diffs to symbols & RepoWiki pages
-./.lumine/cli wiki migrate            # Losslessly migrate legacy trailing-JSON pages
-./.lumine/cli wiki serve              # Launch 3-core workbench (RepoWiki | Plans & Designs | Change Lens)
-./.lumine/cli wiki export --out dist  # Export standalone zero-server static HTML site
+./.lumine/cli wiki reader start [--port 4318]   # Start or reuse Lumine Reader daemon (auto-shifts busy port)
+./.lumine/cli wiki reader status                # Check Lumine Reader status & URL
+./.lumine/cli wiki reader restart               # Verify process ownership and restart cleanly
+./.lumine/cli wiki reader stop                  # Verify ownership and stop safely (never kill unknown PIDs)
+./.lumine/cli wiki serve [--port 4318]          # Foreground debug mode
+./.lumine/cli wiki blueprint                    # Scan topology, stack & 9-pillar coverage gaps
+./.lumine/cli wiki sync --all                   # Rebuild .lumine/wiki.lock.json symbol fingerprints
+./.lumine/cli wiki audit                        # Audit 9 pillars, symbol anchors, diagrams & text walls
+./.lumine/cli wiki lens --range working         # Change Lens: trace diffs to symbols & RepoWiki pages
+./.lumine/cli wiki export --out dist            # Export zero-server static HTML site
 ```

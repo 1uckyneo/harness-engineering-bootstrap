@@ -4,11 +4,13 @@ import { parseSections } from "../wiki/sections.mjs";
 import { coverageSummary, headingSections, shouldResetProject, topicForDocument, topicPath, topicTree } from "../wiki/reader-model.mjs";
 import { scanWiki, syncWiki } from "../wiki/engine.mjs";
 import { serveWiki } from "../wiki/server.mjs";
+import { manageWikiReader } from "../wiki/reader-daemon.mjs";
 import path from "node:path";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
+import net from "node:net";
 
 //#region skills/lumine-harness/src/harness/tests/wiki-reader.test.ts
 const coverage = {
@@ -373,6 +375,47 @@ sources:
 		assert.notEqual(escapeSource.status, 200);
 	} finally {
 		await reader?.close();
+		data.close();
+	}
+});
+test("manageWikiReader supports start, reuse, status, port-conflict shift, restart, and safe stop", async () => {
+	const data = fixture();
+	const blocker = net.createServer();
+	try {
+		await new Promise((resolve) => blocker.listen(0, "127.0.0.1", () => resolve()));
+		const addr = blocker.address();
+		assert.ok(addr && typeof addr !== "string");
+		const busyPort = addr.port;
+		const initial = await manageWikiReader(data.root, "status");
+		assert.equal(initial.running, false);
+		const started = await manageWikiReader(data.root, "start", {
+			port: busyPort,
+			assetsRoot: data.assetsRoot
+		});
+		assert.equal(started.running, true);
+		assert.equal(started.status, "started");
+		assert.equal(started.portShifted, true);
+		assert.notEqual(started.port, busyPort);
+		assert.ok(started.pid && started.url);
+		const reused = await manageWikiReader(data.root, "start", { assetsRoot: data.assetsRoot });
+		assert.equal(reused.running, true);
+		assert.equal(reused.reused, true);
+		assert.equal(reused.pid, started.pid);
+		const status = await manageWikiReader(data.root, "status");
+		assert.equal(status.running, true);
+		assert.equal(status.pid, started.pid);
+		const restarted = await manageWikiReader(data.root, "restart", { assetsRoot: data.assetsRoot });
+		assert.equal(restarted.running, true);
+		assert.equal(restarted.status, "restarted");
+		assert.notEqual(restarted.pid, started.pid);
+		const stopped = await manageWikiReader(data.root, "stop");
+		assert.equal(stopped.running, false);
+		assert.equal(stopped.status, "stopped");
+		const afterStop = await manageWikiReader(data.root, "status");
+		assert.equal(afterStop.running, false);
+	} finally {
+		await manageWikiReader(data.root, "stop").catch(() => {});
+		await new Promise((resolve) => blocker.close(() => resolve()));
 		data.close();
 	}
 });

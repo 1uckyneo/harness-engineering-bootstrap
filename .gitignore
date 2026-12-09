@@ -1,9 +1,35 @@
+# OS & Editor
 .DS_Store
+**/.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Dependencies & Package Managers
 node_modules/
+.pnpm-store/
+
+# Build, Test & Automation Outputs
 .cache/
 tmp/
-*.log
-!docs/validation/**/*.log
+dist/
+coverage/
+output/
+.playwright-cli/
+*.tsbuildinfo
 
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Logs (keep plan validation evidence logs)
+*.log
+!docs/plans/**/validation/**/*.log
+
+# Lumine Local State & Migration Backups
 .lumine/local/
 .lumine-migrations/

@@ -1,10 +1,5 @@
 {
   "displayName": "Lumine Harness",
-  "modules": [
-    "workflow",
-    "workers",
-    "design"
-  ],
   "repositories": [
     {
       "id": "project",

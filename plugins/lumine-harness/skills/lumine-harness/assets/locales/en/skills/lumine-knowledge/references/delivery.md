@@ -1,18 +1,18 @@
 # Adoption Delivery & Layered Acceptance
 
-Use this guide when adopting or upgrading Lumine Harness in a project; installer completion alone does not equal project content delivery.
+Use this checklist for initial adoption and upgrades. Installing tooling is never equivalent to completing project knowledge delivery.
 
-## Default Adoption Deliverables
+## 1. Default Adoption Deliverables
 
-- **Project Collaboration Guide**: how to propose goals, use the 4 daily Skills, review `docs/plans/` specs and prototypes in the workbench, confirm stages, and interpret verification evidence.
-- **Operations & Services Guide**: real build, test, run, and workbench commands for this repository (reusing or extending `services.md`; omit inapplicable services).
-- **Clear Document Roles**: keep root `AGENTS.md` lean with scope constraints, standards entry, and task routes; `docs/repowiki/` holds living truth and delivered features (`features/`); `docs/plans/` holds pre-coding plan packages (`spec.md`, `specs/*.md`, `design/`, `tasks.md`, `validation/`).
-- **Rule Reconciliation**: audit existing project rules during upgrade/migration, preserve unique policies and fix active links before retiring legacy files.
-- **Core Capability Coverage**: author pillar pages around real mechanisms, edge cases, and source anchors (`source://path#symbol`), not page counts.
+- **Concise Map-Entry `AGENTS.md`**: Keep target ≤ 120 lines (soft cap ≤ 150 lines for complex multi-repo projects) with scope redlines, authorized standards entry, Skill routes, and optional project service route; move detailed standards and architecture into `docs/repowiki/`.
+- **Project-Specific Guides**: Deliver collaboration and operations guides tailored to this repository under `docs/repowiki/guides/`.
+- **Optional `dev-servers` Skill**: When `inspect` detects local frontend/backend/worker services (`candidateDevServices`), offer to generate `.agents/skills/dev-servers/` using `references/en/dev-servers-recipe.md`. Skip for libraries or doc-only repos.
+- **Clear Artifact Boundaries**: Keep `docs/repowiki/` 100% pure Markdown (including delivered `features/`) and `docs/plans/` for unified 4-folder plan packages (`specs/`, `design/`, `tasks/`, `validation/`). Reconcile legacy rules before retiring old files.
+- **Major-Module Coverage**: Cover applicable 9-pillar pages anchored with `source://path#symbol` rather than measuring by page count.
 
-## Layered Acceptance
+## 2. Layered Acceptance Criteria
 
-1. **Installation & Health**: distribution, root resolution, config, recovery records, and selected adapter setup pass `./.lumine/cli verify`.
-2. **Content & Navigation**: pages are navigable in the 3-core workbench (`RepoWiki | Plans & Designs | Change Lens`) with consistent roles and source anchors.
-3. **Live Usage & Host Evidence**: cold-start Agents route correctly from root `AGENTS.md`, reader search/navigation/diagrams/source drawers work, and host Hook evidence reflects passive real observations (clearly marking anything unverified).
-4. **Human Acceptance**: human reviewer inspects and signs off; AI never self-approves human acceptance.
+1. **Installation & Health**: Distribution, root resolution, config, `.gitignore` hygiene, and selected host configs pass `./.lumine/cli verify`.
+2. **Content & Visual Clarity**: Pages navigate cleanly in **Lumine Reader** (`RepoWiki | Plans & Tasks | Change Lens`), diagrams respect ELK layered authoring rules (zero dense-unlayered spaghetti), and rules have no conflicting authority.
+3. **Cold-Start & Live Checks**: A fresh Agent starting from `AGENTS.md` routes cleanly to standards and Skills; Lumine Reader navigation, ELK diagrams, and source drawers work; any generated `dev-servers` lifecycle is live-tested. Report host Hooks from passive observed runtime evidence only.
+4. **Human Acceptance**: Explicit human sign-off; AI never self-approves human acceptance.

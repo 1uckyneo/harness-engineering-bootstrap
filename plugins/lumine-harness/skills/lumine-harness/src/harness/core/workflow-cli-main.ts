@@ -30,14 +30,14 @@ export function runWorkflowCommand(args: string[]): unknown {
     }
     if (sub === "show") {
       const slug = args[2];
-      if (!slug || slug.startsWith("--")) throw new Error("Usage: plan show <slug>");
+      if (!slug || slug.startsWith("--")) throw new Error("Usage: plan show <name>");
       const pkg = findPlanPackage(root, slug);
       if (!pkg) throw new Error(`Plan package not found: ${slug}`);
       return pkg;
     }
     if (sub === "new") {
       const slug = args[2];
-      if (!slug || slug.startsWith("--")) throw new Error("Usage: plan new <slug> [--title \"...\"] [--single] [--multi]");
+      if (!slug || slug.startsWith("--")) throw new Error("Usage: plan new <name> [--title \"...\"] [--single]");
       const title = flagValue(args, "--title");
       const singleFile = args.includes("--single");
       const multi = args.includes("--multi");
@@ -45,7 +45,7 @@ export function runWorkflowCommand(args: string[]): unknown {
     }
     if (sub === "archive") {
       const slug = args[2];
-      if (!slug || slug.startsWith("--")) throw new Error("Usage: plan archive <slug>");
+      if (!slug || slug.startsWith("--")) throw new Error("Usage: plan archive <name>");
       return archivePlanPackage(root, slug);
     }
     if (sub === "check") {
@@ -95,7 +95,7 @@ export function runWorkflowCli(): void {
           return;
         }
         for (const p of plans) {
-          const taskProgress = p.tasksSummary ? `${p.tasksSummary.done}/${p.tasksSummary.total} tasks` : "no tasks.md";
+          const taskProgress = p.tasksSummary ? `${p.tasksSummary.done}/${p.tasksSummary.total} tasks` : "no tasks";
           console.log(`- ${p.slug} [${p.status}] ${p.title} (${p.designBoards.length} design, ${taskProgress}, ${p.acceptance.length} AC) -> ${p.rootPath}`);
         }
         return;

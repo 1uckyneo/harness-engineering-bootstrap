@@ -1,0 +1,1 @@
+import{a}from"./chunk-AS2UJFQQ.js";import"./chunk-4L23EOOT.js";var l=["elk.stress","elk.force","elk.mrtree","elk.sporeOverlap","elk.box","elk.rectpacking"],r=a(async()=>await import("./elk-HQGIASX4-67LBULKX.js"),"loader"),o=[{name:"elk",loader:r,algorithm:"elk.layered"},...l.map(e=>({name:e,loader:r,algorithm:e}))],k=o;export{k as default};

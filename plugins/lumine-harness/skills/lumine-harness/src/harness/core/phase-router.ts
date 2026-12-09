@@ -17,8 +17,8 @@ export type HarnessPhaseId = "plan" | "run" | "knowledge" | "design";
 export interface HarnessPhase { id: HarnessPhaseId; skill: string; pattern: RegExp; }
 export const HARNESS_PHASES: readonly HarnessPhase[] = [
   { id: "design", skill: "lumine-design", pattern: /视觉|交互|页面设计|原型|\b(?:visual design|ui design|prototype)\b/i },
-  { id: "knowledge", skill: "lumine-knowledge", pattern: /repo[ -]?wiki|知识库|知识卡片|仓库定位|\b(?:wiki|knowledge)\b/i },
-  { id: "plan", skill: "lumine-plan", pattern: /需求澄清|产品方案|技术方案|制定计划|只.*(?:讨论|方案)|\b(?:product spec|exec(?:ution)? plan|planning|plan only)\b/i },
+  { id: "knowledge", skill: "lumine-knowledge", pattern: /(?:lumine|卢米安)\s*(?:项目)?(?:知识)?阅读器|repowiki|repo[ -]?wiki|\blumine[ -]?(?:reader|wiki|knowledge)\b/i },
+  { id: "plan", skill: "lumine-plan", pattern: /需求澄清|方案规格|任务拆解|制定计划|只.*(?:讨论|方案)|\b(?:plan package|planning|plan only|specs?\/tasks?)\b/i },
   { id: "run", skill: "lumine-run", pattern: /开始实施|继续实现|实施|诊断|验收|排查|\b(?:implement|resume|diagnos|verif)/i }
 ];
 

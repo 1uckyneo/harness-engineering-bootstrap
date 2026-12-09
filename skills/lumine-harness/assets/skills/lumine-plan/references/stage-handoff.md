@@ -4,12 +4,12 @@ Lumine Harness 采用“**阶段边界清晰把关，阶段内充分自主**”�
 
 ## 何时需要人类确认
 
-1. **新功能、大型需求或架构变更（走 `docs/plans/` 方案包）**：
-   - **Spec 审阅**：完成 `docs/plans/<slug>/spec.md`（大需求含 `specs/*.md`），邀请人类在三核工作台（`?view=plans`）确认目标、规则、关键技术选型与 AC 标准。
-   - **设计审阅（仅涉及界面/交互时）**：在 `design/` 产出多板 HTML 原型、Open Artifact 画布或原位前端页面，经人类确认后将结论与原型链接回写同一 `spec.md`。
-   - **任务确认**：补齐 `tasks.md`（小改动可合并进单文件 `docs/plans/<slug>.md`），经人类明确确认后进入 `lumine-run` 实施。
-   - **阶段内自主执行**：一旦方案与任务清单获确认，Agent 在约定范围内自主推进编码、测试、`./.lumine/cli verify` 与 RepoWiki 同步，不再对常规实现细节逐行请示。
-   - **分层验收与升格归档**：实施完成后在 `validation/README.md` 分开汇报自动化、运行/实机、知识同步与人工验收状态（AI 不代填人工通过）；人类确认交付后，将长期产品功能升格进 `docs/repowiki/features/`，再归档方案包至 `docs/plans/archive/`。
+1. **新功能、大型需求或架构变更（走 `docs/plans/<方案名称>/` 四目录方案包）**：
+   - **规格审阅（`specs/`）**：完成 `specs/README.md` 与 `specs/<模块规格名>.md`，邀请人类在 **Lumine 阅读器**（`./.lumine/cli wiki reader start` -> `?view=plans`）确认目标、业务规则、关键技术选型与 AC 标准。
+   - **设计审阅（仅涉及界面/交互时）**：在 `design/` 产出离线多板 HTML 原型、Open Artifact 画布或原位前端页面，经人类确认后将结论与 `../design/...` 相对链接回写进对应 `specs/<模块规格名>.md`。
+   - **任务确认（`tasks/`）**：补齐 `tasks/README.md` 与分阶段 `tasks/<任务名>.md` 文件级实施蓝图（小改动可合并进单文件 `docs/plans/<方案名称>.md`），经人类明确确认后进入 `lumine-run` 实施。
+   - **阶段内自主执行**：一旦方案与任务蓝图获确认，Agent 在约定范围内自主推进编码、测试、`./.lumine/cli verify` 与 RepoWiki 同步，不再对常规实现细节逐行请示。
+   - **分层验收与升格归档**：实施完成后在 `validation/README.md` 分开汇报自动化、运行/实机、知识同步与人工验收状态（AI 严禁代填人工通过）；人类确认交付后，将长期产品功能升格进 `docs/repowiki/features/`，再执行 `./.lumine/cli plan archive <方案名称>` 归档至 `docs/plans/archive/`。
 2. **明确的小范围修复、规则维护、纯问答或仅诊断**：
    - 不强制建立 `docs/plans/` 方案包；按当前授权直接完成。
    - 仅诊断任务只读调查并给结论，不擅自修改代码。

@@ -1,31 +1,40 @@
-# RepoWiki Maintenance, Sync & Reading Rules
+# RepoWiki Maintenance & Lumine Reader Lifecycle
 
-## Single Source of Truth & Fingerprints
+## 1. Single Source of Truth & Persistence Boundaries
 
-- **Clean Markdown**: every `docs/repowiki/**/*.md` uses minimal Frontmatter plus clean Markdown with inline `[label](source://path#symbol)` anchors, `mermaid` diagrams, `lumine-view` cards, and open-by-default `lumine-html` interactive canvases.
-- **Single Lockfile**: all file and symbol fingerprints live in `.lumine/wiki.lock.json`. Unrelated edits outside an anchored symbol never cause false staleness.
-- **Navigation**: `docs/repowiki/_navigation.json` defines `overview`, reading groups (`understand` / `operate` / `reference`), and AGENTS-authorized `norms`. Unlisted current pages are auto-placed by pillar.
-- **Security Boundaries**: respect `.gitignore` and exclusions; never copy secrets, credentials, private paths, or `.lumine/local/` private state into shared RepoWiki files.
+- **100% Pure Markdown `docs/repowiki/`**: Only `.md` files with minimal Frontmatter, inline `[label](source://path#symbol)` links, ELK-rendered Mermaid diagrams, `lumine-view` blocks, and open-by-default `lumine-html` canvases.
+- **Single Lockfile**: All file and symbol fingerprints live in `.lumine/wiki.lock.json` (unrelated edits in the same file do not falsely mark symbol-anchored pages stale).
+- **Externalized Navigation**: Optional reader navigation lives in `.lumine/wiki-navigation.json`.
+- **Privacy**: Respect `.gitignore` and exclusions; never copy secrets, private absolute paths, or `.lumine/local/` machine state into shared RepoWiki pages.
 
-## Essential Commands
+## 2. Controlled Lumine Reader Lifecycle & Anti-Collision Rules
+
+### Brand-Namespaced Triggers Only
+- Launch, check, restart, or stop **Lumine Reader** only when the user explicitly says **Lumine Reader**, **Lumine Project Reader**, or **RepoWiki Reader**.
+- **Never hijack generic business words**: Terms like "knowledge base", "knowledge reader", or "knowledge cards" often belong to the target product itself (e.g., education or learning platforms). Disambiguate from context or ask before launching Lumine Reader.
+- Reading Markdown directly or running `wiki query` / `wiki lens` does not require starting the HTTP server.
+
+### Lifecycle Commands
+State is persisted in `.lumine/local/wiki/reader-server.json` (logs in `.lumine/local/wiki/reader-server.log`):
 
 ```bash
-./.lumine/cli wiki blueprint --json        # Scan topology, stack & 9-pillar coverage gaps
-./.lumine/cli wiki query "target question" # Query RepoWiki cards and sections
-./.lumine/cli wiki show <id>               # Show document details and source status
-./.lumine/cli wiki related <id>            # Show bidirectional relationships
-./.lumine/cli wiki lens --range working    # Change Lens: map edits to symbols & RepoWiki pages
-./.lumine/cli wiki sync [doc-id...] --all  # Validate rich blocks & anchors and refresh .lumine/wiki.lock.json
-./.lumine/cli wiki check                   # Check links, anchors, navigation & lockfile
-./.lumine/cli wiki audit                   # Audit structure, diagrams, ADRs & readability
-./.lumine/cli wiki migrate                 # Losslessly migrate legacy trailing-JSON docs
-./.lumine/cli wiki serve                   # Launch 3-core workbench (RepoWiki | Plans & Designs | Change Lens)
-./.lumine/cli wiki export --out <dir>      # Export standalone static HTML site
+./.lumine/cli wiki reader start [--port 4318] [--json]    # Start or reuse (auto-shifts if port busy with unrelated app)
+./.lumine/cli wiki reader status [--json]                 # Check running status, PID, and loopback URL
+./.lumine/cli wiki reader restart [--port 4318] [--json]  # Verify ownership and restart cleanly
+./.lumine/cli wiki reader stop [--json]                   # Verify ownership and stop safely (never kill unknown PIDs)
+./.lumine/cli wiki serve [--port 4318]                    # Foreground mode for direct terminal log visibility
 ```
 
-## Maintenance Loop
+Safety rules: bind only `127.0.0.1`; verify PID liveness and process ownership before stopping; never `pkill node` or kill unknown processes by port; report HTTP reachability separately from full browser visual verification.
 
-1. **Identify the reader's question** and promote lasting delivered features into `docs/repowiki/features/`.
-2. **Use `wiki lens`** to pinpoint impacted symbols and RepoWiki pages; update prose/diagrams whenever behavior, rules, or interfaces change, then run `./.lumine/cli wiki sync --all`.
-3. **Keep standards and reality distinct**: AGENTS-authorized standards are read in full; routine RepoWiki sync never alters normative policy.
-4. **Verify**: run `./.lumine/cli verify` and `./.lumine/cli wiki audit`, and spot-check live rendering in `./.lumine/cli wiki serve`.
+## 3. Incremental Sync & Audit Loop
+
+```bash
+./.lumine/cli wiki blueprint --json        # Topology, stack, and 9-pillar gap scan
+./.lumine/cli wiki lens --range working    # Map code diffs to changed symbols & impacted RepoWiki pages
+./.lumine/cli wiki sync --all              # Validate symbols/views and refresh .lumine/wiki.lock.json
+./.lumine/cli wiki audit                   # Audit 9 pillars, symbols, diagram clarity, and text walls
+./.lumine/cli wiki export --out <dir>      # Export zero-server static HTML Lumine Reader
+```
+
+Update only impacted pages after inspecting `wiki lens`, promote delivered product features to `docs/repowiki/features/` before archiving plans, and verify with `./.lumine/cli verify`. See [Authoring & Diagrams](authoring-and-diagrams.md) and [Presentation](presentation.md).

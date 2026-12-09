@@ -1,68 +1,46 @@
 ---
 name: lumine-knowledge
-description: 构建与维护面向人类深度理解的高表现力 RepoWiki（docs/repowiki/），支持极简 Frontmatter、行内源码符号链接、默认展开的 lumine-html 交互画布、左图右步分栏、单一锁文件 wiki.lock.json 与三核可视化工作台。
+description: 构建与维护面向人类深度理解的 RepoWiki（docs/repowiki/），执行变更透视（wiki lens）与质量审计（wiki audit），以及启动、停止、重启、查看 Lumine 阅读器（别名：卢米安阅读器 / Lumine 项目阅读器 / Lumine 项目知识阅读器 / RepoWiki 阅读器）。严禁因业务项目自身的泛化“知识库”“知识库阅读器”等词误触发。
 ---
 
-# lumine-knowledge：高表现力 RepoWiki 与三核工作台
+# lumine-knowledge：RepoWiki 与 Lumine 阅读器
 
-## 核心目标
+## 触发边界与防冲突规则（必读）
 
-RepoWiki 不是给机器消费的台账，而是让人类开发者在 5 分钟内看懂项目现状、已交付产品功能（`features/`）与核心机制，并随时一键跳到真实源码符号的可视化工程知识库。
+- **启动 / 停止 / 重启 / 查看阅读器**：仅当用户显式指明 **`Lumine 阅读器`**、**`卢米安阅读器`**、**`Lumine 项目阅读器`**、**`Lumine 项目知识阅读器`**、**`RepoWiki 阅读器`** 或 **`Lumine Reader`** 时，调用受控生命周期命令 `./.lumine/cli wiki reader <start|stop|restart|status>`。
+- **严禁误抢占业务词**：泛化的“知识库”“知识库阅读器”“打开知识库”“知识卡片”在教育、学习或内容类项目中极可能指代**业务产品自身的功能模块**；遇到此类无命名空间表述时，**不得**擅自启动 Lumine 阅读器，应结合上下文判断或先向用户确认。
 
-## 目录结构与 9 大知识支柱
+## 目录结构与 `zh-CN` 命名规范
 
-默认目录为 `docs/repowiki/`（已有项目保留其 `.lumine/project.json` 中配置的 `wiki.root`），按职责清晰分层：
-- `README.md`：项目总览与阅读地图。
-- `features/`：已交付并升格的长期产品功能说明与业务规则（方案包归档前必须将长期功能升格至此，避免归档后产品知识流失）。
-- `architecture/`、`decisions/`、`guides/`：系统架构、关键架构决策（ADR）与开发运行指南。
+- **`docs/repowiki/` 保持 100% 纯净 Markdown**（仅放 `.md`）：
+  - `README.md`：项目总览、系统上下文图与阅读地图。
+  - `features/`：已交付并升格的长期产品功能说明与业务规则（方案包归档前必须升格至此）。
+  - `architecture/`、`decisions/`、`guides/`：系统架构、长期技术决策（ADR）与开发运行指南（4 个分类子目录名固定使用小写英文）。
+- **正文文件名跟随项目语言**：当项目 `locale: zh-CN` 时，新建 `.md` 文件名默认使用简洁简体中文（如 `architecture/系统架构与模块边界.md`、`decisions/数据库选型.md`、`guides/本地开发指南.md`），仅保留 `README.md` 与必要技术专有名词。
+- **状态与配置外置**：所有文件与符号级指纹统一保存在 `.lumine/wiki.lock.json`，可选导航编排保存在 `.lumine/wiki-navigation.json`。
 
-先运行 `./.lumine/cli wiki blueprint` 扫描项目拓扑、技术栈与覆盖缺口，确保核心支柱有高质量页面覆盖：
-1. 系统全景（`overview`）
-2. 目录与模块拓扑（`structure`）
-3. 技术栈与依赖（`tech-stack`）
-4. 架构分层与依赖关系（`architecture`）
-5. 核心产品功能与业务流程（`features`）
-6. 数据模型与状态持久化（`data-model`）
-7. 接口协议与对外契约（`interfaces`）
-8. 关键技术选型与架构决策 ADR（`decisions`）
-9. 开发运行、安全边界与运维（`operations`）
+## 高表现力写作与内置 ELK 架构图
 
-## 极简正文格式（零尾注）
+1. **极简 Frontmatter + 行内符号锚点**：每篇 `.md` 只保留 `id`、`title`、`summary`、`question`、`pillars` 等极简头信息，**严禁文末机器元数据块**；行内用 `[handleLogin](source://src/auth/login.ts#handleLogin)` 直达真实代码符号。
+2. **Mermaid 架构图 5 条构图铁律**（Lumine 阅读器永久内置离线 **ELK 正交总线引擎**，详规见 [建库与构图规范](references/建库与构图规范.md)）：
+   - 按层级/边界使用 `subgraph` 分层，不把 8 个以上节点平铺顶层；
+   - 剪除冗余传递边；单图 ≤ 12 节点；节点标签 ≤ 2 行且简短（≤ 42 字符）；实线 `-->` 主流向、虚线 `-.->` 辅助/异步关系。
+3. **默认展开的交互式画布（```` ```lumine-html ````）与 `lumine-view`**：无需注册表，自动注入离线 `LUMINE_CANVAS_UI_CSS` 样式 Token 与原子组件类，支持左图右步分栏、`codemap`、`decision`、`tabs`、`metrics`、`comparison`、`callout`（细则见 [阅读表达](references/阅读表达.md)）。
+4. **纯 Markdown 5 色语义提示块**：使用 `> [!NOTE]` / `> [!TIP]` / `> [!IMPORTANT]` / `> [!WARNING]` / `> [!CAUTION]`，严禁手写内联 `<div style="...">`。
 
-每篇 `docs/repowiki/**/*.md` 只保留纯净、人类可读的 Markdown：
-
-- **极简 Frontmatter**：仅需 `title`、`summary`、`question`（本页回答的核心问题）、`pillars`（关联支柱）、可选 `relations` 与 `watch`（目录监听路径）。**严禁写入任何文末机器 JSON 尾注块**。
-- **行内源码符号锚点**：在正文或列表里直接写 `[handleLogin](source://src/auth/login.ts#handleLogin)`，系统自动提取来源并在工作台一键弹出对应符号高亮源码；所有文件与符号指纹统一保存在单一 `.lumine/wiki.lock.json`（同文件无关改动自动免疫误报）。
-
-## 富视觉表现力组件（优先使用）
-
-让复杂机制一目了然，拒绝大段枯燥文字：
-1. **默认展开的交互式 HTML 画布（```` ```lumine-html ````）**：
-   ````markdown
-   ```lumine-html title="门禁状态模拟器" height="440"
-   <style>/* 使用 --paper / --accent 等工作台暖色变量 */</style>
-   <div id="sim">...</div>
-   <script>/* 零外部 CDN 依赖的交互脚本 */</script>
-   ```
-   ````
-   无需注册任何 `registry.json`，打开页面直接默认渲染，自带 `100% / 768px / 390px` 视口切换与全屏按钮。
-2. **左图右步交互分栏**：紧邻放置 `mermaid` 图与引用该图 `diagram` ID 的 `lumine-view`（`type: steps`），宽屏自动呈现左侧粘性固定架构图 + 右侧分步讲解点击高亮节点。
-3. **结构化 `lumine-view` 卡片**：
-   - `codemap`：按分层泳道自动归组，直达符号源码。
-   - `decision`：ADR 架构与技术选型决策卡（`choice` / `alternatives` / `rationale` / `tradeoffs`）。
-   - `tabs`：多角色/多方案标签页切换。
-   - `metrics`：关键规模与健康指标卡网格。
-   - `design-showcase`：多原型 / Open Artifact / 原位前端展示卡。
-   - `callout`（`invariant` / `boundary` / `warning` / `note`）与 `comparison`。
-
-## 常用维护命令
+## 常用维护与阅读器命令
 
 ```bash
-./.lumine/cli wiki blueprint          # 扫描项目结构、技术栈与 9 大支柱覆盖缺口
-./.lumine/cli wiki sync --all         # 重建 .lumine/wiki.lock.json 符号级指纹基线
-./.lumine/cli wiki audit              # 深度审计结构、符号锚点、图解、ADR 与视觉可读性
-./.lumine/cli wiki lens               # 变更透视：追踪当前改动到源码符号与 RepoWiki 的影响
-./.lumine/cli wiki migrate            # 将旧版尾注文档无损迁移为极简 Frontmatter + wiki.lock.json
-./.lumine/cli wiki serve              # 启动三核 HTML 工作台（项目知识 | 方案与计划 | 变更透视）
-./.lumine/cli wiki export --out dist  # 导出零依赖离线静态 HTML 站点
+./.lumine/cli wiki reader start [--port 4318]   # 后台启动或复用 Lumine 阅读器（避让端口冲突）
+./.lumine/cli wiki reader status                # 查看 Lumine 阅读器运行状态与地址
+./.lumine/cli wiki reader restart               # 核验归属后平滑重启 Lumine 阅读器
+./.lumine/cli wiki reader stop                  # 核验归属后安全停止（绝不强杀未知 PID）
+./.lumine/cli wiki serve [--port 4318]          # 前台模式启动 Lumine 阅读器
+./.lumine/cli wiki blueprint                    # 扫描拓扑、技术栈与 9 大支柱覆盖缺口
+./.lumine/cli wiki sync --all                   # 刷新 .lumine/wiki.lock.json 符号级指纹基线
+./.lumine/cli wiki audit                        # 深度审计 9 大支柱、符号锚点、构图清晰度与文字墙
+./.lumine/cli wiki lens --range working         # 变更透视：追踪代码变动到符号与受影响 RepoWiki
+./.lumine/cli wiki export --out dist            # 导出零依赖离线静态 HTML 站点
 ```
+
+详细维护与阅读器安全边界见 [维护同步与阅读器](references/maintenance.md)，采用交付验收见 [采用交付与分层验收](references/delivery.md)。

@@ -10,6 +10,7 @@ import type {
   HumanAcceptanceStatus,
   LatestVerifySummary,
   PlanDesignBoard,
+  PlanDocEntry,
   PlanPackage,
   PlanValidationAsset
 } from '../harness/core/plans-manager.ts';
@@ -17,6 +18,7 @@ import { decode, formatDate, planAssetUrl, planPreviewUrl, translate } from './r
 import { markdownFrontmatter } from './reader-markdown.tsx';
 import { drawMermaid } from './reader-diagrams.tsx';
 import { ArticleView, CodeSnippet } from './reader-article.tsx';
+import { decorateChangeKindBadges, renderGfmBlockquote } from './reader-alerts.tsx';
 
 function statusBadgeLabel(status: PlanPackage['status'], locale: Locale): string {
   const zh = locale === 'zh-CN';
@@ -117,8 +119,62 @@ function PlanMermaidBlock({ code, index, locale }: { code: string; index: number
 
 interface ReturnOrigin {
   tab: 'spec' | 'tasks' | 'validation';
-  subSpecSlug: string | null;
+  docSlug: string | null;
   label: string;
+}
+
+function normalizedSpecDocs(plan: PlanPackage): PlanDocEntry[] {
+  if (Array.isArray(plan.specDocs) && plan.specDocs.length > 0) return plan.specDocs;
+  const out: PlanDocEntry[] = [];
+  if (plan.specMarkdown) {
+    out.push({
+      slug: 'spec',
+      title: plan.title,
+      path: plan.specPath ?? `${plan.rootPath}/spec.md`,
+      markdown: plan.specMarkdown,
+      isOverview: true,
+    });
+  }
+  for (const sub of plan.subSpecs ?? []) {
+    out.push({ slug: sub.slug, title: sub.title, path: sub.path, markdown: sub.markdown });
+  }
+  return out;
+}
+
+function normalizedTaskDocs(plan: PlanPackage): PlanDocEntry[] {
+  if (Array.isArray(plan.taskDocs) && plan.taskDocs.length > 0) return plan.taskDocs;
+  if (plan.tasksMarkdown) {
+    return [{
+      slug: 'tasks',
+      title: 'tasks.md',
+      path: plan.tasksPath ?? `${plan.rootPath}/tasks.md`,
+      markdown: plan.tasksMarkdown,
+      isOverview: true,
+      ...(plan.tasksSummary ? { tasksSummary: plan.tasksSummary } : {}),
+    }];
+  }
+  return [];
+}
+
+function normalizedValidationDocs(plan: PlanPackage): PlanDocEntry[] {
+  if (Array.isArray(plan.validationDocs) && plan.validationDocs.length > 0) return plan.validationDocs;
+  if (plan.validationMarkdown) {
+    return [{
+      slug: 'README',
+      title: 'validation/README.md',
+      path: plan.validationPath ?? `${plan.rootPath}/validation/README.md`,
+      markdown: plan.validationMarkdown,
+      isOverview: true,
+    }];
+  }
+  return [];
+}
+
+function docTabLabel(doc: PlanDocEntry, locale: Locale): string {
+  if (doc.isOverview) {
+    return locale === 'zh-CN' ? '总览 README' : 'Overview';
+  }
+  return doc.title || doc.slug;
 }
 
 function PlanMarkdownArticle({
@@ -140,7 +196,7 @@ function PlanMarkdownArticle({
   locale: Locale;
   showToc?: boolean;
   onJumpToDesign: (boardId: string, originLabel: string) => void;
-  onNavigateDoc: (target: { tab: 'spec' | 'tasks' | 'validation'; subSpecSlug?: string | null }) => void;
+  onNavigateDoc: (target: { tab: 'spec' | 'tasks' | 'validation'; docSlug?: string | null }) => void;
   onDirectSource: (repoId: string, path: string, symbol?: string) => void;
   onOpenImage: (src: string, alt: string) => void;
 }) {
@@ -160,11 +216,15 @@ function PlanMarkdownArticle({
   const components = useMemo<Components>(() => {
     const sectionByTitle = new Map<string, string>();
     for (const sec of sections) sectionByTitle.set(sec.title.trim(), sec.id);
+    const specDocs = normalizedSpecDocs(plan);
+    const taskDocs = normalizedTaskDocs(plan);
+    const validationDocs = normalizedValidationDocs(plan);
 
     const heading = (Tag: 'h1' | 'h2' | 'h3' | 'h4') => ({ children }: ExtraProps & { children?: ReactNode }) => {
       const text = typeof children === 'string' ? children.trim() : Array.isArray(children) ? children.map((c) => typeof c === 'string' ? c : '').join('').trim() : '';
       const id = sectionByTitle.get(text);
-      return <Tag id={id} tabIndex={id ? -1 : undefined}>{children}</Tag>;
+      const decorated = Tag === 'h3' || Tag === 'h4' ? decorateChangeKindBadges(children) : children;
+      return <Tag id={id} tabIndex={id ? -1 : undefined}>{decorated}</Tag>;
     };
 
     let mermaidCounter = 0;
@@ -174,6 +234,8 @@ function PlanMarkdownArticle({
       h2: heading('h2'),
       h3: heading('h3'),
       h4: heading('h4'),
+      blockquote: ({ children }) => renderGfmBlockquote(children),
+      li: ({ children, className }) => <li className={className}>{decorateChangeKindBadges(children)}</li>,
       a: ({ href, children }) => {
         if (!href) return <>{children}</>;
         if (/^https?:\/\//i.test(href)) {
@@ -226,37 +288,44 @@ function PlanMarkdownArticle({
             </a>
           );
         }
-        const subSpec = plan.subSpecs.find((s) => s.path === resolved);
-        if (subSpec) {
+        const targetSpec = specDocs.find((s) => s.path === resolved);
+        if (targetSpec) {
           return (
             <a
-              href={`#subspec:${subSpec.slug}`}
+              href={`#spec:${targetSpec.slug}`}
               onClick={(event) => {
                 event.preventDefault();
-                onNavigateDoc({ tab: 'spec', subSpecSlug: subSpec.slug });
+                onNavigateDoc({ tab: 'spec', docSlug: targetSpec.slug });
               }}
             >
               {children}
             </a>
           );
         }
-        if (plan.specPath && resolved === plan.specPath) {
+        const targetTask = taskDocs.find((tk) => tk.path === resolved);
+        if (targetTask) {
           return (
-            <a href="#spec" onClick={(event) => { event.preventDefault(); onNavigateDoc({ tab: 'spec', subSpecSlug: null }); }}>
+            <a
+              href={`#tasks:${targetTask.slug}`}
+              onClick={(event) => {
+                event.preventDefault();
+                onNavigateDoc({ tab: 'tasks', docSlug: targetTask.slug });
+              }}
+            >
               {children}
             </a>
           );
         }
-        if (plan.tasksPath && resolved === plan.tasksPath) {
+        const targetVal = validationDocs.find((v) => v.path === resolved);
+        if (targetVal) {
           return (
-            <a href="#tasks" onClick={(event) => { event.preventDefault(); onNavigateDoc({ tab: 'tasks' }); }}>
-              {children}
-            </a>
-          );
-        }
-        if (plan.validationPath && resolved === plan.validationPath) {
-          return (
-            <a href="#validation" onClick={(event) => { event.preventDefault(); onNavigateDoc({ tab: 'validation' }); }}>
+            <a
+              href={`#validation:${targetVal.slug}`}
+              onClick={(event) => {
+                event.preventDefault();
+                onNavigateDoc({ tab: 'validation', docSlug: targetVal.slug });
+              }}
+            >
               {children}
             </a>
           );
@@ -533,7 +602,9 @@ export function PlansView({
     return plans.some((p) => !p.archived) ? 'active' : 'archived';
   });
   const [subTab, setSubTab] = useState<'spec' | 'design' | 'tasks' | 'validation'>('spec');
-  const [activeSubSpec, setActiveSubSpec] = useState<string | null>(null);
+  const [activeSpecSlug, setActiveSpecSlug] = useState<string | null>(null);
+  const [activeTaskSlug, setActiveTaskSlug] = useState<string | null>(null);
+  const [activeValSlug, setActiveValSlug] = useState<string | null>(null);
   const [selectedBoardId, setSelectedBoardId] = useState<string>('');
   const [returnOrigin, setReturnOrigin] = useState<ReturnOrigin | null>(null);
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
@@ -550,9 +621,15 @@ export function PlansView({
     return visible[0] ?? plans[0] ?? null;
   }, [plans, visible, selectedSlug]);
 
+  const specDocs = useMemo(() => (selected ? normalizedSpecDocs(selected) : []), [selected]);
+  const taskDocs = useMemo(() => (selected ? normalizedTaskDocs(selected) : []), [selected]);
+  const validationDocs = useMemo(() => (selected ? normalizedValidationDocs(selected) : []), [selected]);
+
   useEffect(() => {
     setSubTab('spec');
-    setActiveSubSpec(null);
+    setActiveSpecSlug(specDocs[0]?.slug ?? null);
+    setActiveTaskSlug(taskDocs[0]?.slug ?? null);
+    setActiveValSlug(validationDocs[0]?.slug ?? null);
     setSelectedBoardId(selected?.designBoards[0]?.id ?? '');
     setReturnOrigin(null);
   }, [selected?.id]);
@@ -566,21 +643,23 @@ export function PlansView({
 
   const jumpToDesign = (boardId: string, originLabel: string) => {
     const fromTab: ReturnOrigin['tab'] = subTab === 'design' ? 'spec' : subTab;
-    setReturnOrigin({ tab: fromTab, subSpecSlug: activeSubSpec, label: originLabel });
+    const docSlug = fromTab === 'spec' ? activeSpecSlug : fromTab === 'tasks' ? activeTaskSlug : activeValSlug;
+    setReturnOrigin({ tab: fromTab, docSlug, label: originLabel });
     setSelectedBoardId(boardId);
     setSubTab('design');
   };
 
-  const navigateDoc = (target: { tab: 'spec' | 'tasks' | 'validation'; subSpecSlug?: string | null }) => {
+  const navigateDoc = (target: { tab: 'spec' | 'tasks' | 'validation'; docSlug?: string | null }) => {
     setReturnOrigin(null);
     setSubTab(target.tab);
-    if (target.tab === 'spec') setActiveSubSpec(target.subSpecSlug ?? null);
+    if (target.tab === 'spec') setActiveSpecSlug(target.docSlug ?? specDocs[0]?.slug ?? null);
+    else if (target.tab === 'tasks') setActiveTaskSlug(target.docSlug ?? taskDocs[0]?.slug ?? null);
+    else if (target.tab === 'validation') setActiveValSlug(target.docSlug ?? validationDocs[0]?.slug ?? null);
   };
 
-  const currentSubSpecObj = selected?.subSpecs.find((s) => s.slug === activeSubSpec) ?? null;
-  const activeSpecMarkdown = currentSubSpecObj ? currentSubSpecObj.markdown : (selected?.specMarkdown ?? '');
-  const activeSpecPath = currentSubSpecObj ? currentSubSpecObj.path : (selected?.specPath ?? selected?.rootPath ?? '');
-  const activeSpecLabel = currentSubSpecObj ? currentSubSpecObj.title : 'spec.md';
+  const currentSpecDoc = specDocs.find((s) => s.slug === activeSpecSlug) ?? specDocs[0] ?? null;
+  const currentTaskDoc = taskDocs.find((tk) => tk.slug === activeTaskSlug) ?? taskDocs[0] ?? null;
+  const currentValDoc = validationDocs.find((v) => v.slug === activeValSlug) ?? validationDocs[0] ?? null;
 
   const pendingHumanRows = selected && !selected.archived
     ? selected.acceptance.filter((row) => row.human === 'pending')
@@ -629,7 +708,8 @@ export function PlansView({
                   </div>
                   {item.summary && <p>{item.summary}</p>}
                   <div className="spec-list-meta">
-                    {item.subSpecs.length > 0 && <span>{item.subSpecs.length} {locale === 'zh-CN' ? '个子规格' : 'sub-specs'}</span>}
+                    {normalizedSpecDocs(item).length > 1 && <span>{normalizedSpecDocs(item).length} {locale === 'zh-CN' ? '份规格' : 'specs'}</span>}
+                    {normalizedTaskDocs(item).length > 1 && <span>{normalizedTaskDocs(item).length} {locale === 'zh-CN' ? '份任务' : 'task files'}</span>}
                     <span>{item.designBoards.length} {locale === 'zh-CN' ? '个设计面' : 'boards'}</span>
                     {item.tasksSummary && <span>Tasks {item.tasksSummary.done}/{item.tasksSummary.total}</span>}
                     {!!item.acceptance.length && <span>AC {passedCount}/{item.acceptance.length}</span>}
@@ -653,14 +733,14 @@ export function PlansView({
                 <nav className="spec-subtabs" role="tablist">
                   <button type="button" role="tab" aria-selected={subTab === 'spec'} onClick={() => { setSubTab('spec'); setReturnOrigin(null); }}>
                     {t('planTabSpec')}
-                    {selected.subSpecs.length > 0 && <span className="tab-count">{selected.subSpecs.length + 1}</span>}
+                    {specDocs.length > 1 && <span className="tab-count">{specDocs.length}</span>}
                   </button>
                   <button type="button" role="tab" aria-selected={subTab === 'design'} onClick={() => setSubTab('design')}>
                     {t('planTabDesign')} {selected.designBoards.length > 0 && <span className="tab-count">{selected.designBoards.length}</span>}
                   </button>
                   <button type="button" role="tab" aria-selected={subTab === 'tasks'} onClick={() => { setSubTab('tasks'); setReturnOrigin(null); }}>
                     {t('planTabTasks')}
-                    {selected.tasksSummary && <span className="tab-count">{selected.tasksSummary.done}/{selected.tasksSummary.total}</span>}
+                    {selected.tasksSummary ? <span className="tab-count">{selected.tasksSummary.done}/{selected.tasksSummary.total}</span> : taskDocs.length > 1 ? <span className="tab-count">{taskDocs.length}</span> : null}
                   </button>
                   <button type="button" role="tab" aria-selected={subTab === 'validation'} onClick={() => { setSubTab('validation'); setReturnOrigin(null); }}>
                     {t('planTabValidation')} {selected.acceptance.length > 0 && <span className="tab-count">{selected.acceptance.length}</span>}
@@ -671,35 +751,27 @@ export function PlansView({
               <div className="spec-detail-body">
                 {subTab === 'spec' && (
                   <>
-                    {selected.subSpecs.length > 0 && (
+                    {specDocs.length > 1 && (
                       <div className="plan-subspec-strip" role="tablist" aria-label={t('planTabSpec')}>
-                        <button
-                          type="button"
-                          role="tab"
-                          aria-selected={activeSubSpec === null}
-                          onClick={() => setActiveSubSpec(null)}
-                        >
-                          {locale === 'zh-CN' ? '总览 spec.md' : 'Overview (spec.md)'}
-                        </button>
-                        {selected.subSpecs.map((sub) => (
+                        {specDocs.map((doc) => (
                           <button
-                            key={sub.slug}
+                            key={doc.path}
                             type="button"
                             role="tab"
-                            aria-selected={activeSubSpec === sub.slug}
-                            onClick={() => setActiveSubSpec(sub.slug)}
+                            aria-selected={currentSpecDoc?.slug === doc.slug}
+                            onClick={() => setActiveSpecSlug(doc.slug)}
                           >
-                            {sub.title}
+                            {docTabLabel(doc, locale)}
                           </button>
                         ))}
                       </div>
                     )}
-                    {activeSpecMarkdown ? (
+                    {currentSpecDoc ? (
                       <PlanMarkdownArticle
                         plan={selected}
-                        markdown={activeSpecMarkdown}
-                        filePath={activeSpecPath}
-                        docLabel={activeSpecLabel}
+                        markdown={currentSpecDoc.markdown}
+                        filePath={currentSpecDoc.path}
+                        docLabel={docTabLabel(currentSpecDoc, locale)}
                         locale={locale}
                         showToc
                         onJumpToDesign={jumpToDesign}
@@ -722,7 +794,9 @@ export function PlansView({
                     onReturn={() => {
                       if (!returnOrigin) return;
                       setSubTab(returnOrigin.tab);
-                      if (returnOrigin.tab === 'spec') setActiveSubSpec(returnOrigin.subSpecSlug);
+                      if (returnOrigin.tab === 'spec') setActiveSpecSlug(returnOrigin.docSlug);
+                      else if (returnOrigin.tab === 'tasks') setActiveTaskSlug(returnOrigin.docSlug);
+                      else if (returnOrigin.tab === 'validation') setActiveValSlug(returnOrigin.docSlug);
                       setReturnOrigin(null);
                     }}
                     locale={locale}
@@ -731,7 +805,7 @@ export function PlansView({
                 )}
 
                 {subTab === 'tasks' && (
-                  selected.tasksMarkdown ? (
+                  taskDocs.length > 0 ? (
                     <>
                       {selected.tasksSummary && (
                         <div className="plan-tasks-progress">
@@ -744,18 +818,36 @@ export function PlansView({
                           </div>
                         </div>
                       )}
-                      <PlanMarkdownArticle
-                        plan={selected}
-                        markdown={selected.tasksMarkdown}
-                        filePath={selected.tasksPath ?? `${selected.rootPath}/tasks.md`}
-                        docLabel="tasks.md"
-                        locale={locale}
-                        showToc
-                        onJumpToDesign={jumpToDesign}
-                        onNavigateDoc={navigateDoc}
-                        onDirectSource={onDirectSource}
-                        onOpenImage={(src, alt) => setLightbox({ src, alt })}
-                      />
+                      {taskDocs.length > 1 && (
+                        <div className="plan-subspec-strip" role="tablist" aria-label={t('planTabTasks')}>
+                          {taskDocs.map((doc) => (
+                            <button
+                              key={doc.path}
+                              type="button"
+                              role="tab"
+                              aria-selected={currentTaskDoc?.slug === doc.slug}
+                              onClick={() => setActiveTaskSlug(doc.slug)}
+                            >
+                              <span>{docTabLabel(doc, locale)}</span>
+                              {doc.tasksSummary && <span className="plan-doc-count">{doc.tasksSummary.done}/{doc.tasksSummary.total}</span>}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {currentTaskDoc && (
+                        <PlanMarkdownArticle
+                          plan={selected}
+                          markdown={currentTaskDoc.markdown}
+                          filePath={currentTaskDoc.path}
+                          docLabel={docTabLabel(currentTaskDoc, locale)}
+                          locale={locale}
+                          showToc
+                          onJumpToDesign={jumpToDesign}
+                          onNavigateDoc={navigateDoc}
+                          onDirectSource={onDirectSource}
+                          onOpenImage={(src, alt) => setLightbox({ src, alt })}
+                        />
+                      )}
                     </>
                   ) : (
                     <p className="status-panel">{t('planNoTasks')}</p>
@@ -865,19 +957,36 @@ export function PlansView({
                       </section>
                     )}
 
-                    {selected.validationMarkdown && (
+                    {validationDocs.length > 0 && (
                       <div className="spec-validation-notes">
-                        <PlanMarkdownArticle
-                          plan={selected}
-                          markdown={selected.validationMarkdown}
-                          filePath={selected.validationPath ?? `${selected.rootPath}/validation/README.md`}
-                          docLabel="validation/README.md"
-                          locale={locale}
-                          onJumpToDesign={jumpToDesign}
-                          onNavigateDoc={navigateDoc}
-                          onDirectSource={onDirectSource}
-                          onOpenImage={(src, alt) => setLightbox({ src, alt })}
-                        />
+                        {validationDocs.length > 1 && (
+                          <div className="plan-subspec-strip" role="tablist" aria-label={t('planTabValidation')}>
+                            {validationDocs.map((doc) => (
+                              <button
+                                key={doc.path}
+                                type="button"
+                                role="tab"
+                                aria-selected={currentValDoc?.slug === doc.slug}
+                                onClick={() => setActiveValSlug(doc.slug)}
+                              >
+                                {docTabLabel(doc, locale)}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {currentValDoc && (
+                          <PlanMarkdownArticle
+                            plan={selected}
+                            markdown={currentValDoc.markdown}
+                            filePath={currentValDoc.path}
+                            docLabel={docTabLabel(currentValDoc, locale)}
+                            locale={locale}
+                            onJumpToDesign={jumpToDesign}
+                            onNavigateDoc={navigateDoc}
+                            onDirectSource={onDirectSource}
+                            onOpenImage={(src, alt) => setLightbox({ src, alt })}
+                          />
+                        )}
                       </div>
                     )}
                   </div>

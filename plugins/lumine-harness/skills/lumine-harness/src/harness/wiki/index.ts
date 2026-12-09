@@ -6,6 +6,7 @@ export { buildWikiAuditReport, checkDocumentSymbolsAndViews, extractMermaidNodeI
 export { contextKnowledge, impactKnowledge } from './context.ts';
 export { analyzeChangeLens } from './change-lens.ts';
 export { serveWiki } from './server.ts';
+export { manageWikiReader } from './reader-daemon.ts';
 export { exportWikiSite } from './export.ts';
 export { renderKnowledgeMapMarkdown } from './map-markdown.ts';
 export { parseDocument, listDocuments, findDocument, renderCleanWikiMarkdown, parseSourceSpecifier } from './documents.ts';
