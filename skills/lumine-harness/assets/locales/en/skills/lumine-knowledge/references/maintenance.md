@@ -2,7 +2,7 @@
 
 ## 1. Single Source of Truth & Persistence Boundaries
 
-- **100% Pure Markdown `docs/repowiki/`**: Only `.md` files with minimal Frontmatter, inline `[label](source://path#symbol)` links, ELK-rendered Mermaid diagrams, `lumine-view` blocks, and open-by-default `lumine-html` canvases.
+- **100% Pure Markdown `docs/repowiki/`**: Only `.md` files with minimal Frontmatter, inline `[label](source://path#symbol)` links, offline Mermaid diagrams, `lumine-view` blocks, and open-by-default `lumine-html` canvases.
 - **Single Lockfile**: All file and symbol fingerprints live in `.lumine/wiki.lock.json` (unrelated edits in the same file do not falsely mark symbol-anchored pages stale).
 - **Externalized Navigation**: Optional reader navigation lives in `.lumine/wiki-navigation.json`.
 - **Privacy**: Respect `.gitignore` and exclusions; never copy secrets, private absolute paths, or `.lumine/local/` machine state into shared RepoWiki pages.

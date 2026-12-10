@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ChangeLensReport, Locale } from '../harness/wiki/types.ts';
-import { documentHref, fetchLensData, formatLensRangeLabel, isStaticMode, translate } from './reader-common.ts';
+import { changeKindLabel, documentHref, fetchLensData, formatLensRangeLabel, isStaticMode, pillarLabel, translate } from './reader-common.ts';
 
 export function LensView({ locale, onDocument, onDirectSource }: {
   locale: Locale;
@@ -138,6 +138,32 @@ export function LensView({ locale, onDocument, onDirectSource }: {
             </div>
           ) : (
             <div className="lens-sections">
+              {report.affectedDocuments.length === 0
+                && report.changedSymbols.length === 0
+                && report.techAndConfigChanges.length === 0
+                && report.unmappedFiles.length === 0
+                && report.changedFiles.length > 0 && (
+                <section className="lens-section">
+                  <div className="lens-section-head">
+                    <h2>{t('lensChangedFilesList')} <span className="inline-count">({report.changedFiles.length})</span></h2>
+                    <p>{t('lensUnmatchedChanges')}</p>
+                  </div>
+                  <ul className="lens-flat-list">
+                    {report.changedFiles.slice(0, 60).map((item) => (
+                      <li key={`${item.repoId}:${item.path}`}>
+                        <span className="lens-change-badge" data-change={item.status}>{changeKindLabel(locale, item.status)}</span>
+                        <code>{item.path}</code>
+                        {!isStaticMode() && item.status !== 'deleted' && (
+                          <button type="button" className="lens-jump-btn" onClick={() => onDirectSource(item.repoId, item.path)}>
+                            {locale === 'zh-CN' ? '查看' : 'View'}
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
               {report.affectedDocuments.length > 0 && (
                 <section className="lens-section">
                   <h2>{t('lensAffectedDocs')} <span className="inline-count">({report.affectedDocuments.length})</span></h2>
@@ -154,7 +180,7 @@ export function LensView({ locale, onDocument, onDirectSource }: {
                         </div>
                         <p className="lens-doc-path"><code>{doc.path}</code></p>
                         {!!doc.pillars.length && (
-                          <div className="lens-chips">{doc.pillars.map((p) => <span key={p}>{p}</span>)}</div>
+                          <div className="lens-chips">{doc.pillars.map((p) => <span key={p}>{pillarLabel(locale, p)}</span>)}</div>
                         )}
                         <ul className="lens-file-list">
                           {doc.matchedFiles.slice(0, 6).map((file) => <li key={file}><code>{file}</code></li>)}
@@ -171,7 +197,7 @@ export function LensView({ locale, onDocument, onDirectSource }: {
                   <div className="lens-symbol-list">
                     {report.changedSymbols.slice(0, 60).map((sym, index) => (
                       <div key={`${sym.repoId}:${sym.path}:${sym.symbol}:${index}`} className="lens-symbol-row">
-                        <span className="lens-change-badge" data-change={sym.change}>{sym.change}</span>
+                        <span className="lens-change-badge" data-change={sym.change}>{changeKindLabel(locale, sym.change)}</span>
                         <code className="lens-symbol-name">{sym.symbol}</code>
                         <span className="lens-symbol-file">{sym.path}</span>
                         <div className="lens-symbol-actions">
@@ -196,7 +222,7 @@ export function LensView({ locale, onDocument, onDirectSource }: {
                   <ul className="lens-flat-list">
                     {report.techAndConfigChanges.map((item) => (
                       <li key={`${item.repoId}:${item.path}`}>
-                        <span className="lens-change-badge" data-change={item.status}>{item.status}</span>
+                        <span className="lens-change-badge" data-change={item.status}>{changeKindLabel(locale, item.status)}</span>
                         <code>{item.path}</code>
                         {!isStaticMode() && item.status !== 'deleted' && (
                           <button type="button" className="lens-jump-btn" onClick={() => onDirectSource(item.repoId, item.path)}>
@@ -215,7 +241,7 @@ export function LensView({ locale, onDocument, onDirectSource }: {
                   <ul className="lens-flat-list">
                     {report.unmappedFiles.slice(0, 40).map((item) => (
                       <li key={`${item.repoId}:${item.path}`}>
-                        <span className="lens-change-badge" data-change="modified">unmapped</span>
+                        <span className="lens-change-badge" data-change="modified">{changeKindLabel(locale, 'unmapped')}</span>
                         <code>{item.path}</code>
                         {!isStaticMode() && (
                           <button type="button" className="lens-jump-btn" onClick={() => onDirectSource(item.repoId, item.path)}>

@@ -25,6 +25,43 @@ const DECISION_DOC_TYPES = new Set([
 ]);
 const DECISION_PROSE_PATTERN = /取舍|选型|为什么|备选|代价|权衡|方案对比|trade-?off|decision|rationale|alternative|why\s+(?:we|this|it)\b/i;
 const STRUCTURED_CODE_TABLE_PATTERN = /^\|.*`[^`\n]+\.[a-z0-9]{1,8}`.*\|/m;
+const ZH_NUMERAL_CLASSIFIER_PATTERN = /[一二三四五六七八九十两]+[包层个类项条步大]/;
+function normalizeNameStem(value) {
+	return value.toLowerCase().replace(/[\s\p{P}\p{S}与和及]+/gu, "");
+}
+function charBigrams(value) {
+	const chars = [...value];
+	if (chars.length <= 1) return new Set(chars);
+	const out = new Set();
+	for (let i = 0; i < chars.length - 1; i++) out.add(chars[i] + chars[i + 1]);
+	return out;
+}
+function nameBigramJaccard(stem, title) {
+	const a = normalizeNameStem(stem);
+	const b = normalizeNameStem(title);
+	if (!a || !b || a === b) return 1;
+	const setA = charBigrams(a);
+	const setB = charBigrams(b);
+	let intersection = 0;
+	for (const bg of setA) if (setB.has(bg)) intersection++;
+	const union = setA.size + setB.size - intersection;
+	return union === 0 ? 1 : intersection / union;
+}
+function checkChineseDocNameReasons(doc) {
+	const base = path.posix.basename(doc.path);
+	if (base.toLowerCase() === "readme.md") return [];
+	const stem = path.posix.basename(base, path.posix.extname(base));
+	const reasons = [];
+	const stemLen = [...stem].length;
+	if (stemLen > 12) reasons.push(`文件名主干超过 12 字（${stemLen} 字）`);
+	const conjunctionCount = stem.match(/与/g)?.length ?? 0;
+	if (conjunctionCount >= 2) reasons.push(`文件名含 ${conjunctionCount} 个「与」`);
+	const numeralMatch = ZH_NUMERAL_CLASSIFIER_PATTERN.exec(stem);
+	if (numeralMatch) reasons.push(`文件名含数量词「${numeralMatch[0]}」`);
+	const similarity = nameBigramJaccard(stem, doc.title);
+	if (similarity < .5) reasons.push(`文件名与 title 主干偏离（Jaccard ${similarity.toFixed(2)}）`);
+	return reasons;
+}
 /** Extracts declared node IDs from a Mermaid flowchart/graph/state diagram for validating steps.nodes references. */
 function extractMermaidNodeIds(code) {
 	const ids = new Set();
@@ -229,6 +266,18 @@ function buildWikiAuditReport(root, documents, baseCheck, existingBlueprint, ign
 	let sourcesTotal = 0, sourcesTitled = 0, sourcesAnchored = 0, orphanSources = 0;
 	let wallOfTextSections = 0, readingIntentDocs = 0;
 	for (const doc of documents) {
+		if (config.locale === "zh-CN" && doc.collection === "wiki") {
+			const nameReasons = checkChineseDocNameReasons(doc);
+			if (nameReasons.length > 0) {
+				const stem = path.posix.basename(doc.path, path.posix.extname(doc.path));
+				issues.push({
+					code: "DOC_NAME_AWKWARD",
+					severity: "warning",
+					document: doc.id,
+					message: `文件名「${stem}」建议简化为自然中文名词短语（${nameReasons.join("；")}）。`
+				});
+			}
+		}
 		if (doc.reading?.question?.trim()) readingIntentDocs++;
 		else {
 			issues.push({

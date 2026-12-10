@@ -1,8 +1,9 @@
-import { isValidElement, useEffect, useMemo, useRef } from 'react';
+import { isValidElement, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import Markdown from 'react-markdown';
 import type { Components, ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkCjkFriendly from 'remark-cjk-friendly/parseOnly';
 import type { Diagram, InlineHtmlBlock, KnowledgeDocument, Locale, Section } from '../harness/wiki/types.ts';
 import { parseViewBlock } from '../harness/wiki/view-blocks.ts';
 import { decode, documentHref, evidenceHref, sourceTitle, translate, type CatalogDocument } from './reader-common.ts';
@@ -65,7 +66,7 @@ function editorialMarkup(sections: Section[], diagrams: Diagram[] = [], htmlBloc
     };
     visit(tree);
 
-    // Pair adjacent Mermaid diagram + steps block referencing that diagram into a split-pane workbench layout on wide screens.
+    // Pair adjacent Mermaid diagram + steps block referencing that diagram into a top-diagram + bottom-steps linked walkthrough.
     if (tree.children && tree.children.length > 1) {
       const merged: AstNode[] = [];
       for (let i = 0; i < tree.children.length; i++) {
@@ -131,13 +132,25 @@ function SourceLinks({ ids, label, doc, catalog, locale, onSource }: { ids: stri
 function DiagramFigure({ diagram, doc, catalog, locale, onOpen, onSource }: {
   diagram: Diagram; doc: KnowledgeDocument; catalog: CatalogDocument[]; locale: Locale; onOpen: () => void; onSource: (id: string) => void;
 }) {
+  const figureRef = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
+  const [stickyDiagram, setStickyDiagram] = useState(false);
   const t = (key: string) => translate(locale, key);
   useEffect(() => {
     const target = canvas.current;
     if (!target) return;
     let active = true;
     let highlighted: string[] = [];
+    const measureSticky = () => {
+      if (!active) return;
+      const fig = figureRef.current;
+      if (!fig || !fig.closest('.diagram-steps-split')) {
+        setStickyDiagram(false);
+        return;
+      }
+      const height = fig.getBoundingClientRect().height;
+      setStickyDiagram(height > 0 && height <= window.innerHeight * 0.42);
+    };
     const mark = () => {
       for (const node of target.querySelectorAll<SVGGElement>('g.node')) {
         const id = node.dataset.nodeId || node.getAttribute('data-id') || node.id.replace(/^(?:.*-)?flowchart-(.+)-\d+$/, '$1');
@@ -153,15 +166,38 @@ function DiagramFigure({ diagram, doc, catalog, locale, onOpen, onSource }: {
       mark();
     };
     window.addEventListener('lumine:diagram-focus', focus);
-    const render = () => { void drawMermaid(target, diagram, locale).then(() => { if (active) mark(); }); };
-    if (!('IntersectionObserver' in window)) { render(); return () => { active = false; window.removeEventListener('lumine:diagram-focus', focus); }; }
+    window.addEventListener('resize', measureSticky);
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureSticky);
+    if (figureRef.current) resizeObserver?.observe(figureRef.current);
+    const render = () => {
+      void drawMermaid(target, diagram, locale).then(() => {
+        if (!active) return;
+        mark();
+        measureSticky();
+      });
+    };
+    if (!('IntersectionObserver' in window)) {
+      render();
+      return () => {
+        active = false;
+        resizeObserver?.disconnect();
+        window.removeEventListener('resize', measureSticky);
+        window.removeEventListener('lumine:diagram-focus', focus);
+      };
+    }
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) { observer.disconnect(); render(); }
     }, { rootMargin: '220px' });
     observer.observe(target);
-    return () => { active = false; observer.disconnect(); window.removeEventListener('lumine:diagram-focus', focus); };
+    return () => {
+      active = false;
+      observer.disconnect();
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', measureSticky);
+      window.removeEventListener('lumine:diagram-focus', focus);
+    };
   }, [diagram, locale]);
-  return <figure className="diagram" id={diagram.id} tabIndex={-1}>
+  return <figure className="diagram" id={diagram.id} tabIndex={-1} ref={figureRef} data-sticky-diagram={stickyDiagram ? 'true' : undefined}>
     <header className="diagram-header"><strong>{diagram.title}</strong><button type="button" onClick={onOpen}>{t('openDiagram')}</button></header>
     <div className="diagram-canvas" role="group" tabIndex={0} aria-label={diagram.title} ref={canvas}>{t('loading')}</div>
     {diagram.caption && <figcaption>{diagram.caption}</figcaption>}
@@ -200,7 +236,7 @@ function proseComponents(
   return {
     a: ({ href, children }) => link(href, children),
     img: ({ src, alt }) => link(src, alt || translate(locale, 'attachment')),
-    blockquote: ({ node, children }) => renderGfmBlockquote(children, node?.properties['data-reading-line']),
+    blockquote: ({ node, children }) => renderGfmBlockquote(children, node?.properties['data-reading-line'], locale),
     li: ({ node, children, className }) => <li className={className} data-reading-line={node?.properties['data-reading-line']}>{decorateChangeKindBadges(children)}</li>,
     div: ({ node, children }) => {
       const kind = node?.properties['data-wiki-component'];
@@ -236,7 +272,7 @@ export function MarkdownBody({ doc, catalog, locale, fragment, titleId, onDocume
   onCurrentSection: (id: string) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const plugins = useMemo(() => [remarkGfm, editorialMarkup(doc.sections, doc.diagrams, doc.inlineHtmlBlocks ?? [])], [doc.sections, doc.diagrams, doc.inlineHtmlBlocks]);
+  const plugins = useMemo(() => [remarkGfm, remarkCjkFriendly, editorialMarkup(doc.sections, doc.diagrams, doc.inlineHtmlBlocks ?? [])], [doc.sections, doc.diagrams, doc.inlineHtmlBlocks]);
   const components = useMemo(() => {
     const source = (id: string, symbol?: string) => onSource(doc.id, id, symbol);
     const resolve: ResolveLink = (href) => {
@@ -276,7 +312,7 @@ export function MarkdownBody({ doc, catalog, locale, fragment, titleId, onDocume
       ...proseComponents(resolve, locale, (id) => {
         const diagram = doc.diagrams.find((entry) => entry.id === id);
         return diagram && <DiagramFigure diagram={diagram} doc={doc} catalog={catalog} locale={locale} onOpen={() => onDiagram(diagram)} onSource={source} />;
-      }, (value) => <ArticleView value={value} documentId={doc.id} locale={locale} onSource={source} prose={(text) => <Markdown skipHtml urlTransform={safeUrl} remarkPlugins={[remarkGfm]} components={proseComponents(resolve, locale)}>{text}</Markdown>} />, (id) => {
+      }, (value) => <ArticleView value={value} documentId={doc.id} locale={locale} onSource={source} prose={(text) => <Markdown skipHtml urlTransform={safeUrl} remarkPlugins={[remarkGfm, remarkCjkFriendly]} components={proseComponents(resolve, locale)}>{text}</Markdown>} />, (id) => {
         const block = doc.inlineHtmlBlocks?.find((entry) => entry.id === id);
         return block && <InlineHtmlCanvas id={block.id} title={block.title} height={block.height} documentId={doc.id} locale={locale} />;
       }),
@@ -345,7 +381,7 @@ export function ReferenceMarkdown({ markdown, sections, path, locale, lineOffset
   markdown: string; sections: Section[]; path: string; locale: Locale; lineOffset: number;
   onReference: (from: string, target: string) => void;
 }) {
-  const plugins = useMemo(() => [remarkGfm, editorialMarkup(sections, [], [], lineOffset)], [sections, lineOffset]);
+  const plugins = useMemo(() => [remarkGfm, remarkCjkFriendly, editorialMarkup(sections, [], [], lineOffset)], [sections, lineOffset]);
   const components = useMemo(() => ({
     ...proseHeadings(sections),
     ...proseComponents((href) => ({ href: evidenceHref({ kind: 'reference', from: path, target: href }, location.href), open: () => onReference(path, href) }), locale),

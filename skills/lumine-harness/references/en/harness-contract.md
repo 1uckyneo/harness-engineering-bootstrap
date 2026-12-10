@@ -32,4 +32,4 @@
 
 ## Knowledge and visual presentation
 
-- Pure Markdown and Mermaid text remain the single content source; **Lumine Reader** (`./.lumine/cli wiki reader start`) bundles offline ELK orthogonal diagrams, native 5-color GFM Alerts, `[NEW]/[MODIFY]/[DELETE]` badges, structured `lumine-view` blocks, and open-by-default offline `lumine-html` canvases alongside full static HTML export.
+- Pure Markdown and Mermaid text remain the single content source; **Lumine Reader** (`./.lumine/cli wiki reader start`) bundles offline Mermaid diagrams (dagre hierarchical layout with smooth curves), native 5-color GFM Alerts, `[NEW]/[MODIFY]/[DELETE]` badges, structured `lumine-view` blocks, and open-by-default offline `lumine-html` canvases alongside full static HTML export.

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import Markdown from 'react-markdown';
 import type { Components, ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkCjkFriendly from 'remark-cjk-friendly/parseOnly';
 import type { Diagram, Locale, Section } from '../harness/wiki/types.ts';
 import { parseSections } from '../harness/wiki/sections.ts';
 import type {
@@ -24,7 +25,7 @@ function statusBadgeLabel(status: PlanPackage['status'], locale: Locale): string
   const zh = locale === 'zh-CN';
   const map: Record<PlanPackage['status'], [string, string]> = {
     draft: ['草稿', 'Draft'],
-    'spec-review': ['待审 Spec', 'Spec Review'],
+    'spec-review': ['待审规格', 'Spec Review'],
     'design-review': ['待审设计', 'Design Review'],
     'tasks-ready': ['任务就绪', 'Tasks Ready'],
     'in-progress': ['实施中', 'In Progress'],
@@ -52,6 +53,23 @@ function boardKindLabel(kind: PlanDesignBoard['kind'], locale: Locale): string {
   if (kind === 'open-artifact-board') return translate(locale, 'openArtifactCanvas');
   if (kind === 'in-place-ui') return translate(locale, 'inPlaceUi');
   return translate(locale, 'htmlPrototypes');
+}
+
+function InlineMarkdown({ text }: { text: string }) {
+  return (
+    <Markdown
+      skipHtml
+      remarkPlugins={[remarkGfm, remarkCjkFriendly]}
+      components={{
+        p: ({ children }) => <>{children}</>,
+        a: ({ href, children }) => href && /^https?:\/\//i.test(href)
+          ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
+          : <>{children}</>,
+      }}
+    >
+      {text}
+    </Markdown>
+  );
 }
 
 function stripFrontmatter(md: string | undefined): string {
@@ -234,7 +252,7 @@ function PlanMarkdownArticle({
       h2: heading('h2'),
       h3: heading('h3'),
       h4: heading('h4'),
-      blockquote: ({ children }) => renderGfmBlockquote(children),
+      blockquote: ({ children }) => renderGfmBlockquote(children, undefined, locale),
       li: ({ children, className }) => <li className={className}>{decorateChangeKindBadges(children)}</li>,
       a: ({ href, children }) => {
         if (!href) return <>{children}</>;
@@ -379,7 +397,7 @@ function PlanMarkdownArticle({
                     const parsed = parseSourceUri(srcRef.startsWith('source://') ? srcRef : `source://${srcRef}`);
                     if (parsed) onDirectSource(parsed.repoId, parsed.path, symbol ?? parsed.symbol);
                   }}
-                  prose={(text) => <Markdown skipHtml remarkPlugins={[remarkGfm]}>{text}</Markdown>}
+                  prose={(text) => <Markdown skipHtml remarkPlugins={[remarkGfm, remarkCjkFriendly]}>{text}</Markdown>}
                 />
               );
             }
@@ -399,7 +417,7 @@ function PlanMarkdownArticle({
   return (
     <div className={showToc && tocSections.length > 0 ? 'plan-article-grid' : 'plan-article-single'} ref={rootRef}>
       <div className="prose plan-prose">
-        <Markdown skipHtml remarkPlugins={[remarkGfm]} components={components}>{body}</Markdown>
+        <Markdown skipHtml remarkPlugins={[remarkGfm, remarkCjkFriendly]} components={components}>{body}</Markdown>
       </div>
       {showToc && tocSections.length > 0 && (
         <aside className="plan-toc" aria-label={t('contents')}>
@@ -443,7 +461,6 @@ function DesignPreviewPane({
   onDirectSource: (repoId: string, path: string, symbol?: string) => void;
 }) {
   const t = (key: string) => translate(locale, key);
-  const [viewport, setViewport] = useState<'100%' | '768px' | '390px'>('100%');
   const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {
@@ -558,11 +575,6 @@ function DesignPreviewPane({
               )}
             </div>
             <div className="spec-iframe-controls">
-              <div className="spec-viewport-group" role="group" aria-label={t('previewFrameLabel')}>
-                <button type="button" aria-pressed={viewport === '100%'} onClick={() => setViewport('100%')}>{t('viewportDesktop')}</button>
-                <button type="button" aria-pressed={viewport === '768px'} onClick={() => setViewport('768px')}>{t('viewportTablet')}</button>
-                <button type="button" aria-pressed={viewport === '390px'} onClick={() => setViewport('390px')}>{t('viewportMobile')}</button>
-              </div>
               {active.filePath && !isStaticMode() && (
                 <button type="button" className="spec-stage-btn" onClick={() => onDirectSource('project', active.filePath!)}>
                   {t('viewHtmlSource')}
@@ -590,11 +602,10 @@ function DesignPreviewPane({
           )}
           <div className="spec-iframe-stage">
             {previewSrc ? (
-              <div className="spec-iframe-frame" style={{ width: viewport }}>
+              <div className="spec-iframe-frame" style={{ width: '100%' }}>
                 <div className="spec-iframe-chrome" aria-hidden="true">
                   <span className="spec-iframe-dots"><i /><i /><i /></span>
                   <span className="spec-iframe-chrome-label">{active.label}</span>
-                  <span className="spec-iframe-chrome-size">{viewport}</span>
                 </div>
                 <iframe
                   key={`${plan.id}:${active.id}`}
@@ -732,6 +743,8 @@ export function PlansView({
   const imageAssets = selected?.validationAssets.filter((a) => a.kind === 'image') ?? [];
   const evidenceAssets = selected?.validationAssets.filter((a) => a.kind === 'evidence') ?? [];
 
+  const singlePlanMode = visible.length === 1;
+
   return (
     <div className="workbench-page specs-page">
       <header className="workbench-header">
@@ -752,7 +765,8 @@ export function PlansView({
       {!plans.length ? (
         <div className="status-panel"><p>{t('plansEmpty')}</p></div>
       ) : (
-        <div className="specs-layout">
+        <div className={singlePlanMode ? 'specs-layout specs-layout--single' : 'specs-layout'}>
+          {!singlePlanMode && (
           <aside className="specs-list" aria-label={t('tabPlans')}>
             {!visible.length && <p className="subtle-note">{t('plansEmpty')}</p>}
             {visible.map((item) => {
@@ -770,19 +784,20 @@ export function PlansView({
                     <strong>{item.title}</strong>
                     <span className="spec-status-pill" data-status={item.status}>{statusBadgeLabel(item.status, locale)}</span>
                   </div>
-                  {item.summary && <p>{item.summary}</p>}
+                  {item.summary && <p><InlineMarkdown text={item.summary} /></p>}
                   <div className="spec-list-meta">
                     {normalizedSpecDocs(item).length > 1 && <span>{normalizedSpecDocs(item).length} {locale === 'zh-CN' ? '份规格' : 'specs'}</span>}
                     {normalizedTaskDocs(item).length > 1 && <span>{normalizedTaskDocs(item).length} {locale === 'zh-CN' ? '份任务' : 'task files'}</span>}
                     <span>{item.designBoards.length} {locale === 'zh-CN' ? '个设计面' : 'boards'}</span>
-                    {item.tasksSummary && <span>Tasks {item.tasksSummary.done}/{item.tasksSummary.total}</span>}
-                    {!!item.acceptance.length && <span>AC {passedCount}/{item.acceptance.length}</span>}
+                    {item.tasksSummary && <span>{locale === 'zh-CN' ? '任务' : 'Tasks'} {item.tasksSummary.done}/{item.tasksSummary.total}</span>}
+                    {!!item.acceptance.length && <span>{locale === 'zh-CN' ? '验收' : 'AC'} {passedCount}/{item.acceptance.length}</span>}
                     <span>{formatDate(locale, item.updatedAt)}</span>
                   </div>
                 </button>
               );
             })}
           </aside>
+          )}
 
           {selected && (
             <section className="spec-detail">
@@ -937,7 +952,7 @@ export function PlansView({
                         <ul className="plan-verify-checks">
                           {latestVerify.checks.map((chk) => (
                             <li key={chk.name}>
-                              <span className="ac-pill" data-state={chk.ok ? 'passed' : 'failed'}>{chk.ok ? 'OK' : 'FAIL'}</span>
+                              <span className="ac-pill" data-state={chk.ok ? 'passed' : 'failed'}>{chk.ok ? (locale === 'zh-CN' ? '通过' : 'OK') : (locale === 'zh-CN' ? '失败' : 'FAIL')}</span>
                               <code>{chk.name}</code>
                               <span>{chk.summary}</span>
                             </li>
@@ -971,9 +986,9 @@ export function PlansView({
                               <tr key={row.acId}>
                                 <td><code>{row.acId}</code></td>
                                 <td>
-                                  <strong>{row.title}</strong>
-                                  {row.description && <p className="ac-desc">{row.description}</p>}
-                                  {row.evidenceNote && <p className="ac-evidence">{row.evidenceNote}</p>}
+                                  <strong><InlineMarkdown text={row.title} /></strong>
+                                  {row.description && <p className="ac-desc"><InlineMarkdown text={row.description} /></p>}
+                                  {row.evidenceNote && <p className="ac-evidence"><InlineMarkdown text={row.evidenceNote} /></p>}
                                 </td>
                                 <td>{dimPill(row.automated, locale)}</td>
                                 <td>{dimPill(row.runtime, locale)}</td>

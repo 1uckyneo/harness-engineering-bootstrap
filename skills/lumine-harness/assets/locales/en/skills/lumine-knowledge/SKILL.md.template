@@ -18,13 +18,13 @@ description: Author and maintain an expressive pure-Markdown RepoWiki (docs/repo
   - `architecture/`, `decisions/`, `guides/`: architecture layers, ADRs, and development/operations guides (fixed lowercase English category folder names).
 - Store all file and symbol fingerprints in `.lumine/wiki.lock.json` and optional navigation overrides in `.lumine/wiki-navigation.json`.
 
-## High-Expressiveness Authoring & Built-In ELK Diagrams
+## High-Expressiveness Authoring & Offline Mermaid Diagrams
 
 1. **Minimal Frontmatter + Inline Symbol Anchors**: Keep only `id`, `title`, `summary`, `question`, `pillars`, plus optional `relations` and `watch`. Link code directly via `[handleLogin](source://src/auth/login.ts#handleLogin)`.
-2. **5 Mermaid Authoring Iron Rules** (Lumine Reader bundles offline **ELK orthogonal bus layout** by default):
+2. **5 Mermaid Authoring Iron Rules** (Lumine Reader bundles offline **Mermaid dagre hierarchical layout** with smooth curves):
    - Group nodes into `subgraph` layers instead of dumping 8+ nodes flat at top level;
    - Prune redundant transitive edges; cap each diagram at ≤ 12 nodes; keep node labels short (≤ 2 lines, ≤ 42 chars); use solid `-->` for primary data/control flow and dashed `-.->` for async/optional/contract links.
-3. **Open-by-default `lumine-html` interactive canvases & `lumine-view`**: Zero registry ceremony, automatic offline `LUMINE_CANVAS_UI_CSS` tokens/classes, split-pane diagram+steps, `codemap`, `decision`, `tabs`, `metrics`, `comparison`, `callout`.
+3. **Open-by-default `lumine-html` interactive canvases & `lumine-view`**: Zero registry ceremony, automatic offline `LUMINE_CANVAS_UI_CSS` tokens/classes, scroll-synced sticky diagram + steps walkthroughs, `codemap`, `decision`, `tabs`, `metrics`, `comparison`, `callout`.
 4. **Pure Markdown 5-Color GFM Alerts**: Use `> [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]`—never hand-written inline `<div style="...">`.
 
 ## Essential Commands

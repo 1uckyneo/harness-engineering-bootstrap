@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { KnowledgeCard, Locale } from '../harness/wiki/types.ts';
-import { api, documentHref, documentMetaParts, isStaticMode, safeRead, safeWrite, searchStaticData, translate, typeLabel, type CatalogDocument, type SearchPage } from './reader-common.ts';
+import { api, documentHref, documentMetaParts, isStaticMode, repoLabel, safeRead, safeWrite, searchStaticData, translate, typeLabel, type CatalogDocument, type SearchPage } from './reader-common.ts';
 
 type Filters = { scope: 'wiki' | 'all'; repo: string; type: string; freshness: string };
 const initialFilters: Filters = { scope: 'wiki', repo: '', type: '', freshness: '' };
@@ -98,14 +98,14 @@ export function SearchView({ locale, projectId, catalog, initialQuery, legacyCol
     <Tabs className="search-scope" selectedKey={filters.scope} onSelectionChange={(key) => change('scope', String(key))}><TabList aria-label={t('relatedDocuments')}><Tab id="wiki">{t('wikiOnly')}</Tab><Tab id="all">{t('allDocuments')}</Tab></TabList><TabPanel id="wiki" /><TabPanel id="all" /></Tabs>
     <details className="search-filters"><summary>{t('filters')}{filterCount ? <span className="inline-count">({filterCount})</span> : null}</summary>
       <div className="filter-controls">
-        <label>{t('allRepos')}<select value={filters.repo} onChange={(event) => change('repo', event.target.value)}><option value="">{t('allRepos')}</option>{allRepos.map((repo) => <option key={repo} value={repo}>{repo}</option>)}</select></label>
+        <label>{t('allRepos')}<select value={filters.repo} onChange={(event) => change('repo', event.target.value)}><option value="">{t('allRepos')}</option>{allRepos.map((repo) => <option key={repo} value={repo}>{repoLabel(locale, repo)}</option>)}</select></label>
         <label>{t('allTypes')}<select value={filters.type} onChange={(event) => change('type', event.target.value)}><option value="">{t('allTypes')}</option>{allTypes.map((type) => <option key={type} value={type}>{typeLabel(locale, type)}</option>)}</select></label>
         <label>{t('allStates')}<select value={filters.freshness} onChange={(event) => change('freshness', event.target.value)}><option value="">{t('allStates')}</option>{['current', 'stale', 'unverified', 'missing-source', 'conflict'].map((state) => <option key={state} value={state}>{t(state)}</option>)}</select></label>
         {filterCount > 0 && <button onClick={() => setFilters({ ...filters, repo: '', type: '', freshness: '' })}>{t('clearFilters')}</button>}
       </div>
     </details>
     {filterCount > 0 && <div className="active-filters" aria-label={t('filters')}>
-      {(['repo', 'type', 'freshness'] as const).filter((key) => filters[key]).map((key) => <button key={key} onClick={() => change(key, '')}>{key === 'type' ? typeLabel(locale, filters[key]) : key === 'freshness' ? t(filters[key]) : filters[key]} ×</button>)}
+      {(['repo', 'type', 'freshness'] as const).filter((key) => filters[key]).map((key) => <button key={key} onClick={() => change(key, '')}>{key === 'type' ? typeLabel(locale, filters[key]) : key === 'freshness' ? t(filters[key]) : repoLabel(locale, filters[key])} ×</button>)}
     </div>}
     <p className="result-count" role="status">{pending && !resultDocs.length ? t('loading') : `${t('showing')} ${resultDocs.length} / ${resultTotal} ${t('results')}`}</p>
     {error && <div className="status-panel error" role="alert"><p>{error}</p><button onClick={() => void search(null)}>{t('retry')}</button></div>}

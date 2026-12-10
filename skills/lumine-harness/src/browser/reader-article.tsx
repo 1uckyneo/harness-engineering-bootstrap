@@ -38,7 +38,6 @@ function HtmlCanvasFrame({ id, title, asset, documentId, initialHeight = 420, in
   const [available, setAvailable] = useState(false);
   const [url, setUrl] = useState('');
   const [height, setHeight] = useState(initialHeight);
-  const [viewport, setViewport] = useState<'100%' | '768px' | '390px'>('100%');
   const [fullscreen, setFullscreen] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   const zh = locale === 'zh-CN';
@@ -92,14 +91,14 @@ function HtmlCanvasFrame({ id, title, asset, documentId, initialHeight = 420, in
   }, [opened, loaded]);
 
   const frameEl = available && (
-    <div className={styles.htmlFrameStage} data-viewport={viewport}>
+    <div className={styles.htmlFrameStage}>
       <iframe
         ref={frame}
         title={title}
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"
         src={url}
-        style={{ height: fullscreen ? 'calc(100dvh - 78px)' : height, width: viewport }}
+        style={{ height: fullscreen ? 'calc(100dvh - 78px)' : height, width: '100%' }}
         onLoad={() => {
           setLoaded(true);
           frame.current?.contentWindow?.postMessage({ type: 'lumine:input', asset, input: input ?? {}, locale, theme: 'warm' }, '*');
@@ -117,11 +116,6 @@ function HtmlCanvasFrame({ id, title, asset, documentId, initialHeight = 420, in
           <strong>{title}</strong>
         </div>
         <div className={styles.htmlControls}>
-          {opened && <div className={styles.viewportGroup} role="group" aria-label={zh ? '视口宽度' : 'Viewport width'}>
-            <button type="button" aria-pressed={viewport === '100%'} onClick={() => setViewport('100%')}>{translate(locale, 'viewportDesktop')}</button>
-            <button type="button" aria-pressed={viewport === '768px'} onClick={() => setViewport('768px')}>{translate(locale, 'viewportTablet')}</button>
-            <button type="button" aria-pressed={viewport === '390px'} onClick={() => setViewport('390px')}>{translate(locale, 'viewportMobile')}</button>
-          </div>}
           {opened && <button type="button" onClick={() => setFullscreen((v) => !v)}>{translate(locale, fullscreen ? 'exitFullscreen' : 'fullscreen')}</button>}
           {!fullscreen && <button type="button" onClick={() => { setOpened((v) => !v); if (opened) setLoaded(false); }}>{translate(locale, opened ? 'collapse' : 'expand')}</button>}
         </div>
@@ -269,7 +263,30 @@ function DesignShowcaseBlock({ block, locale, onSource }: {
 
 function Steps({ block, locale, prose, onSource }: { block: Extract<ViewBlock, { type: 'steps' }>; locale: Locale; prose: (text: string) => ReactNode; onSource: (id: string) => void }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
   const zh = locale === 'zh-CN';
+  const itemsKey = block.items.map((item) => `${item.id}:${(item.nodes ?? []).join(',')}`).join('|');
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || !block.diagram || !('IntersectionObserver' in window)) return;
+    const byElementId = new Map(block.items.map((item) => [`${block.id}-${item.id}`, item]));
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.find((entry) => entry.isIntersecting);
+      if (!visible) return;
+      const item = byElementId.get(visible.target.id);
+      if (!item) return;
+      setSelected(item.id);
+      if (item.nodes?.length) {
+        window.dispatchEvent(new CustomEvent('lumine:diagram-focus', {
+          detail: { diagramId: block.diagram, nodeIds: item.nodes, stepId: `${block.id}-${item.id}` }
+        }));
+      }
+    }, { rootMargin: '-38% 0px -58% 0px', threshold: 0 });
+    for (const li of list.querySelectorAll<HTMLLIElement>(':scope > li')) observer.observe(li);
+    return () => observer.disconnect();
+  }, [block.id, block.diagram, itemsKey]);
+
   const focus = (item: typeof block.items[number]) => {
     setSelected(item.id);
     if (!block.diagram || !item.nodes?.length) return;
@@ -278,7 +295,7 @@ function Steps({ block, locale, prose, onSource }: { block: Extract<ViewBlock, {
   };
   return <section id={block.id} className={styles.steps} tabIndex={-1} aria-label={block.title}>
     {block.title && <h3>{block.title}</h3>}
-    <ol>{block.items.map((item, index) => <li key={item.id} id={`${block.id}-${item.id}`} data-selected={selected === item.id}>
+    <ol ref={listRef}>{block.items.map((item, index) => <li key={item.id} id={`${block.id}-${item.id}`} data-selected={selected === item.id}>
       <span className={styles.stepNumber} aria-hidden="true">{index + 1}</span>
       <div><h3>{item.title}</h3>{prose(item.body)}
         <div className={styles.stepActions}>

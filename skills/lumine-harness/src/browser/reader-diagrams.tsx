@@ -32,7 +32,6 @@ function failedModuleLoad(error: unknown): boolean {
 export async function drawMermaid(
   target: Element, diagram: Diagram, locale: Locale,
   loadMermaid: () => Promise<typeof import('mermaid')> = () => import('mermaid'),
-  loadElk: () => Promise<typeof import('@mermaid-js/layout-elk')> = () => import('@mermaid-js/layout-elk'),
 ): Promise<SVGSVGElement | null> {
   if (!allowedDiagram(diagram.code)) {
     target.textContent = translate(locale, 'diagramError');
@@ -42,16 +41,6 @@ export async function drawMermaid(
   let mermaid: typeof import('mermaid').default;
   try {
     mermaidPromise ??= loadMermaid().then(async (module) => {
-      if (typeof module.default.registerLayoutLoaders === 'function') {
-        try {
-          const elk = await loadElk();
-          if (Array.isArray(elk?.default)) {
-            module.default.registerLayoutLoaders(elk.default);
-          }
-        } catch {
-          // Fall back gracefully to Mermaid's built-in dagre layout if ELK chunk is unavailable.
-        }
-      }
       module.default.initialize({
         startOnLoad: false,
         securityLevel: 'strict',
@@ -59,29 +48,27 @@ export async function drawMermaid(
         htmlLabels: false,
         flowchart: {
           htmlLabels: false,
-          defaultRenderer: 'elk',
-          nodeSpacing: 36,
-          rankSpacing: 52,
-          padding: 14,
-        },
-        elk: {
-          mergeEdges: true,
-          nodePlacementStrategy: 'BRANDES_KOEPF',
+          curve: 'basis',
+          nodeSpacing: 44,
+          rankSpacing: 56,
+          padding: 16,
+          diagramPadding: 12,
         },
         maxTextSize: 50_000,
         maxEdges: 300,
         themeVariables: {
-          primaryColor: '#F8FAFC',
-          primaryTextColor: '#1E293B',
-          primaryBorderColor: '#CBD5E1',
-          lineColor: '#64748B',
           fontFamily: 'Noto Sans SC Variable, Noto Sans SC, sans-serif',
-          fontSize: '13.5px',
-          secondaryColor: '#F8F4EC',
-          tertiaryColor: '#FAF8F4',
-          clusterBkg: '#FAF8F4',
-          clusterBorder: '#D8D1C4',
-          edgeLabelBackground: '#FFFFFF',
+          fontSize: '15px',
+          primaryColor: '#FFFFFF',
+          primaryTextColor: '#25231F',
+          primaryBorderColor: '#D9D2C6',
+          lineColor: '#9A9186',
+          secondaryColor: '#F6F2EA',
+          tertiaryColor: '#FBF9F5',
+          clusterBkg: '#FBF9F5',
+          clusterBorder: '#E6E0D5',
+          edgeLabelBackground: '#FAF9F6',
+          titleColor: '#68625B',
         },
       });
       return module;

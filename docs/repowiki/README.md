@@ -48,7 +48,7 @@ items:
     source: skills/lumine-harness/src/harness/core/phase-router.ts#suggestHarnessPhases
   - label: Lumine 阅读器
     value: "3 核心视图"
-    hint: 项目知识 / 方案与计划 / 变更透视（离线 ELK 构图）
+    hint: 项目知识 / 方案与计划 / 变更透视（离线 Mermaid 图解）
     tone: good
     source: skills/lumine-harness/src/browser/reader.tsx#ReaderApp
   - label: 支持宿主
@@ -61,9 +61,9 @@ items:
 ## 第一次来，按你的目标直接进入
 
 - **我想知道项目改造完之后，平时在 Agent 里怎么用**：先读 [Lumine 协作开发指南](guides/Lumine协作开发指南.md)（3 种真实提需求起手式、单对话顺滑推进、弹性把关与小修/排查），再看 [常用表达与 Lumine 阅读器](guides/常用指令与阅读器.md)。
-- **我准备把 Lumine 接入自己的业务项目（或升级已有项目）**：直接看 [首次接入、升级与可回滚迁移](architecture/首次接入、升级与可回滚迁移.md#first-adoption)，照着第一句话先生成迁移提案，确认后再落地。
-- **我想了解产品全貌与阅读器体验**：看 [Lumine 阅读器与规划闭环](features/Lumine阅读器与规划闭环.md)。
-- **我要维护 Lumine Harness 源码仓库**：必读 [仓库协作约定](../../AGENTS.md) 与 [架构演进教训与反膨胀设计宪章](guides/架构演进教训与反膨胀设计宪章.md)，再深入 [Core、构建分发与多仓根解析](architecture/Core、构建分发与多仓根解析.md)。
+- **我准备把 Lumine 接入自己的业务项目（或升级已有项目）**：直接看 [接入升级与迁移机制](architecture/接入升级与迁移机制.md#first-adoption)，照着第一句话先生成迁移提案，确认后再落地。
+- **我想了解产品全貌与阅读器体验**：看 [阅读器与规划闭环](features/阅读器与规划闭环.md)。
+- **我要维护 Lumine Harness 源码仓库**：必读 [仓库协作约定](../../AGENTS.md) 与 [架构演进与反膨胀宪章](guides/架构演进与反膨胀宪章.md)，再深入 [构建分发与多仓架构](architecture/构建分发与多仓架构.md)。
 
 <a id="workflow-knowledge"></a>
 ## 一项功能怎样从想法沉淀为长期知识
@@ -79,7 +79,7 @@ flowchart LR
   R --> K["升格进 repowiki/features/\n整包归档 + Change Lens"]
 ```
 
-`specs/` 记清楚产品做成什么样，`design/` 让界面先看再做，`tasks/` 记清楚分几步改哪些文件，`validation/` 保留实测证据，`docs/repowiki/features/` 告诉后来的人今天系统怎么工作。机制细节见 [四个 Skill 与弹性工作流](architecture/四个Skill与弹性工作流.md) 与 [无状态验收与停止门禁](architecture/无状态验收与停止门禁.md)。
+`specs/` 记清楚产品做成什么样，`design/` 让界面先看再做，`tasks/` 记清楚分几步改哪些文件，`validation/` 保留实测证据，`docs/repowiki/features/` 告诉后来的人今天系统怎么工作。机制细节见 [Skill 体系与工作流](architecture/Skill体系与工作流.md) 与 [无状态验收与停止门禁](architecture/无状态验收与停止门禁.md)。
 
 ```lumine-view
 version: 1

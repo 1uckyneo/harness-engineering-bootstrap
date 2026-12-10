@@ -284,6 +284,81 @@ test("wiki audit emits non-blocking DIAGRAM_DENSE_UNLAYERED warning for dense un
 		});
 	}
 });
+test("wiki audit emits non-blocking DOC_NAME_AWKWARD warning only for zh-CN non-README docs matching objective naming signals", () => {
+	const makeProject = (locale) => {
+		const root = mkdtempSync(path.join(os.tmpdir(), `lumine-name-audit-${locale}-`));
+		mkdirSync(path.join(root, ".lumine"), { recursive: true });
+		mkdirSync(path.join(root, "docs/repowiki/architecture"), { recursive: true });
+		mkdirSync(path.join(root, "docs/repowiki/guides"), { recursive: true });
+		mkdirSync(path.join(root, "src"), { recursive: true });
+		writeFileSync(path.join(root, "src/app.ts"), "export const app = true;\n");
+		writeFileSync(path.join(root, ".lumine/root.json"), JSON.stringify({
+			schemaVersion: 2,
+			kind: "lumine-root"
+		}));
+		writeFileSync(path.join(root, ".lumine/project.json"), JSON.stringify({
+			schemaVersion: 4,
+			workflowVersion: 3,
+			locale,
+			repositories: [{
+				id: "root",
+				path: "."
+			}],
+			wiki: {
+				root: "docs/repowiki",
+				watchScopes: []
+			}
+		}));
+		const doc = (id, title) => [
+			"---",
+			`id: ${id}`,
+			`title: ${title}`,
+			"summary: 命名审计测试用例。",
+			"question: 命名是否自然？",
+			"type: guide",
+			"---",
+			`# ${title}`,
+			"",
+			"正文说明，见 [app.ts](source://src/app.ts)。"
+		].join("\n");
+		writeFileSync(path.join(root, "docs/repowiki/README.md"), doc("overview", "项目总览与入口地图"));
+		writeFileSync(path.join(root, "docs/repowiki/architecture/Web工作台与双服务端宿主.md"), doc("web-host", "Web工作台与双服务端宿主"));
+		writeFileSync(path.join(root, "docs/repowiki/architecture/单仓拓扑与八包边界.md"), doc("mono-eight", "单仓拓扑与八包边界"));
+		writeFileSync(path.join(root, "docs/repowiki/guides/配置与部署与监控.md"), doc("multi-and", "配置与部署与监控"));
+		writeFileSync(path.join(root, "docs/repowiki/guides/开发规范.md"), doc("title-mismatch", "本地排障与日常运行手册"));
+		writeFileSync(path.join(root, "docs/repowiki/architecture/项目结构与包边界.md"), doc("clean-arch", "项目结构与包边界"));
+		writeFileSync(path.join(root, "docs/repowiki/guides/Lumine协作指南.md"), doc("clean-guide", "Lumine 协作指南"));
+		return root;
+	};
+	const zhRoot = makeProject("zh-CN");
+	const enRoot = makeProject("en");
+	try {
+		const zhAudit = auditKnowledge(zhRoot);
+		assert.equal(zhAudit.status, "passed");
+		const zhHits = zhAudit.issues.filter((i) => i.code === "DOC_NAME_AWKWARD");
+		assert.equal(zhHits.length, 4);
+		assert.ok(zhHits.every((i) => i.severity === "warning"));
+		const byDoc = new Map(zhHits.map((i) => [i.document, i.message]));
+		assert.match(byDoc.get("web-host") ?? "", /超过 12 字/);
+		assert.match(byDoc.get("mono-eight") ?? "", /数量词「八包」/);
+		assert.match(byDoc.get("multi-and") ?? "", /2 个「与」/);
+		assert.match(byDoc.get("title-mismatch") ?? "", /Jaccard/);
+		assert.equal(byDoc.has("overview"), false);
+		assert.equal(byDoc.has("clean-arch"), false);
+		assert.equal(byDoc.has("clean-guide"), false);
+		const enAudit = auditKnowledge(enRoot);
+		assert.equal(enAudit.issues.filter((i) => i.code === "DOC_NAME_AWKWARD").length, 0);
+	} finally {
+		rmSync(zhRoot, {
+			recursive: true,
+			force: true
+		});
+		rmSync(enRoot, {
+			recursive: true,
+			force: true
+		});
+	}
+});
 
 //#endregion
 export {  };

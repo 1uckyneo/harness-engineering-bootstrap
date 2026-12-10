@@ -19,13 +19,13 @@ description: 构建与维护面向人类深度理解的 RepoWiki（docs/repowiki
 - **正文文件名跟随项目语言**：当项目 `locale: zh-CN` 时，新建 `.md` 文件名默认使用简洁简体中文（如 `architecture/系统架构与模块边界.md`、`decisions/数据库选型.md`、`guides/本地开发指南.md`），仅保留 `README.md` 与必要技术专有名词。
 - **状态与配置外置**：所有文件与符号级指纹统一保存在 `.lumine/wiki.lock.json`，可选导航编排保存在 `.lumine/wiki-navigation.json`。
 
-## 高表现力写作与内置 ELK 架构图
+## 高表现力写作与离线 Mermaid 图解
 
 1. **极简 Frontmatter + 行内符号锚点**：每篇 `.md` 只保留 `id`、`title`、`summary`、`question`、`pillars` 等极简头信息，**严禁文末机器元数据块**；行内用 `[handleLogin](source://src/auth/login.ts#handleLogin)` 直达真实代码符号。
-2. **Mermaid 架构图 5 条构图铁律**（Lumine 阅读器永久内置离线 **ELK 正交总线引擎**，详规见 [建库与构图规范](references/建库与构图规范.md)）：
+2. **Mermaid 架构图 5 条构图铁律**（Lumine 阅读器内置离线 **Mermaid dagre 层次布局与圆滑曲线**，详规见 [建库与构图规范](references/建库与构图规范.md)）：
    - 按层级/边界使用 `subgraph` 分层，不把 8 个以上节点平铺顶层；
    - 剪除冗余传递边；单图 ≤ 12 节点；节点标签 ≤ 2 行且简短（≤ 42 字符）；实线 `-->` 主流向、虚线 `-.->` 辅助/异步关系。
-3. **默认展开的交互式画布（```` ```lumine-html ````）与 `lumine-view`**：无需注册表，自动注入离线 `LUMINE_CANVAS_UI_CSS` 样式 Token 与原子组件类，支持左图右步分栏、`codemap`、`decision`、`tabs`、`metrics`、`comparison`、`callout`（细则见 [阅读表达](references/阅读表达.md)）。
+3. **默认展开的交互式画布（```` ```lumine-html ````）与 `lumine-view`**：无需注册表，自动注入离线 `LUMINE_CANVAS_UI_CSS` 样式 Token 与原子组件类，支持图步联动（吸顶图解 + 滚动高亮）、`codemap`、`decision`、`tabs`、`metrics`、`comparison`、`callout`（细则见 [阅读表达](references/阅读表达.md)）。
 4. **纯 Markdown 5 色语义提示块**：使用 `> [!NOTE]` / `> [!TIP]` / `> [!IMPORTANT]` / `> [!WARNING]` / `> [!CAUTION]`，严禁手写内联 `<div style="...">`。
 
 ## 常用维护与阅读器命令

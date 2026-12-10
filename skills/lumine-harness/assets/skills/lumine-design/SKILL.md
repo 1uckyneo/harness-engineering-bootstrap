@@ -12,7 +12,7 @@ description: 为涉及界面、交互或视觉体验的变更制作离线可审�
 1. **多页 / 多态离线 HTML 原型（默认推荐，零外部插件依赖）**
    - 放置在 `docs/plans/<方案名称>/design/` 下，可包含任意多个 `.html` 文件（例如 `01-总览.html`、`02-编辑抽屉.html`、`03-空态与异常态.html`），也包括从外部工具导出的单文件自包含 `.html` 预览。
    - **严格离线自包含**：所有 CSS/JS 内联书写，**禁止引用任何外部 CDN**（确保在 Lumine 阅读器严格 CSP 沙箱及无网环境下稳定渲染）。
-   - 阅读器自动扫描 `design/*.html`，提供画板切换条、桌面 `100%` / 平板 `768px` / 手机 `390px` 响应式视口切换与全屏预览。
+   - 阅读器自动扫描 `design/*.html`，提供画板切换条、铺满舞台预览、查看源码、新标签页打开与全屏预览；如需手机端交互，可单独添加手机端画板文件（如 `02-手机端.html`）。
 2. **Open Artifacts 设计工程目录（可选，官方项目：[openartifactsai/open-artifacts](https://github.com/openartifactsai/open-artifacts)）**
    - 遵循 `references/open-artifact.md` 的零耦合协作边界：共享目录约定放在 `docs/plans/<方案名称>/design/open-artifacts/<名称>/`（向下兼容历史路径）。
    - **已安装 Open Artifacts 时**：创建、编辑、校验与导出 **100% 遵循本机已安装的 Open Artifacts 自身 `SKILL.md` 与工具动态返回的 `instructions`**，切勿套用过时格式。

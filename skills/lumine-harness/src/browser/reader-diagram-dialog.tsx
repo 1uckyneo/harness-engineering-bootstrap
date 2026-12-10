@@ -19,11 +19,11 @@ export default function DiagramDialog({ diagram, document: wikiDocument, locale,
   const [fitted, setFitted] = useState(false);
   const [scale, setScale] = useState(1);
   const t = (key: string) => translate(locale, key);
-  const fit = (initial = false) => {
+  const fit = () => {
     const bounds = viewport.current?.getBoundingClientRect();
     if (!bounds) return;
-    const next = Math.max(initial ? .9 : .05, Math.min((bounds.width - 48) / box.width, (bounds.height - 48) / box.height, 1.5));
-    transform.current?.setTransform(initial ? Math.max(24, (bounds.width - box.width * next) / 2) : (bounds.width - box.width * next) / 2, (bounds.height - box.height * next) / 2, next, 0);
+    const next = Math.max(.05, Math.min((bounds.width - 48) / box.width, (bounds.height - 48) / box.height, 1.5));
+    transform.current?.setTransform((bounds.width - box.width * next) / 2, (bounds.height - box.height * next) / 2, next, 0);
     setFitted(true);
   };
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function DiagramDialog({ diagram, document: wikiDocument, locale,
     });
     return () => { alive = false; };
   }, [diagram, locale]);
-  useEffect(() => { if (ready) fit(true); }, [box, ready]);
+  useEffect(() => { if (ready) fit(); }, [box, ready]);
   return <ModalOverlay className="reader-overlay" isOpen isDismissable onOpenChange={(open) => { if (!open) onClose(); }}><Modal className="diagram-dialog"><Dialog aria-labelledby="diagram-dialog-title">
     <header className="dialog-header"><Heading slot="title" id="diagram-dialog-title">{diagram.title}</Heading><Button className="icon-button" aria-label={t('close')} onPress={onClose}><X size={20} /></Button></header>
     <div className="dialog-tools diagram-controls">

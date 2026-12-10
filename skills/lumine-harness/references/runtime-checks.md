@@ -8,7 +8,7 @@
 ./.lumine/cli verify                     # 一键核检：健康 + RepoWiki + 方案包 + 脏 UI taste + verify.commands
 ./.lumine/cli check health               # 核对项目根、配置、AGENTS 规范入口链接与分发完整性
 ./.lumine/cli plan check                 # 核对 docs/plans/ 设计引用与防 AI 提前代填人工验收约束
-./.lumine/cli wiki audit                 # 审计 9 大支柱、符号锚点、ELK 构图清晰度与文字墙
+./.lumine/cli wiki audit                 # 审计 9 大支柱、符号锚点、中文命名、构图清晰度与文字墙
 ./.lumine/cli wiki lens --range working  # 追踪当前工作区改动到变动符号与受影响 RepoWiki 页面
 ./.lumine/cli adapter check current      # 检查当前宿主配置与真实运行观察证据
 ./.lumine/cli adapter status selected    # 汇总已选宿主的静态就绪与被动运行证据

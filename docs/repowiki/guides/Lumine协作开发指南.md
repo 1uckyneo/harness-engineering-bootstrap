@@ -85,7 +85,7 @@ flowchart LR
 ### 1. 涉及界面：按项目情况选一种设计预览
 
 当页面布局或交互有多种可能，可以直接说：
-- **先看独立交互原型（默认最省心）**：“这个配置页交互有点复杂，先给我画两版页面原型对比一下，包括空态和报错态。”Agent 会自动调用 `lumine-design` 在 `design/` 生成零外链的离线 HTML 原型，你在 **Lumine 阅读器**里可以切换桌面 / 平板 / 手机视口直接体验。
+- **先看独立交互原型（默认最省心）**：“这个配置页交互有点复杂，先给我画两版页面原型对比一下，包括空态和报错态。”Agent 会自动调用 `lumine-design` 在 `design/` 生成零外链的离线 HTML 原型，你在 **Lumine 阅读器**里可以铺满舞台直接交互或全屏体验。
 - **用项目真实组件搭原位页面**：“直接用项目现有的组件和主题搭这个页面，先接假数据，我想先试试编辑和保存失败的效果。”确认后再接真实接口。
 - **使用 Open Artifacts 多画板协作**：团队如果安装了 [Open Artifacts](https://github.com/openartifactsai/open-artifacts)，共享目录放在 `docs/plans/<方案名称>/design/open-artifacts/<名称>/`；没装插件的实现同学无需安装，直接看写回 `specs/` 的交互结论与目录源文件即可接力（细则见 [Open Artifacts 团队协作边界](../../../skills/lumine-harness/assets/skills/lumine-design/references/open-artifact.md)）。
 

@@ -1,6 +1,6 @@
 # Lumine Harness
 
-English | [简体中文](README.zh-CN.md) | **v3.5.0** | [![skills.sh](https://skills.sh/b/1uckyneo/lumine-harness)](https://skills.sh/1uckyneo/lumine-harness)
+English | [简体中文](README.zh-CN.md) | **v3.6.0** | [![skills.sh](https://skills.sh/b/1uckyneo/lumine-harness)](https://skills.sh/1uckyneo/lumine-harness)
 
 Lumine Harness is a **project-level engineering workflow framework for humans and coding agents**. As AI writes code faster than humans can inspect line by line, it solves three core bottlenecks: **aligning specs and architecture before coding, reviewing change impact quickly after edits, and keeping living project knowledge in sync with the codebase**. Across Codex, Antigravity, Trae, Qoder, OpenCode, and DeepSeek Harness, it keeps 100% pure-Markdown RepoWiki docs, pre-code specs and prototypes, phased task blueprints, and objective verification gates inside your repository—paired with a zero-dependency offline **RepoWiki Reader** (combining RepoWiki, Plans & Tasks, and Change Lens in one local view, also called Lumine Reader).
 
@@ -40,7 +40,7 @@ Start with whatever you already have—no rigid prompt template required:
 
 See the full walkthrough in [Collaboration Guide (in Chinese)](docs/repowiki/guides/Lumine协作开发指南.md) and [Stage Handoff Guide](skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md).
 
-Explore a live archived example in this repository: [Lumine v3 archived plan overview](docs/plans/archive/lumine-workbench-v3/specs/README.md), [multi-board HTML prototypes](docs/plans/archive/lumine-workbench-v3/design/01-workbench-overview.html), [task blueprint](docs/plans/archive/lumine-workbench-v3/tasks/01-阅读器与减重任务.md), [layered acceptance & live screenshot](docs/plans/archive/lumine-workbench-v3/validation/README.md), and the promoted feature doc in [RepoWiki features](docs/repowiki/features/Lumine阅读器与规划闭环.md) (in Chinese).
+Explore a live archived example in this repository: [Lumine v3 archived plan overview](docs/plans/archive/lumine-workbench-v3/specs/README.md), [multi-board HTML prototypes](docs/plans/archive/lumine-workbench-v3/design/01-workbench-overview.html), [task blueprint](docs/plans/archive/lumine-workbench-v3/tasks/01-阅读器与减重任务.md), [layered acceptance & live screenshot](docs/plans/archive/lumine-workbench-v3/validation/README.md), and the promoted feature doc in [RepoWiki features](docs/repowiki/features/阅读器与规划闭环.md) (in Chinese).
 
 ## Where files live & the 4 everyday Skills
 
@@ -78,8 +78,8 @@ When you want a visual review of living docs, plans, prototypes, or diff impact,
 > [!TIP]
 > Reader commands are the one place to use the explicit brand name **Lumine Reader** (or **RepoWiki Reader**), so generic business domain phrases like “knowledge base” are never hijacked. Every other development task works with plain natural language.
 
-- **RepoWiki**: 100% pure-Markdown pages + inline `source://path#symbol` code drawer + single `.lumine/wiki.lock.json` symbol-level lockfile, bundled with an offline **ELK orthogonal bus diagram engine**, open-by-default `lumine-html` interactive canvases, wide split-pane diagrams + steps, swimlane `codemap`, ADR `decision` cards, and quality audits (`wiki audit`).
-- **Plans & Tasks**: multi-document switchers for `specs/`, `tasks/` (with per-file progress badges and aggregated progress bar), and `validation/`, native 5-color GFM Alerts and `[NEW]/[MODIFY]/[DELETE]` badges; clicking `../design/...` links opens the Interactive Design Stage (`100% / 768px / 390px` viewports, fullscreen, and `← Return`); the Acceptance tab surfaces the live `cli verify` receipt, pending human sign-off banner, and screenshot gallery.
+- **RepoWiki**: 100% pure-Markdown pages + inline `source://path#symbol` code drawer + single `.lumine/wiki.lock.json` symbol-level lockfile, bundled with offline **Mermaid dagre diagrams** (smooth curves), open-by-default `lumine-html` interactive canvases, scroll-synced sticky diagram + steps walkthroughs, swimlane `codemap`, ADR `decision` cards, and quality audits (`wiki audit`).
+- **Plans & Tasks**: multi-document switchers for `specs/`, `tasks/` (with per-file progress badges and aggregated progress bar), and `validation/`, native 5-color GFM Alerts and `[NEW]/[MODIFY]/[DELETE]` badges; clicking `../design/...` links opens the full-width Interactive Design Stage (source view, open in new tab, fullscreen, and `← Return`); the Acceptance tab surfaces the live `cli verify` receipt, pending human sign-off banner, and screenshot gallery.
 - **Change Lens**: inspect uncommitted edits, the last `git pull` (`ORIG_HEAD..HEAD`), or the last 1 / 5 Git commits—mapping changed symbols directly to affected RepoWiki pages. Reader assets are shared externally from the installed Skill package by default to keep target repositories lean.
 
 ## Getting started
@@ -108,7 +108,7 @@ Open your coding agent at the repository root (or the common parent directory co
 
 > Use lumine-harness to inspect this project, with English as the primary language. Show me which files you would create, change, or preserve and how I could recover them.
 
-Review the generated Migration Proposal (boundaries, language, host adapters, backups, plus opt-in suggestions for `verify.commands` and a project-tailored `dev-servers` Skill when local dev services are detected), then approve it to apply. [Adoption, upgrade & rollback guide (in Chinese)](docs/repowiki/architecture/首次接入、升级与可回滚迁移.md)
+Review the generated Migration Proposal (boundaries, language, host adapters, backups, plus opt-in suggestions for `verify.commands` and a project-tailored `dev-servers` Skill when local dev services are detected), then approve it to apply. [Adoption, upgrade & rollback guide (in Chinese)](docs/repowiki/architecture/接入升级与迁移机制.md)
 
 ## Hosts & upgrades
 
@@ -123,4 +123,4 @@ npx skills update lumine-harness -g -y
 npx skills add https://gitee.com/thrulife2gether/lumine-harness.git -g -y
 ```
 
-[Explore Lumine’s RepoWiki (in Chinese)](docs/repowiki/README.md) | [Maintainer guide (in Chinese)](AGENTS.md) | [Project docs index (in Chinese)](docs/index.md) | [Anti-bloat design charter (in Chinese)](docs/repowiki/guides/架构演进教训与反膨胀设计宪章.md) | [MIT license](LICENSE)
+[Explore Lumine’s RepoWiki (in Chinese)](docs/repowiki/README.md) | [Maintainer guide (in Chinese)](AGENTS.md) | [Project docs index (in Chinese)](docs/index.md) | [Anti-bloat design charter (in Chinese)](docs/repowiki/guides/架构演进与反膨胀宪章.md) | [MIT license](LICENSE)

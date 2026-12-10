@@ -7,7 +7,7 @@ import type { ChangeLensReport, CoverageMap, Diagram, EditorialNavigation, Knowl
 import type { LatestVerifySummary, PlanPackage } from '../harness/core/plans-manager.ts';
 import { coverageSummary, shouldResetProject, splitReference } from '../harness/wiki/reader-model.ts';
 import {
-  api, copyText, decode, documentHref, documentMetaParts, download, evidenceHref, fetchDocumentData, fetchLensData, fetchPlansData, fetchRelatedData, homeHref, isStaticMode, loadStaticBootstrap, parseEvidence, withoutEvidence, sourceTitle, formatDate, safeRead, safeWrite, translate, type BlueprintPayload, type Catalog,
+  api, copyText, decode, documentHref, documentMetaParts, download, evidenceHref, fetchDocumentData, fetchLensData, fetchPlansData, fetchRelatedData, homeHref, isStaticMode, loadStaticBootstrap, parseEvidence, pillarLabel, withoutEvidence, sourceTitle, formatDate, safeRead, safeWrite, translate, type BlueprintPayload, type Catalog,
   type CatalogDocument, type ReaderBlueprint, type ReaderConfig, type RelatedResult, type EvidencePanel,
 } from './reader-common.ts';
 import { MarkdownBody } from './reader-markdown.tsx';
@@ -92,9 +92,22 @@ function EditorialSidebar({ data, route, locale, onSection, onDocument }: {
   const t = (key: string) => translate(locale, key);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const firstSection = data.navigation.groups.find((group) => group.id === 'understand')?.sections[0]?.id;
+  const overviewDoc = data.navigation.overview ? data.catalog.find((doc) => doc.id === data.navigation.overview) : undefined;
   return <nav className="editorial-nav" aria-label={t('tree')}>
-    {data.navigation.groups.map((group) => !!group.sections.length && <section key={group.id} aria-label={t(group.id)}>
+    {data.navigation.groups.map((group) => (!!group.sections.length || (group.id === 'understand' && !!overviewDoc)) && <section key={group.id} aria-label={t(group.id)}>
       <h2>{t(group.id)}</h2>
+      {group.id === 'understand' && overviewDoc && (
+        <div className="nav-section nav-overview-entry">
+          <a
+            className="nav-section-link"
+            href={documentHref(overviewDoc.id)}
+            aria-current={route.kind === 'doc' && route.id === overviewDoc.id ? 'page' : undefined}
+            onClick={(event) => { event.preventDefault(); onDocument(overviewDoc.id); }}
+          >
+            {t('overviewNav')}
+          </a>
+        </div>
+      )}
       {group.sections.map((section) => {
         const docs = documentsFor(section, data.catalog);
         const active = route.kind === 'section' && route.id === section.id;
@@ -103,9 +116,6 @@ function EditorialSidebar({ data, route, locale, onSection, onDocument }: {
         return <div className="nav-section" key={section.id}>
           <div className="nav-section-heading"><a className="nav-section-link" href={sectionHref(section.id)} aria-current={active ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onSection(section.id); }}>{section.title}</a>{!!docs.length && <button className="nav-section-toggle" aria-label={`${t('sectionToggle')} ${section.title}`} aria-expanded={expand} onClick={() => setExpanded((previous) => ({ ...previous, [section.id]: !expand }))}><span aria-hidden="true">{expand ? '−' : '+'}</span></button>}</div>
           {expand && !!docs.length && <ul>{(preview ? docs.slice(0, 5) : docs).map((doc) => <li key={doc.id}><a href={documentHref(doc.id)} aria-current={route.kind === 'doc' && route.id === doc.id ? 'page' : undefined} onClick={(event) => { event.preventDefault(); onDocument(doc.id); }}>{doc.title}</a></li>)}{preview && docs.length > 5 && <li><a href={sectionHref(section.id)} onClick={(event) => { event.preventDefault(); onSection(section.id); }}>{t('browse')}</a></li>}</ul>}
-          {!expand && group.id === 'operate' && docs.some((doc) => doc.normativeScope) && <ul>
-            {docs.filter((doc) => doc.normativeScope).slice(0, 2).map((doc) => <li key={doc.id}><a href={documentHref(doc.id)} onClick={(event) => { event.preventDefault(); onDocument(doc.id); }}>{doc.title}</a></li>)}
-          </ul>}
         </div>;
       })}
     </section>)}
@@ -124,9 +134,9 @@ function DocumentEntries({ docs, locale, onDocument }: {
   </li>)}</ul>;
 }
 
-function HomeView({ data, projectId, locale, onSearch, onSection, onDocument, onCopy }: {
+function HomeView({ data, projectId, locale, onSection, onDocument, onCopy }: {
   data: Bootstrap; projectId: string | null; locale: Locale;
-  onSearch: () => void; onSection: (id: string) => void; onDocument: (id: string) => void; onCopy: (value: string) => void;
+  onSection: (id: string) => void; onDocument: (id: string) => void; onCopy: (value: string) => void;
 }) {
   const t = (key: string) => translate(locale, key);
   const projectName = projectTitle(data) || t('unknownProject');
@@ -143,12 +153,11 @@ function HomeView({ data, projectId, locale, onSearch, onSection, onDocument, on
     <section className="home-hero">
       <h1>{projectName}</h1>
       {overview?.summary && <p>{overview.summary}</p>}
-      <div className="hero-actions">
-        {overview && <a className="primary" href={documentHref(overview.id)} onClick={(event) => { event.preventDefault(); onDocument(overview.id); }}>{t('overview')}</a>}
-        <button onClick={onSearch}>{t('search')} <kbd aria-hidden="true">/</kbd></button>
-      </div>
+      {overview && <div className="hero-actions">
+        <a className="primary" href={documentHref(overview.id)} onClick={(event) => { event.preventDefault(); onDocument(overview.id); }}>{t('overview')}</a>
+      </div>}
     </section>
-    {data.blueprint && <details className="pillar-overview"><summary><strong>{t('pillarOverview')}</strong><span className="meta-tags"><span>{data.blueprint.summary.coveredRequiredPillars}/{data.blueprint.summary.requiredPillars} {t('pillarCovered')}</span>{data.auditSummary ? <><span>{data.auditSummary.codemapDocs} {locale === 'zh-CN' ? '份架构映射' : 'codemaps'}</span><span>{data.auditSummary.decisionDocs} {locale === 'zh-CN' ? '份决策记录' : 'ADRs'}</span></> : null}</span></summary>
+    {data.blueprint && <details className="pillar-overview"><summary><strong>{t('pillarOverview')}</strong><span className="meta-tags"><span>{t('requiredPillarsLabel')} {data.blueprint.summary.coveredRequiredPillars}/{data.blueprint.summary.requiredPillars} {t('pillarCovered')}</span>{data.auditSummary ? <><span>{data.auditSummary.codemapDocs} {locale === 'zh-CN' ? '份架构映射' : 'codemaps'}</span><span>{data.auditSummary.decisionDocs} {locale === 'zh-CN' ? '份决策记录' : 'ADRs'}</span></> : null}</span></summary>
       {!!data.blueprint.stack.length && <div className="pillar-stack">{data.blueprint.stack.slice(0, 12).map((item) => <span key={`${item.name}-${item.source}`}>{item.name} <code>{item.version}</code></span>)}</div>}
       <div className="pillar-grid">{data.blueprint.pillars.map((pillar) => {
         const statusKey = pillar.status === 'covered' ? 'pillarCovered' : pillar.status === 'partial' ? 'pillarPartial' : pillar.status === 'not_applicable' ? 'pillarNA' : 'pillarMissing';
@@ -293,7 +302,7 @@ function DocumentView({ doc, data, locale, projectId, fragment, onDocument, onTo
           )}
           {!!doc.pillars?.length && (
             <div className="doc-cockpit-pillars">
-              {doc.pillars.map((pillar) => <span key={pillar} className="doc-pillar-chip">{pillar}</span>)}
+              {doc.pillars.map((pillar) => <span key={pillar} className="doc-pillar-chip">{pillarLabel(locale, pillar)}</span>)}
             </div>
           )}
           {doc.sources.length > 0 && (
@@ -620,7 +629,7 @@ function ReaderApp() {
   const showWikiRail = inWikiArea;
   return <CodeReadingContext.Provider value={readCode}>
     <a className="skip-link" href="#workspace">{t('skip')}</a>
-    <div className={`app-shell ${menuOpen ? 'menu-open' : ''} ${focusReading && showWikiRail ? 'focus-reading' : ''}`}>
+    <div className={`app-shell ${menuOpen ? 'menu-open' : ''} ${focusReading && route.kind === 'doc' ? 'focus-reading' : ''}`}>
       <header className="topbar">
         <div className="topbar-left">
           <button ref={menuButton} className="mobile-menu icon-button" aria-label={t('menu')} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu size={20} /></button>
@@ -636,7 +645,7 @@ function ReaderApp() {
         </nav>
         <div className="top-actions">
           <button className="top-search" onClick={onSearch}><Search size={15} aria-hidden="true" />{t('search')} <kbd aria-hidden="true">/</kbd></button>
-          {showWikiRail && <button className="icon-button focus-toggle" aria-pressed={focusReading} aria-label={locale === 'zh-CN' ? focusReading ? '退出专注阅读' : '专注阅读' : focusReading ? 'Leave focus reading' : 'Focus reading'} title={locale === 'zh-CN' ? '专注阅读' : 'Focus reading'} onClick={() => setFocusReading((value) => !value)}>{focusReading ? <PanelLeftOpen size={18} /> : <Focus size={18} />}</button>}
+          {route.kind === 'doc' && <button className="icon-button focus-toggle" aria-pressed={focusReading} aria-label={locale === 'zh-CN' ? focusReading ? '退出专注阅读' : '专注阅读' : focusReading ? 'Leave focus reading' : 'Focus reading'} title={locale === 'zh-CN' ? '专注阅读' : 'Focus reading'} onClick={() => setFocusReading((value) => !value)}>{focusReading ? <PanelLeftOpen size={18} /> : <Focus size={18} />}</button>}
           <button className="icon-button" aria-label={refreshing ? t('loading') : t('refresh')} title={t('refresh')} onClick={() => void loadBootstrap(true)} disabled={refreshing}><RefreshCw size={16} className={refreshing ? 'is-refreshing' : ''} /></button>
           <button onClick={() => { const next = locale === 'en' ? 'zh-CN' : 'en'; setLocale(next); const key = projectKey(projectId, 'ui-locale'); if (key) safeWrite(key, next); }} aria-label={locale === 'en' ? 'Switch interface language: 中文' : '切换界面语言：English'}>{locale === 'en' ? '中文' : 'English'}</button>
         </div>
@@ -666,7 +675,7 @@ function ReaderApp() {
             {chunkStale && <div className="status-panel warning" role="alert"><span>{t('readerUpdated')}</span><button onClick={() => location.reload()}>{t('reloadReader')}</button></div>}
             {projectNotice && <div className="status-panel" role="status">{projectNotice}<button onClick={() => setProjectNotice('')}>{t('close')}</button></div>}
             {bootstrapError && <div className="status-panel error" role="alert">{bootstrapError}<button onClick={() => void loadBootstrap()}>{t('retry')}</button></div>}
-            {route.kind === 'home' && <HomeView data={data} projectId={projectId} locale={locale} onSearch={onSearch} onSection={onSection} onDocument={onDocument} onCopy={onCopy} />}
+            {route.kind === 'home' && <HomeView data={data} projectId={projectId} locale={locale} onSection={onSection} onDocument={onDocument} onCopy={onCopy} />}
             {route.kind === 'plans' && <PlansView plans={data.plans} latestVerify={data.latestVerify} selectedSlug={route.slug} locale={locale} onSelectSlug={onPlans} onDirectSource={onDirectSource} />}
             {route.kind === 'lens' && <LensView locale={locale} onDocument={onDocument} onDirectSource={onDirectSource} />}
             {route.kind === 'search' && <SearchView key={projectId ?? 'unregistered'} locale={locale} projectId={projectId} catalog={data.catalog} initialQuery={route.query} legacyCollection={route.legacyCollection} onDocument={onDocument} onCopy={onCopy} />}

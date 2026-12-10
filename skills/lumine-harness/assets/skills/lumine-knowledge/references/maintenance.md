@@ -2,7 +2,7 @@
 
 ## 一、唯一真源与持久化边界
 
-- **100% 纯净 Markdown 目录**：`docs/repowiki/` 下只放 `.md` 文件，极简 Frontmatter + 行内 `[标签](source://path#symbol)` + `mermaid`（ELK 正交布局）+ `lumine-view` + 默认展开的 `lumine-html`。
+- **100% 纯净 Markdown 目录**：`docs/repowiki/` 下只放 `.md` 文件，极简 Frontmatter + 行内 `[标签](source://path#symbol)` + `mermaid`（离线 dagre 层次图解）+ `lumine-view` + 默认展开的 `lumine-html`。
 - **单一锁文件**：所有文件与符号级指纹统一保存在 `.lumine/wiki.lock.json`；同一源码文件修改无关函数时不误触发过期。
 - **可选导航配置**：`.lumine/wiki-navigation.json` 定义首页 `overview`、三大阅读分区（`understand` / `operate` / `reference`）与 AGENTS 授权规范列表 `norms`（兼容回退读取旧路径，新建一律写入 `.lumine/wiki-navigation.json`）。
 - **隐私与边界**：严守 `.gitignore` 与排除规则，绝不把凭据、密钥、私有路径或 `.lumine/local/` 中的本机态写入共享 RepoWiki。

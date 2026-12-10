@@ -92,7 +92,7 @@ const dictionary: Record<Locale, Record<string, string>> = {
     understand: '理解项目', operate: '开发与运行', reference: '查找与核实',
     moreDetail: '更多说明', table: '表格，可横向滚动', home: '项目首页', knowledge: '仓库知识', search: '搜索知识', tree: '知识目录', contents: '本页导航',
     relatedDocuments: '关联文档', specs: '产品方案', plans: '执行计划', validation: '验证记录', maintenance: '知识维护',
-    browse: '浏览全部知识', overview: '阅读项目概览', topics: '知识主题', continue: '继续阅读',
+    browse: '浏览全部知识', overview: '阅读项目概览', overviewNav: '项目总览', topics: '知识主题', continue: '继续阅读',
     projectLibrary: 'Lumine 阅读器', intro: '从项目全貌理解机制，沿着来源核实结论。',
     queryPlaceholder: '搜索功能、流程或开发规范…', searchPrompt: '搜索知识库',
     allDocuments: '全体文档', wikiOnly: '仅仓库知识', filters: '筛选', clearFilters: '清除筛选',
@@ -119,7 +119,7 @@ const dictionary: Record<Locale, Record<string, string>> = {
     copiedReference: '复制引用', copyLocation: '复制完整定位', copyPathLine: '复制 path:line', copyEdit: '复制修订指令',
     symbolMissing: '声明的符号在当前源码中未找到，已降级展示文件顶部。',
     staticSnapshot: '静态快照模式', exportedAt: '导出时间',
-    pillarOverview: '9 大知识支柱与健康全景', pillarCovered: '已覆盖', pillarPartial: '部分覆盖', pillarMissing: '待补齐', pillarNA: '不适用',
+    pillarOverview: '知识支柱与健康全景', requiredPillarsLabel: '必选支柱', pillarCovered: '已覆盖', pillarPartial: '部分覆盖', pillarMissing: '待补齐', pillarNA: '不适用',
     readerUpdated: '阅读器资源已更新，请刷新页面以载入最新脚本。',
     exportMarkdown: '导出 Markdown', exportMermaid: '导出 Mermaid', exportSvg: '导出 SVG',
     viewMermaid: '查看 Mermaid 源码', copyMermaid: '复制 Mermaid 源码', diagram: '图解', openDiagram: '放大图解',
@@ -158,7 +158,6 @@ const dictionary: Record<Locale, Record<string, string>> = {
     openArtifactFilesTitle: '目录内可读文件（点击在源码抽屉中查看）',
     openArtifactNoFiles: '该目录暂未发现可读文本或标记文件。',
     openRoute: '新窗口打开路由', componentSource: '查看组件源码',
-    viewportDesktop: '桌面 100%', viewportTablet: '平板 768px', viewportMobile: '手机 390px',
     viewHtmlSource: '查看源码', openInNewTab: '新标签页打开', previewFrameLabel: '离线 HTML 预览',
     fullscreen: '全屏预览', exitFullscreen: '退出全屏', collapse: '收起', expand: '展开',
     acId: 'AC 编号', acSummary: '验收标准', acAutomated: '自动化测试', acRuntime: '运行/实机', acKnowledge: '知识同步', acHuman: '人类验收',
@@ -169,6 +168,7 @@ const dictionary: Record<Locale, Record<string, string>> = {
     lensSynced: '已同步', lensPendingSync: '待同步', lensNoChanges: '当前范围内没有检测到源码或配置变更。',
     lensCleanWorkingHint: '当前工作区没有未提交改动。', lensSwitchPulled: '查看上次拉取更新', lensSwitchLast1: '查看最近 1 个 Git Commit',
     lensTechChanges: '技术栈与关键配置变化', lensUnmapped: '尚未被 Wiki 覆盖的改动源码',
+    lensChangedFilesList: '本次改动文件', lensUnmatchedChanges: '这些改动没有命中已登记的知识页或源码符号。',
     quickJump: '快速跳源码', coreQuestion: '本页核心问题',
   },
   en: {
@@ -179,7 +179,7 @@ const dictionary: Record<Locale, Record<string, string>> = {
     understand: 'Understand the project', operate: 'Develop and operate', reference: 'Find and verify',
     moreDetail: 'More detail', table: 'Scrollable table', home: 'Project home', knowledge: 'Repo Wiki', search: 'Search knowledge', tree: 'Knowledge tree', contents: 'On this page',
     relatedDocuments: 'Related documents', specs: 'Product specs', plans: 'Execution plans', validation: 'Validation record', maintenance: 'Knowledge maintenance',
-    browse: 'Browse all knowledge', overview: 'Read the project overview', topics: 'Topics', continue: 'Continue reading',
+    browse: 'Browse all knowledge', overview: 'Read the project overview', overviewNav: 'Project overview', topics: 'Topics', continue: 'Continue reading',
     projectLibrary: 'Lumine Reader', intro: 'Understand the system from its map, then follow the sources behind each conclusion.',
     queryPlaceholder: 'Search features, workflows or engineering standards…', searchPrompt: 'Search the wiki',
     allDocuments: 'All documents', wikiOnly: 'Repo Wiki only', filters: 'Filters', clearFilters: 'Clear filters',
@@ -206,7 +206,7 @@ const dictionary: Record<Locale, Record<string, string>> = {
     copiedReference: 'Copy reference', copyLocation: 'Copy full location', copyPathLine: 'Copy path:line', copyEdit: 'Copy revision prompt',
     symbolMissing: 'The declared symbol was not found in the source file; showing the top of the file instead.',
     staticSnapshot: 'Static snapshot', exportedAt: 'Exported',
-    pillarOverview: '9 Knowledge Pillars & Health Overview', pillarCovered: 'Covered', pillarPartial: 'Partial', pillarMissing: 'Missing', pillarNA: 'N/A',
+    pillarOverview: 'Knowledge Pillars & Health Overview', requiredPillarsLabel: 'Required pillars', pillarCovered: 'Covered', pillarPartial: 'Partial', pillarMissing: 'Missing', pillarNA: 'N/A',
     readerUpdated: 'Reader assets were updated. Reload to load the latest scripts.',
     exportMarkdown: 'Export Markdown', exportMermaid: 'Export Mermaid', exportSvg: 'Export SVG',
     viewMermaid: 'View Mermaid source', copyMermaid: 'Copy Mermaid source', diagram: 'Diagram', openDiagram: 'Open diagram',
@@ -245,7 +245,6 @@ const dictionary: Record<Locale, Record<string, string>> = {
     openArtifactFilesTitle: 'Readable files in folder (click to inspect in source drawer)',
     openArtifactNoFiles: 'No readable text or markup files discovered in this folder.',
     openRoute: 'Open route', componentSource: 'Inspect component source',
-    viewportDesktop: 'Desktop 100%', viewportTablet: 'Tablet 768px', viewportMobile: 'Mobile 390px',
     viewHtmlSource: 'View source', openInNewTab: 'Open in new tab', previewFrameLabel: 'Offline HTML Preview',
     fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen', collapse: 'Collapse', expand: 'Expand',
     acId: 'AC ID', acSummary: 'Acceptance Criterion', acAutomated: 'Automated', acRuntime: 'Runtime', acKnowledge: 'Knowledge', acHuman: 'Human',
@@ -256,6 +255,7 @@ const dictionary: Record<Locale, Record<string, string>> = {
     lensSynced: 'Synced', lensPendingSync: 'Needs sync', lensNoChanges: 'No source or config changes detected in this range.',
     lensCleanWorkingHint: 'Working tree has no uncommitted edits.', lensSwitchPulled: 'Inspect last pull', lensSwitchLast1: 'Inspect last Git commit',
     lensTechChanges: 'Tech stack & config deltas', lensUnmapped: 'Changed source files not yet covered by Wiki',
+    lensChangedFilesList: 'Changed files', lensUnmatchedChanges: 'These changes did not match any registered RepoWiki pages or tracked source symbols.',
     quickJump: 'Quick code jump', coreQuestion: 'Core question',
   },
 };
@@ -266,14 +266,67 @@ export function formatDate(locale: Locale, value: string | null | undefined): st
 }
 export function typeLabel(locale: Locale, type: string): string {
   const labels: Record<string, [string, string]> = {
-    architecture: ['系统架构', 'Architecture'], mechanism: ['实现机制', 'Mechanism'],
-    'product-spec': ['产品方案', 'Product spec'], 'exec-plan': ['执行计划', 'Execution plan'],
-    business: ['业务机制', 'Business flow'], 'business-flow': ['业务流程', 'Business flow'],
-    solution: ['技术方案', 'Technical solution'], 'technical-solution': ['技术方案', 'Technical solution'],
-    convention: ['工程约定', 'Convention'], stack: ['技术栈', 'Technology'],
-    spec: ['产品方案', 'Product spec'], plan: ['执行计划', 'Execution plan'],
+    overview: ['项目总览', 'Overview'],
+    architecture: ['系统架构', 'Architecture'],
+    mechanism: ['实现机制', 'Mechanism'],
+    structure: ['项目结构', 'Structure'],
+    features: ['核心功能', 'Features'],
+    feature: ['核心功能', 'Feature'],
+    'data-model': ['数据模型', 'Data model'],
+    interfaces: ['接口契约', 'Interfaces'],
+    operations: ['开发与运行', 'Operations'],
+    standard: ['工程规范', 'Engineering standard'],
+    'engineering-standard': ['工程规范', 'Engineering standard'],
+    policy: ['工程规范', 'Policy'],
+    guide: ['操作指南', 'Guide'],
+    'engineering-guide': ['操作指南', 'Guide'],
+    decision: ['架构决策', 'Decision'],
+    decisions: ['架构决策', 'Decision'],
+    'domain-language': ['领域术语', 'Domain language'],
+    example: ['示例', 'Example'],
+    'engineering-example': ['示例', 'Example'],
+    scenario: ['业务场景', 'Scenario'],
+    history: ['历史记录', 'History'],
+    'product-spec': ['产品方案', 'Product spec'],
+    'exec-plan': ['执行计划', 'Execution plan'],
+    business: ['业务机制', 'Business flow'],
+    'business-flow': ['业务流程', 'Business flow'],
+    solution: ['技术方案', 'Technical solution'],
+    'technical-solution': ['技术方案', 'Technical solution'],
+    convention: ['工程约定', 'Convention'],
+    stack: ['技术栈', 'Technology'],
+    spec: ['产品方案', 'Product spec'],
+    plan: ['执行计划', 'Execution plan'],
   };
   return labels[type]?.[locale === 'zh-CN' ? 0 : 1] ?? type;
+}
+export function pillarLabel(locale: Locale, pillar: string): string {
+  const labels: Record<string, [string, string]> = {
+    overview: ['项目总览', 'Overview'],
+    structure: ['项目结构', 'Structure'],
+    'tech-stack': ['技术栈', 'Tech Stack'],
+    architecture: ['系统架构', 'Architecture'],
+    features: ['核心功能', 'Features'],
+    'data-model': ['数据模型', 'Data Model'],
+    interfaces: ['接口契约', 'Interfaces'],
+    decisions: ['架构决策', 'Decisions'],
+    operations: ['开发与规范', 'Operations'],
+  };
+  return labels[pillar]?.[locale === 'zh-CN' ? 0 : 1] ?? pillar;
+}
+export function changeKindLabel(locale: Locale, change: string): string {
+  const labels: Record<string, [string, string]> = {
+    added: ['新增', 'added'],
+    modified: ['修改', 'modified'],
+    removed: ['删除', 'removed'],
+    deleted: ['删除', 'deleted'],
+    unmapped: ['未覆盖', 'unmapped'],
+  };
+  return labels[change]?.[locale === 'zh-CN' ? 0 : 1] ?? change;
+}
+export function repoLabel(locale: Locale, repo: string): string {
+  if (repo === 'project' || repo === 'root') return locale === 'zh-CN' ? '当前项目' : 'Current project';
+  return repo;
 }
 export function decode(value: string): string { try { return decodeURIComponent(value); } catch { return value; } }
 export function safeRead(key: string): string { try { return sessionStorage.getItem(key) ?? ''; } catch { return ''; } }

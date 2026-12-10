@@ -12,7 +12,7 @@ Do not lock designs to a single `prototype.html`. Choose or combine any of the t
 1. **Multi-Board Offline HTML Prototypes (default, zero external plugin dependency)**
    - Store any number of `.html` files under `docs/plans/<plan-name>/design/` (e.g., `01-overview.html`, `02-drawer.html`, `03-empty-and-error.html`), including standalone single-file `.html` exports from external tools.
    - **Strictly self-contained offline HTML**: inline CSS/JS with zero external CDN URLs so prototypes render cleanly under Lumine Reader's strict sandbox CSP.
-   - Lumine Reader auto-discovers `design/*.html` with board tabs, `100% / 768px / 390px` responsive viewport switches, and fullscreen preview.
+   - Lumine Reader auto-discovers `design/*.html` with board tabs, full-width preview, source inspection, open-in-new-tab, and fullscreen preview; add a dedicated mobile board file (e.g., `02-mobile.html`) when mobile flows need review.
 2. **Open Artifacts Project Folders (optional, canonical repo: [openartifactsai/open-artifacts](https://github.com/openartifactsai/open-artifacts))**
    - Follow `references/open-artifact.md` for zero-coupling handoff boundaries: place shared folders under `docs/plans/<plan-name>/design/open-artifacts/<name>/` (legacy paths remain compatible).
    - **When Open Artifacts is installed**: follow the installed Open Artifacts `SKILL.md` and live tool `instructions` 100% for authoring, checking, and exporting—never rely on frozen third-party format details.

@@ -394,7 +394,7 @@ export function parseDocument(markdown: string, relative: string, collection: Co
     let candidateId = baseId;
     let suffix = 2;
     while (meta.sources.some((s) => s.id === candidateId)) candidateId = `${baseId}-${suffix++}`;
-    const cleanTitle = fallbackTitle?.trim() || (parsed.symbol ? `${path.posix.basename(parsed.path)} · ${parsed.symbol}` : path.posix.basename(parsed.path));
+    const cleanTitle = fallbackTitle?.trim() || (parsed.symbol ? `${path.posix.basename(parsed.path)}#${parsed.symbol}` : path.posix.basename(parsed.path));
     meta.sources.push({
       id: candidateId,
       repoId: parsed.repoId,
@@ -440,7 +440,7 @@ export function parseDocument(markdown: string, relative: string, collection: Co
     let block: ReturnType<typeof parseViewBlock>;
     try { block = parseViewBlock(fence.value); } catch { continue; }
     if (block.type === 'codemap') {
-      for (const item of block.items) attachToSection(fence.line, ensureSource(item.source, `${item.layer} · ${item.role}`, item.symbol));
+      for (const item of block.items) attachToSection(fence.line, ensureSource(item.source, `${item.layer}：${item.role}`, item.symbol));
     } else if (block.type === 'decision' || block.type === 'callout') {
       if (block.source) attachToSection(fence.line, ensureSource(block.source, block.title));
     } else if (block.type === 'code') {
@@ -508,7 +508,7 @@ export function parseDocument(markdown: string, relative: string, collection: Co
       : (enclosing?.sources.length ? [...enclosing.sources] : meta.sources.slice(0, 4).map((s) => s.id));
     return {
       id: diagramId,
-      title: text(entry?.title, titleComment ?? enclosing?.title ?? `${title} · ${index + 1}`),
+      title: text(entry?.title, titleComment ?? enclosing?.title ?? `${title} (${index + 1})`),
       caption: text(entry?.caption, captionComment ?? enclosing?.title ?? title),
       sources: derivedSources,
       code: entryMatch.code

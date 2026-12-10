@@ -1,6 +1,6 @@
 # Lumine Harness
 
-[English](README.md) | 简体中文 | **当前版本 v3.5.0** | [![skills.sh](https://skills.sh/b/1uckyneo/lumine-harness)](https://skills.sh/1uckyneo/lumine-harness)
+[English](README.md) | 简体中文 | **当前版本 v3.6.0** | [![skills.sh](https://skills.sh/b/1uckyneo/lumine-harness)](https://skills.sh/1uckyneo/lumine-harness)
 
 Lumine Harness 是**面向人和编程 Agent 的项目级工程协作框架**，解决 AI 编码提速后，**开工前需求与架构难对齐、改完代码难快速审查影响面、项目知识与决策难以随代码沉淀**的问题。无论你使用 Codex、Antigravity、Trae、Qoder、OpenCode 还是 DeepSeek Harness，它都会把 100% 纯 Markdown 的 RepoWiki 项目现状、开工前方案与原型、分阶段任务蓝图和客观验证门禁留在仓库里，并配套一套零依赖、本地离线的 **RepoWiki 阅读器**（内置项目知识、方案与计划、代码变更透视三视图，本地也称 Lumine 阅读器）。
 
@@ -40,7 +40,7 @@ Lumine Harness 是**面向人和编程 Agent 的项目级工程协作框架**，
 
 更完整的自然对话脚本与实战细节，见 [Lumine 协作开发指南](docs/repowiki/guides/Lumine协作开发指南.md) 与 [阶段交接指南](skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md)。
 
-举个真实样例：可以查看本仓归档的 [Lumine v3 方案包总览](docs/plans/archive/lumine-workbench-v3/specs/README.md)、[两板 HTML 交互原型](docs/plans/archive/lumine-workbench-v3/design/01-workbench-overview.html)、[任务蓝图](docs/plans/archive/lumine-workbench-v3/tasks/01-阅读器与减重任务.md) 与 [分层验收及实机截图](docs/plans/archive/lumine-workbench-v3/validation/README.md)，以及已升格进知识库的 [Lumine 阅读器与规划闭环](docs/repowiki/features/Lumine阅读器与规划闭环.md)。
+举个真实样例：可以查看本仓归档的 [Lumine v3 方案包总览](docs/plans/archive/lumine-workbench-v3/specs/README.md)、[两板 HTML 交互原型](docs/plans/archive/lumine-workbench-v3/design/01-workbench-overview.html)、[任务蓝图](docs/plans/archive/lumine-workbench-v3/tasks/01-阅读器与减重任务.md) 与 [分层验收及实机截图](docs/plans/archive/lumine-workbench-v3/validation/README.md)，以及已升格进知识库的 [阅读器与规划闭环](docs/repowiki/features/阅读器与规划闭环.md)。
 
 ## 产物落在哪里与四个 Skill 分工
 
@@ -78,8 +78,8 @@ docs/
 > [!TIP]
 > 只有启停阅读器时需要带上“**Lumine 阅读器**”（或“卢米安阅读器 / RepoWiki 阅读器”）品牌前缀，避免与教育、内容类业务项目自身的“知识库”功能重名冲突。其他开发对话一律按自然语言说即可。
 
-- **项目知识（RepoWiki）**：100% 纯 Markdown + 行内 `source://path#symbol` 源码抽屉 + 单一 `.lumine/wiki.lock.json` 符号指纹基线，内置离线 **ELK 正交总线架构图**、默认展开的 `lumine-html` 交互画布、宽屏左图右步分栏、泳道 `codemap`、ADR 决策卡与质量审计（`wiki audit`）。
-- **方案与计划（Plans & Tasks）**：切换阅读 `specs/`、`tasks/`（自动汇总多文件进度）与 `validation/`，原生渲染 5 色 GFM Alerts 与 `[NEW]/[MODIFY]/[DELETE]` 文件徽章；点 `../design/...` 链接一键跳入带 `100% / 768px / 390px` 视口切换的设计舞台与「← 返回」；「分层验收」页实时展示最近一次 `cli verify` 回执与实机截图画廊。
+- **项目知识（RepoWiki）**：100% 纯 Markdown + 行内 `source://path#symbol` 源码抽屉 + 单一 `.lumine/wiki.lock.json` 符号指纹基线，内置离线 **Mermaid 图解（dagre 层次布局与圆滑曲线）**、默认展开的 `lumine-html` 交互画布、图步联动（吸顶图解 + 滚动高亮）、泳道 `codemap`、ADR 决策卡与质量审计（`wiki audit`）。
+- **方案与计划（Plans & Tasks）**：切换阅读 `specs/`、`tasks/`（自动汇总多文件进度）与 `validation/`，原生渲染 5 色 GFM Alerts 与 `[NEW]/[MODIFY]/[DELETE]` 文件徽章；点 `../design/...` 链接一键跳入铺满宽度的互动设计舞台（查看源码、新标签页打开、全屏与「← 返回」）；「分层验收」页实时展示最近一次 `cli verify` 回执与实机截图画廊。
 - **变更透视（Change Lens）**：查看「未提交改动 / 上次拉取（`ORIG_HEAD..HEAD`）/ 最近 1 或 5 个 Commit」动了哪些导出符号、波及哪几篇 RepoWiki，告别 AI 黑盒改代码。阅读器静态资源默认由 Skill 包外置共享，不增加业务仓库体积。
 
 ## 开始使用
@@ -108,7 +108,7 @@ npx skills add https://gitee.com/thrulife2gether/lumine-harness.git -g
 
 > 用 lumine-harness 检查这个项目，采用中文优先。先给我看准备新增、修改和保留哪些文件，以及怎样恢复。
 
-Agent 会先生成一份迁移提案（Migration Proposal），列明语言、宿主 Adapter、新增/保留/备份清单，并在探测到项目验证命令或前后端开发服务时，提议配置 `verify.commands` 或按需生成专属 `dev-servers` Skill。你核对确认后，再让它按提案落地。[首次接入、升级与可回滚迁移](docs/repowiki/architecture/首次接入、升级与可回滚迁移.md)
+Agent 会先生成一份迁移提案（Migration Proposal），列明语言、宿主 Adapter、新增/保留/备份清单，并在探测到项目验证命令或前后端开发服务时，提议配置 `verify.commands` 或按需生成专属 `dev-servers` Skill。你核对确认后，再让它按提案落地。[接入升级与迁移机制](docs/repowiki/architecture/接入升级与迁移机制.md)
 
 ## 多宿主与升级
 
@@ -123,4 +123,4 @@ npx skills update lumine-harness -g -y
 npx skills add https://gitee.com/thrulife2gether/lumine-harness.git -g -y
 ```
 
-Lumine 中文写作“[卢米安](https://www.zhihu.com/people/thrulife2gether)”。[浏览本仓 RepoWiki](docs/repowiki/README.md) | [维护者约定](AGENTS.md) | [项目资料导航](docs/index.md) | [反膨胀设计宪章](docs/repowiki/guides/架构演进教训与反膨胀设计宪章.md) | [MIT 许可证](LICENSE)
+Lumine 中文写作“[卢米安](https://www.zhihu.com/people/thrulife2gether)”。[浏览本仓 RepoWiki](docs/repowiki/README.md) | [维护者约定](AGENTS.md) | [项目资料导航](docs/index.md) | [反膨胀设计宪章](docs/repowiki/guides/架构演进与反膨胀宪章.md) | [MIT 许可证](LICENSE)
