@@ -144,12 +144,17 @@ function DiagramFigure({ diagram, doc, catalog, locale, onOpen, onSource }: {
     const measureSticky = () => {
       if (!active) return;
       const fig = figureRef.current;
-      if (!fig || !fig.closest('.diagram-steps-split')) {
+      if (!fig || !fig.closest('.diagram-steps-split') || fig.querySelector('details[open]')) {
         setStickyDiagram(false);
         return;
       }
-      const height = fig.getBoundingClientRect().height;
-      setStickyDiagram(height > 0 && height <= window.innerHeight * 0.42);
+      const canvasHeight = target.getBoundingClientRect().height;
+      const figureHeight = fig.getBoundingClientRect().height;
+      setStickyDiagram(
+        canvasHeight > 0
+        && canvasHeight <= window.innerHeight * 0.4
+        && figureHeight <= window.innerHeight * 0.56
+      );
     };
     const mark = () => {
       for (const node of target.querySelectorAll<SVGGElement>('g.node')) {
@@ -165,10 +170,12 @@ function DiagramFigure({ diagram, doc, catalog, locale, onOpen, onSource }: {
       highlighted = detail.nodeIds.filter((id: unknown): id is string => typeof id === 'string');
       mark();
     };
+    const figEl = figureRef.current;
     window.addEventListener('lumine:diagram-focus', focus);
     window.addEventListener('resize', measureSticky);
+    figEl?.addEventListener('toggle', measureSticky, true);
     const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureSticky);
-    if (figureRef.current) resizeObserver?.observe(figureRef.current);
+    if (figEl) resizeObserver?.observe(figEl);
     const render = () => {
       void drawMermaid(target, diagram, locale).then(() => {
         if (!active) return;
@@ -181,6 +188,7 @@ function DiagramFigure({ diagram, doc, catalog, locale, onOpen, onSource }: {
       return () => {
         active = false;
         resizeObserver?.disconnect();
+        figEl?.removeEventListener('toggle', measureSticky, true);
         window.removeEventListener('resize', measureSticky);
         window.removeEventListener('lumine:diagram-focus', focus);
       };
@@ -193,6 +201,7 @@ function DiagramFigure({ diagram, doc, catalog, locale, onOpen, onSource }: {
       active = false;
       observer.disconnect();
       resizeObserver?.disconnect();
+      figEl?.removeEventListener('toggle', measureSticky, true);
       window.removeEventListener('resize', measureSticky);
       window.removeEventListener('lumine:diagram-focus', focus);
     };
