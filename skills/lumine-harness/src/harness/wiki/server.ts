@@ -35,6 +35,8 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
   const markerFile = containedPath(root, '.lumine/root.json', false);
   const marker = existsSync(markerFile) ? JSON.parse(readFileSync(markerFile, 'utf8')) as { projectId?: unknown } : {};
   const projectId = typeof marker.projectId === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}$/.test(marker.projectId) ? marker.projectId : null;
+  const canonicalRoot = (() => { try { return realpathSync(path.resolve(root)); } catch { return path.resolve(root); } })();
+  const rootHash = hash(canonicalRoot).slice(0, 16);
   const fonts = explainerFonts(assets);
   let origin = '';
 
@@ -65,7 +67,7 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
       }
       if (url.pathname === '/api/plans') {
         json(response, 200, {
-          plans: listPlanPackages(root, { includeArchived: true, includeLegacy: true }),
+          plans: listPlanPackages(root, { includeArchived: true }),
           latestVerify: readLatestVerifySummary(root)
         });
         return;
@@ -90,7 +92,7 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
         const relPath = (url.searchParams.get('path') ?? '').replace(/^\.\//, '');
         const pkg = findPlanPackage(root, planId);
         if (!pkg) throw new Error('PLAN_NOT_FOUND');
-        const pkgRootPrefix = pkg.rootPath.endsWith('.md') ? path.posix.dirname(pkg.rootPath) : pkg.rootPath;
+        const pkgRootPrefix = pkg.rootPath;
         if (!relPath || !(relPath === pkgRootPrefix || relPath.startsWith(`${pkgRootPrefix}/`)) || isExcluded(relPath)) {
           throw new Error('ASSET_NOT_ALLOWED');
         }
@@ -131,7 +133,7 @@ export async function serveWiki(root: string, options: { port?: number; assetsRo
         response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': presentation.csp, 'cache-control': 'no-cache' });
         response.end(request.method === 'HEAD' ? undefined : presentation.html); return;
       }
-      if (url.pathname === '/api/config') { json(response, 200, { locale: config.locale, projectId, displayName: project.displayName ?? null, repositories: config.repositories.map((repo) => ({ id: repo.id })), maxCards: config.maxCards }); return; }
+      if (url.pathname === '/api/config') { json(response, 200, { locale: config.locale, projectId, rootHash, displayName: project.displayName ?? null, repositories: config.repositories.map((repo) => ({ id: repo.id })), maxCards: config.maxCards }); return; }
       if (url.pathname === '/api/catalog') {
         const primary = inspectKnowledge(root, ['wiki', 'spec', 'plan'], { includeHistoricalWiki: true });
         json(response, 200, { issues: primary.issues, documents: primary.documents.map(({ markdown: _markdown, body: _body, diagrams, sections, ...document }) => ({ ...document, sections: sections.map(({ body: _sectionBody, ...section }) => section), diagrams: diagrams.map(({ code: _code, ...diagram }) => diagram) })) }); return;

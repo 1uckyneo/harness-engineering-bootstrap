@@ -66,10 +66,7 @@ async function exportWikiSite(root, outDir, options = {}) {
 	const audit = auditKnowledge(root);
 	const aliases = readDocumentAliases(root);
 	const lens = analyzeChangeLens(root);
-	const plans = listPlanPackages(root, {
-		includeArchived: true,
-		includeLegacy: true
-	});
+	const plans = listPlanPackages(root, { includeArchived: true });
 	const latestVerify = readLatestVerifySummary(root);
 	const exportedAt = new Date().toISOString();
 	const snapshotId = hash(JSON.stringify(allDocs.map((d) => [

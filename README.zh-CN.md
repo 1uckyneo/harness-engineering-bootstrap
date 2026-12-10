@@ -1,8 +1,8 @@
 # Lumine Harness
 
-[English](README.md) | 简体中文 | **当前版本 v3.4.0** | [![skills.sh](https://skills.sh/b/1uckyneo/lumine-harness)](https://skills.sh/1uckyneo/lumine-harness)
+[English](README.md) | 简体中文 | **当前版本 v3.5.0** | [![skills.sh](https://skills.sh/b/1uckyneo/lumine-harness)](https://skills.sh/1uckyneo/lumine-harness)
 
-Lumine Harness 是**面向人和编程 Agent 的项目级工程协作框架**，解决 AI 编程中“开黑盒改代码、需求越写越散、换个会话就失忆”的问题。无论你使用 Codex、Antigravity、Trae、Qoder、OpenCode 还是 DeepSeek Harness，Lumine 都会把 100% 纯 Markdown 的项目现状知识、开工前方案与原型、分阶段任务蓝图和实测证据留在仓库里，并配上一套零依赖离线的 **Lumine 阅读器**。
+Lumine Harness 是**面向人和编程 Agent 的项目级工程协作框架**，解决 AI 编码提速后，**开工前需求与架构难对齐、改完代码难快速审查影响面、项目知识与决策难以随代码沉淀**的问题。无论你使用 Codex、Antigravity、Trae、Qoder、OpenCode 还是 DeepSeek Harness，它都会把 100% 纯 Markdown 的 RepoWiki 项目现状、开工前方案与原型、分阶段任务蓝图和客观验证门禁留在仓库里，并配套一套零依赖、本地离线的 **RepoWiki 阅读器**（内置项目知识、方案与计划、代码变更透视三视图，本地也称 Lumine 阅读器）。
 
 **聊清方案（`specs/`） → 按需看原型（`design/` 并回写 `specs/`） → 拆任务蓝图（`tasks/`） → 实施验收并升格进 RepoWiki**
 
@@ -54,13 +54,12 @@ docs/
 │   ├── architecture/                      # 系统架构、模块关系与数据流
 │   ├── decisions/                         # 关键技术选型与架构决策（ADR）
 │   └── guides/                            # 开发、协作、运维与规范指南（zh-CN 默认中文文件名）
-└── plans/                                 # 开工前方案包（大需求用四目录，小改动可选单文件）
+└── plans/                                 # 开工前统一四目录方案包（明确小修与纯问答直接处理不建方案包）
     ├── <方案名称>/                         # 统一四目录方案包（单功能与多模块同构，扩展零重构）
     │   ├── specs/                         # README.md 薄总览 + <模块规格名>.md 规则、选型与 AC
     │   ├── design/                        # [涉及界面可选] 离线 HTML 原型或 design/open-artifacts/<名称>/
     │   ├── tasks/                         # README.md 批次索引 + <任务名>.md 分阶段文件级蓝图
     │   └── validation/                    # [按需] README.md 分层验收 + 实机截图/日志证据
-    ├── <方案名称>.md                       # [小改动可选] 轻量单文件方案
     └── archive/                           # 已交付并升格进 repowiki/features/ 后的历史归档
 ```
 

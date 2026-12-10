@@ -25,7 +25,7 @@ description: 规划产品或技术方案，承接自然对话中的零散需求�
     - `tasks/`：`README.md`（批次与进度索引表，严禁重复写 `- [ ]` 复选框）+ `<任务名>.md`（如 `tasks/01-数据结构与接口.md`，采用文件级实施蓝图写法，支持多阶段拆分）。
     - `design/`（按需）：离线多页 HTML 原型（`*.html`）或 [Open Artifacts](https://github.com/openartifactsai/open-artifacts) 设计工程目录（`design/open-artifacts/<名称>/`）。
     - `validation/`（按需）：`README.md`（分层验收记录）及实机截图、日志与专项验证文档（`*.md`）。
-- **轻量单文件方案（仅限极小改动）**：`docs/plans/<方案名称>.md`（`./.lumine/cli plan new <方案名称> --single`），把目标、选型、`- [ ]` 任务与验收标准写在一份文件里。
+- **不建方案包的场景**：明确的小范围修复、规则维护、纯问答或仅诊断直接处理，无需创建 `docs/plans/` 方案包。
 - **中文项目命名默认简体中文**：当项目 `locale: zh-CN` 时，`<方案名称>`、`specs/<模块规格名>.md` 与 `tasks/<任务名>.md` 默认使用简洁清晰的简体中文（仅保留 `README.md` 与必要技术专有名词，如 `SSE`、`OAuth`）。
 - 完整目录边界与写法规范见 [方案包与任务蓝图规范](references/spec-and-tasks.md)。
 
@@ -51,7 +51,7 @@ description: 规划产品或技术方案，承接自然对话中的零散需求�
 
 ```bash
 ./.lumine/cli plan list                            # 查看进行中方案包
-./.lumine/cli plan new <方案名称> --title "..."     # 创建标准四目录方案包（--single 创建单文件）
+./.lumine/cli plan new <方案名称> --title "..."     # 创建统一四目录方案包
 ./.lumine/cli plan show <方案名称>                  # 查看单个方案包结构、多任务文件进度与验收摘要
 ./.lumine/cli plan check                           # 检查设计引用与人工验收状态约束
 ./.lumine/cli plan archive <方案名称>               # 交付并升格至 RepoWiki 后整包归档至 docs/plans/archive/

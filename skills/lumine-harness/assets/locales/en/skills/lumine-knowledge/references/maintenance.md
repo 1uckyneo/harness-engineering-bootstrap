@@ -25,7 +25,7 @@ State is persisted in `.lumine/local/wiki/reader-server.json` (logs in `.lumine/
 ./.lumine/cli wiki serve [--port 4318]                    # Foreground mode for direct terminal log visibility
 ```
 
-Safety rules: bind only `127.0.0.1`; verify PID liveness and process ownership before stopping; never `pkill node` or kill unknown processes by port; report HTTP reachability separately from full browser visual verification.
+Safety rules: bind only `127.0.0.1`; serialize transitions with `.lumine/local/wiki/reader-server.lock.d`; verify ownership via `/api/config` `rootHash` and exact `--root` matching so `start`/`restart`/`stop` clean up unregistered same-project reader orphans and roll back timed-out spawns without ever touching other projects or unknown PIDs; report HTTP reachability separately from full browser visual verification.
 
 ## 3. Incremental Sync & Audit Loop
 

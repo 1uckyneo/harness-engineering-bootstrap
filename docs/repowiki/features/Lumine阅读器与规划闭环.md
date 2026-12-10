@@ -25,7 +25,7 @@ relations:
 Lumine Harness 将面向人的工程协作产物收口为两大高价值目录，并由 **Lumine 阅读器**（对 Agent 说“启动 Lumine 阅读器”或运行 `./.lumine/cli wiki reader start`）统一承载，覆盖开工前把关、改完核查与长期沉淀三个场景：
 
 1. **项目知识（`docs/repowiki/`）**：100% 纯 Markdown 活文档，按 `features/`、`architecture/`、`decisions/`、`guides/` 组织；所有文件与符号级指纹统一保存在 `.lumine/wiki.lock.json`，可选导航外置到 `.lumine/wiki-navigation.json`。
-2. **方案与计划（`docs/plans/`）**：统一四目录方案包 `docs/plans/<方案名称>/{specs/,design/,tasks/,validation/}`，由 [plans-manager.ts](source://skills/lumine-harness/src/harness/core/plans-manager.ts#listPlanPackages) 自动解析多规格文档、多阶段任务进度、设计画板与分层验收（极小改动可用单文件 `docs/plans/<方案名称>.md`）。
+2. **方案与计划（`docs/plans/`）**：统一四目录方案包 `docs/plans/<方案名称>/{specs/,design/,tasks/,validation/}`，由 [plans-manager.ts](source://skills/lumine-harness/src/harness/core/plans-manager.ts#listPlanPackages) 自动解析多规格文档、多阶段任务进度、设计画板与分层验收（明确小修与纯问答直接处理，不进入 `docs/plans/`）。
 3. **变更透视（Change Lens）**：由 [change-lens.ts](source://skills/lumine-harness/src/harness/wiki/change-lens.ts#analyzeChangeLens) 实时追踪「未提交改动 / 上次拉取更新（`ORIG_HEAD..HEAD`）/ 最近 1 个或 5 个 Git Commit」的源码变更，将变动符号直接映射到受影响的 RepoWiki 页面，并借助全局锁基线检出非 Agent 手动提交导致的文档漂移。
 
 ```mermaid
@@ -47,7 +47,7 @@ flowchart LR
 | 顶部视图 | 解决什么人机协作问题 | 关键交互体验 |
 | --- | --- | --- |
 | **项目知识（RepoWiki）** | 5 分钟看懂陌生项目或某模块现状 | 离线 ELK 正交架构图、宽屏左图右步分栏、默认展开 `lumine-html` 交互画布、行内 `source://path#symbol` 源码抽屉、离线静态导出（`wiki export`） |
-| **方案与计划（Plans & Tasks）** | 开工前审阅规格与原型，施工中看进度与验收 | 多规格/多任务文件切换条、进度微徽章、纯 Markdown 5 色 GFM Alerts、`[NEW]/[MODIFY]/[DELETE]` 文件徽章、`specs/` 一键跳入设计舞台（`100% / 768px / 390px` 视口）与「← 返回」、实时 `cli verify` 回执与截图画廊 |
+| **方案与计划（Plans & Tasks）** | 开工前审阅规格与原型，施工中看进度与验收 | 多规格/多任务文件切换条、进度微徽章、纯 Markdown 5 色 GFM Alerts、`[NEW]/[MODIFY]/[DELETE]` 文件徽章、`specs/` 一键跳入带点阵底衬与浏览器外框的设计舞台（`100% / 768px / 390px` 视口、查看源码、新标签页打开与「← 返回」）、实时 `cli verify` 回执与截图画廊 |
 | **变更透视（Change Lens）** | 告别 AI 一次改十几个文件的“黑盒焦虑” | 按工作区/拉取/提交范围列出增删改导出符号，区分已同步与待同步 RepoWiki，一键弹出源码对比 |
 
 ```lumine-view
@@ -63,7 +63,7 @@ items:
   - layer: 受控生命周期服务
     source: skills/lumine-harness/src/harness/wiki/reader-daemon.ts
     symbol: manageWikiReader
-    role: 提供 wiki reader start|stop|restart|status，核验 PID 归属并自动避让冲突端口
+    role: 提供 wiki reader start|stop|restart|status，按 rootHash 与精确 --root 隔离跨项目实例并清理同项目孤儿进程
   - layer: 只读回环 API
     source: skills/lumine-harness/src/harness/wiki/server.ts
     symbol: serveWiki

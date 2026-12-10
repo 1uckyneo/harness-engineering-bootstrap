@@ -477,7 +477,7 @@ function aggregateTasksSummary(docs) {
 		pending
 	} : undefined;
 }
-function readPackageDir(root, slug, dirRel, archived, legacy = false) {
+function readPackageDir(root, slug, dirRel, archived) {
 	const absDir = resolveProjectPath(root, dirRel, "plan package");
 	const readIf = (relName) => {
 		const file = path.join(absDir, relName);
@@ -653,7 +653,7 @@ function readPackageDir(root, slug, dirRel, archived, legacy = false) {
 		title,
 		summary,
 		status: normalizeStatus(parsed.meta.status, archived),
-		mode: legacy ? "legacy" : subSpecs.length > 0 || taskDocs.length > 1 ? "multi" : "package",
+		mode: subSpecs.length > 0 || taskDocs.length > 1 ? "multi" : "package",
 		archived,
 		updatedAt: new Date(latestMtime).toISOString(),
 		rootPath: dirRel,
@@ -679,46 +679,6 @@ function readPackageDir(root, slug, dirRel, archived, legacy = false) {
 		acceptance
 	};
 }
-function readSinglePlanFile(root, fileRel, archived, mode = "single") {
-	const abs = resolveProjectPath(root, fileRel, "plan document");
-	const markdown = readFileSync(abs, "utf8");
-	const { meta, body } = parseFrontmatter(markdown);
-	const slug = path.posix.basename(fileRel, ".md");
-	const id = typeof meta.id === "string" && meta.id.trim() ? meta.id.trim() : slug;
-	const title = typeof meta.title === "string" && meta.title.trim() ? meta.title.trim() : firstHeading(body, slug);
-	const summary = typeof meta.summary === "string" && meta.summary.trim() ? meta.summary.trim() : firstParagraph(body);
-	const designBoards = [];
-	extractDesignBoardsFromMarkdown(root, markdown, path.posix.dirname(fileRel), designBoards);
-	const acceptance = parseAcceptanceCriteria([markdown]);
-	const tasksSummary = parseTasksSummary(markdown);
-	return {
-		id,
-		slug,
-		title,
-		summary,
-		status: normalizeStatus(meta.status, archived),
-		mode,
-		archived,
-		updatedAt: new Date(statSync(abs).mtimeMs).toISOString(),
-		rootPath: fileRel,
-		specMarkdown: markdown,
-		specPath: fileRel,
-		subSpecs: [],
-		specDocs: [{
-			slug,
-			title,
-			path: fileRel,
-			markdown,
-			isOverview: true
-		}],
-		taskDocs: [],
-		...tasksSummary ? { tasksSummary } : {},
-		validationDocs: [],
-		validationAssets: [],
-		designBoards,
-		acceptance
-	};
-}
 function listPlanPackages(root, options = {}) {
 	const results = [];
 	const seenIds = new Set();
@@ -727,40 +687,21 @@ function listPlanPackages(root, options = {}) {
 		seenIds.add(pkg.id);
 		results.push(pkg);
 	};
-	const scanDir = (relDir, archived, legacy = false) => {
+	const scanDir = (relDir, archived) => {
 		const abs = path.resolve(root, relDir);
 		if (!existsSync(abs) || !statSync(abs).isDirectory()) return;
 		for (const entry of readdirSync(abs, { withFileTypes: true })) {
-			if (entry.isSymbolicLink() || entry.name.startsWith(".")) continue;
-			if (entry.isDirectory()) {
-				if (!archived && entry.name === "archive") continue;
-				pushUnique(readPackageDir(root, entry.name, path.posix.join(relDir, entry.name), archived, legacy));
-			} else if (entry.isFile() && entry.name.endsWith(".md") && !/^(?:index|README)\.md$/i.test(entry.name)) {
-				pushUnique(readSinglePlanFile(root, path.posix.join(relDir, entry.name), archived, legacy ? "legacy" : "single"));
-			}
+			if (entry.isSymbolicLink() || entry.name.startsWith(".") || !entry.isDirectory()) continue;
+			if (!archived && entry.name === "archive") continue;
+			pushUnique(readPackageDir(root, entry.name, path.posix.join(relDir, entry.name), archived));
 		}
 	};
-	scanDir("docs/plans", false, false);
-	if (options.includeArchived) scanDir("docs/plans/archive", true, false);
-	if (options.includeLegacy !== false) {
-		scanDir("docs/specs", false, true);
-		if (options.includeArchived) scanDir("docs/specs/archive", true, true);
-		for (const legacyDir of ["docs/product-specs", "docs/exec-plans/active"]) {
-			const abs = path.resolve(root, legacyDir);
-			if (!existsSync(abs) || !statSync(abs).isDirectory()) continue;
-			for (const entry of readdirSync(abs, { withFileTypes: true })) {
-				if (!entry.isFile() || !entry.name.endsWith(".md") || /^(?:index|README)\.md$/i.test(entry.name)) continue;
-				pushUnique(readSinglePlanFile(root, path.posix.join(legacyDir, entry.name), false, "legacy"));
-			}
-		}
-	}
+	scanDir("docs/plans", false);
+	if (options.includeArchived) scanDir("docs/plans/archive", true);
 	return results.sort((a, b) => Number(a.archived) - Number(b.archived) || b.updatedAt.localeCompare(a.updatedAt) || a.title.localeCompare(b.title));
 }
 function findPlanPackage(root, ref) {
-	const all = listPlanPackages(root, {
-		includeArchived: true,
-		includeLegacy: true
-	});
+	const all = listPlanPackages(root, { includeArchived: true });
 	return all.find((item) => item.id === ref || item.slug === ref || item.rootPath === ref) ?? null;
 }
 function readLatestVerifySummary(root) {
@@ -791,98 +732,6 @@ function createPlanPackage(root, slug, options = {}) {
 	const locale = options.locale ?? loadProjectConfig(root).locale;
 	const zh = locale === "zh-CN";
 	const title = options.title?.trim() || slug;
-	const mode = options.mode ?? "package";
-	if (mode === "single") {
-		const rel = `docs/plans/${slug}.md`;
-		const abs = resolveProjectPath(root, rel, "plan file");
-		if (existsSync(abs)) throw new Error(`PLAN_ALREADY_EXISTS:${rel}`);
-		mkdirSync(path.dirname(abs), { recursive: true });
-		const content = zh ? `---
-id: ${slug}
-title: ${title}
-summary: 明确本次变更的目标、关键技术选型、实施任务与分层验收标准。
-status: draft
----
-
-# ${title}
-
-## 目标与范围
-
-说明要解决的问题、涉及角色与关键边界。
-
-## 关键技术选型
-
-\`\`\`lumine-view
-version: 1
-id: tech-choice
-type: decision
-title: 方案取舍
-choice: 写明本次选定的技术方案
-alternatives:
-  - 备选方案 A
-rationale: 说明为什么选择该方案以及代价边界
-basis: documented
-\`\`\`
-
-## 实施任务
-
-- [ ] 任务一
-- [ ] 任务二
-
-## 分层验收
-
-### AC-001：核心行为可观察通过
-
-说明前提、动作与预期结果。
-
-- **AC-001**：自动化 pending · 运行 pending · 知识 na · 人工 pending — 待运行 \`./.lumine/cli verify\`
-` : `---
-id: ${slug}
-title: ${title}
-summary: Goal, key technical decisions, implementation tasks, and layered acceptance criteria.
-status: draft
----
-
-# ${title}
-
-## Goal & Scope
-
-Describe the problem, actors, and boundaries.
-
-## Key Technical Decisions
-
-\`\`\`lumine-view
-version: 1
-id: tech-choice
-type: decision
-title: Technical choice
-choice: Chosen technical approach
-alternatives:
-  - Alternative A
-rationale: Why this option fits best and its trade-offs
-basis: documented
-\`\`\`
-
-## Tasks
-
-- [ ] Task 1
-- [ ] Task 2
-
-## Layered Acceptance
-
-### AC-001: Observable core behavior passes
-
-Describe preconditions, actions, and observable outcome.
-
-- **AC-001**: automated pending · runtime pending · knowledge na · human pending — Pending \`./.lumine/cli verify\`
-`;
-		writeFileSync(abs, content, "utf8");
-		return {
-			path: rel,
-			files: [rel],
-			slug
-		};
-	}
 	const dirRel = `docs/plans/${slug}`;
 	const absDir = resolveProjectPath(root, dirRel, "plan package");
 	if (existsSync(absDir)) throw new Error(`PLAN_ALREADY_EXISTS:${dirRel}`);
@@ -992,11 +841,11 @@ Describe preconditions, actions, and expected observable results.
 `;
 	const tasksReadmeContent = zh ? `---
 id: ${slug}-tasks
-title: ${title} · 任务总览
+title: ${title}（任务总览）
 status: draft
 ---
 
-# ${title} · 任务总览
+# ${title}（任务总览）
 
 > [!NOTE]
 > 本文件只汇总实施批次导航与阶段进度；具体文件级变更蓝图与 \`- [ ]\` 勾选清单维护在各任务文件中。后续新增阶段或返修批次时直接平级新增 \`02-<任务名>.md\`。
@@ -1006,11 +855,11 @@ status: draft
 | 阶段 1 | [${title}实施任务](./${firstTaskName}) | 核心实现、自动化测试、实机验证与 RepoWiki 升格归档 |
 ` : `---
 id: ${slug}-tasks
-title: ${title} · Tasks Overview
+title: ${title} (Tasks Overview)
 status: draft
 ---
 
-# ${title} · Tasks Overview
+# ${title} (Tasks Overview)
 
 > [!NOTE]
 > Keep this file as a batch index; put detailed file-level change blueprints and \`- [ ]\` checklists in each task file. Add \`02-<task-name>.md\` alongside when new phases arise.
@@ -1096,11 +945,11 @@ State what this batch delivers and what must stay untouched.
 `;
 	const valContent = zh ? `---
 id: ${slug}-validation
-title: ${title} · 分层验收记录
+title: ${title}（分层验收记录）
 status: draft
 ---
 
-# ${title} · 分层验收记录
+# ${title}（分层验收记录）
 
 > [!NOTE]
 > 客观自动化结果以 \`./.lumine/cli verify\` 实时回执为准；人工验收项仅可由人类确认后填写，AI 严禁代填通过。
@@ -1110,11 +959,11 @@ status: draft
 | AC-001 | pending | pending | pending | pending | 待运行 ./.lumine/cli verify |
 ` : `---
 id: ${slug}-validation
-title: ${title} · Layered Acceptance Record
+title: ${title} (Layered Acceptance Record)
 status: draft
 ---
 
-# ${title} · Layered Acceptance Record
+# ${title} (Layered Acceptance Record)
 
 > [!NOTE]
 > Live automated results come from \`./.lumine/cli verify\`; human acceptance may only be marked approved after explicit human sign-off.
@@ -1138,7 +987,6 @@ function archivePlanPackage(root, ref) {
 	const pkg = findPlanPackage(root, ref);
 	if (!pkg) throw new Error(`PLAN_NOT_FOUND:${ref}`);
 	if (pkg.archived) throw new Error(`PLAN_ALREADY_ARCHIVED:${pkg.id}`);
-	if (pkg.mode === "legacy") throw new Error(`PLAN_LEGACY_READONLY:${pkg.id}`);
 	const fromAbs = resolveProjectPath(root, pkg.rootPath, "plan archive source");
 	const archiveBase = resolveProjectPath(root, "docs/plans/archive", "plan archive directory");
 	mkdirSync(archiveBase, { recursive: true });
@@ -1165,10 +1013,7 @@ function checkPlanPackages(root, targetRef) {
 		const found = findPlanPackage(root, targetRef);
 		if (!found) throw new Error(`PLAN_NOT_FOUND:${targetRef}`);
 		return [found];
-	})() : listPlanPackages(root, {
-		includeArchived: false,
-		includeLegacy: false
-	});
+	})() : listPlanPackages(root, { includeArchived: false });
 	const issues = [];
 	for (const pkg of packages) {
 		for (const board of pkg.designBoards) {
@@ -1224,7 +1069,7 @@ function checkPlanPackages(root, targetRef) {
 				}
 			}
 		}
-		if (!pkg.archived && pkg.mode !== "legacy") {
+		if (!pkg.archived) {
 			const combinedValidation = pkg.validationDocs.map((d) => d.markdown).join("\n");
 			const hasDocConfirm = Boolean(combinedValidation && HUMAN_CONFIRMATION_HINT.test(combinedValidation));
 			for (const row of pkg.acceptance) {

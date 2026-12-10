@@ -105,6 +105,8 @@ test("plans-manager discovers multi-module specs, HTML prototypes, Open Artifact
 		f.put("docs/plans/checkout-v2/validation/report.json", JSON.stringify({ passed: true }));
 		f.put("src/CheckoutPage.tsx", "export function CheckoutPage() { return null; }\n");
 		f.put("docs/plans/tiny-fix.md", "---\ntitle: 修复导出超时\nstatus: in-progress\n---\n# 修复导出超时\n\n- [x] 调大超时\n");
+		f.put("docs/specs/legacy-dir/specs/README.md", "# Legacy Spec Dir\n");
+		f.put("docs/product-specs/legacy-v2.md", "# Legacy v2 Spec\n");
 		f.put(".lumine/local/verify-receipt.json", JSON.stringify({
 			schemaVersion: 1,
 			ok: true,
@@ -119,7 +121,8 @@ test("plans-manager discovers multi-module specs, HTML prototypes, Open Artifact
 			}]
 		}));
 		const plans = listPlanPackages(f.root);
-		assert.equal(plans.length, 2);
+		assert.equal(plans.length, 1);
+		assert.equal(plans.some((p) => p.slug === "tiny-fix" || p.slug === "legacy-dir" || p.slug === "legacy-v2"), false);
 		const checkout = plans.find((p) => p.slug === "checkout-v2");
 		assert.equal(checkout.mode, "multi");
 		assert.equal(checkout.subSpecs.length, 1);
@@ -148,7 +151,7 @@ test("plans-manager discovers multi-module specs, HTML prototypes, Open Artifact
 		});
 		try {
 			const listRes = await fetch(`${server.url}/api/plans`).then((r) => r.json());
-			assert.equal(listRes.plans.length, 2);
+			assert.equal(listRes.plans.length, 1);
 			assert.equal(listRes.latestVerify?.ok, true);
 			const board = checkout.designBoards.find((b) => b.kind === "html-prototype");
 			const previewRes = await fetch(`${server.url}/api/plan-preview?plan=checkout-v2&board=${encodeURIComponent(board.id)}`);
@@ -165,7 +168,7 @@ test("plans-manager discovers multi-module specs, HTML prototypes, Open Artifact
 		}
 		const outDir = path.join(f.root, "dist-site");
 		const exp = await exportWikiSite(f.root, outDir, { assetsRoot: path.join(f.root, "reader") });
-		assert.equal(exp.plans, 2);
+		assert.equal(exp.plans, 1);
 		const created = createPlanPackage(f.root, "首版搜索升级", { title: "首版搜索升级" });
 		assert.equal(created.path, "docs/plans/首版搜索升级");
 		assert.ok(created.files.includes("docs/plans/首版搜索升级/specs/README.md"));

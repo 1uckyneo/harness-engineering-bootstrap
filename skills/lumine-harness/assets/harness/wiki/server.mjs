@@ -50,6 +50,14 @@ async function serveWiki(root, options = {}) {
 	const markerFile = containedPath(root, ".lumine/root.json", false);
 	const marker = existsSync(markerFile) ? JSON.parse(readFileSync(markerFile, "utf8")) : {};
 	const projectId = typeof marker.projectId === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}$/.test(marker.projectId) ? marker.projectId : null;
+	const canonicalRoot = (() => {
+		try {
+			return realpathSync(path.resolve(root));
+		} catch {
+			return path.resolve(root);
+		}
+	})();
+	const rootHash = hash(canonicalRoot).slice(0, 16);
 	const fonts = explainerFonts(assets);
 	let origin = "";
 	const server = createServer(async (request, response) => {
@@ -112,10 +120,7 @@ async function serveWiki(root, options = {}) {
 			}
 			if (url.pathname === "/api/plans") {
 				json(response, 200, {
-					plans: listPlanPackages(root, {
-						includeArchived: true,
-						includeLegacy: true
-					}),
+					plans: listPlanPackages(root, { includeArchived: true }),
 					latestVerify: readLatestVerifySummary(root)
 				});
 				return;
@@ -145,7 +150,7 @@ async function serveWiki(root, options = {}) {
 				const relPath = (url.searchParams.get("path") ?? "").replace(/^\.\//, "");
 				const pkg = findPlanPackage(root, planId);
 				if (!pkg) throw new Error("PLAN_NOT_FOUND");
-				const pkgRootPrefix = pkg.rootPath.endsWith(".md") ? path.posix.dirname(pkg.rootPath) : pkg.rootPath;
+				const pkgRootPrefix = pkg.rootPath;
 				if (!relPath || !(relPath === pkgRootPrefix || relPath.startsWith(`${pkgRootPrefix}/`)) || isExcluded(relPath)) {
 					throw new Error("ASSET_NOT_ALLOWED");
 				}
@@ -222,6 +227,7 @@ async function serveWiki(root, options = {}) {
 				json(response, 200, {
 					locale: config.locale,
 					projectId,
+					rootHash,
 					displayName: project.displayName ?? null,
 					repositories: config.repositories.map((repo) => ({ id: repo.id })),
 					maxCards: config.maxCards

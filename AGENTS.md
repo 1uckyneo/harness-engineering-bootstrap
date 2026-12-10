@@ -5,7 +5,6 @@
 - 本文件只约束 Lumine Harness 源码仓库本身。
 - 本文件不会被复制到采用 Lumine Harness 的目标工程。
 - 目标工程使用的入口模板是 `skills/lumine-harness/assets/root/AGENTS.md`。
-- `plugins/lumine-harness/skills/lumine-harness/assets/root/AGENTS.md` 是 Plugin wrapper 中的生成副本，禁止直接编辑。
 
 ## 仓库地图
 
@@ -13,10 +12,7 @@
 - `skills/lumine-harness/src/`：Harness Runtime、Adapter、CLI 和运行测试的 TypeScript 唯一源码。
 - `skills/lumine-harness/assets/harness/**/*.mjs`、`skills/lumine-harness/assets/opencode/plugins/harness.mjs`、`skills/lumine-harness/scripts/harness-manager.mjs`：由 TypeScript 构建生成的可分发运行产物，禁止直接编辑。
 - `skills/lumine-harness/src/adapter-launchers/`：宿主内联启动器的 TypeScript 与协议模板；`assets/codex/hooks.json`、`assets/antigravity/hooks.json`、`assets/qoder/settings.json`、`assets/trae/hooks.json`、`assets/harness/adapters/deepseek-harness/hooks.json` 由 Runtime 构建生成，禁止直接编辑。
-- `plugins/lumine-harness/`：Codex Plugin 分发包装；其中的 `skills/lumine-harness/` 由规范 Skill 同步生成，不是第二套实现。
-- `.agents/plugins/marketplace.json`：仓库级 Codex Marketplace 目录，只声明 Plugin 的发现和安装位置，不承载 Harness 工作流。
-- `scripts/sync-plugin-wrapper.sh`：从规范 Skill 重新生成 Plugin wrapper 中的 Skill。
-- `scripts/check-repo-sync.sh`：检查规范 Skill、Plugin wrapper、名称口径和公开说明没有漂移。
+- `scripts/check-repo-sync.sh`：检查规范 Skill、名称口径、版本号一致性和公开说明没有漂移。
 - `README.md`、`README.zh-CN.md`：面向使用者的英文和简体中文说明，关键能力、命令和限制必须保持一致。
 - `docs/adapter-compatibility.md`、`docs/adapter-compatibility.zh-CN.md`：Adapter 协议、静态就绪、运行证据、成熟度和失败模式的详细说明。
 - `SECURITY.md`：安全问题报告和目标工程迁移安全边界。
@@ -26,22 +22,18 @@
 - Skill 行为、参考资料、模板、Harness Core、四个日常 Skills 和 Adapter 只在 `skills/lumine-harness/` 中维护。
 - 宿主 `node -e` 配置由 `scripts/build-hook-configs.ts` 将 `src/adapter-launchers/` 协议模板与唯一 Node 预检逻辑编译生成；内联启动器不作为额外 `.mjs` 分发入口。
 - Runtime、Adapter、CLI 和运行测试必须修改 `skills/lumine-harness/src/` 下的 TypeScript 源码，再运行 `pnpm runtime:build` 生成 `.mjs`；不得直接修补生成产物。
-- 不要直接修改 `plugins/lumine-harness/skills/lumine-harness/` 下的任何文件；同步脚本会覆盖这些改动。
-- 修改规范 Skill 后必须执行：
+- 修改规范 Skill 或版本号后必须执行：
 
 ```bash
-bash scripts/sync-plugin-wrapper.sh
+bash skills/lumine-harness/scripts/check-skill-package.sh
 bash scripts/check-repo-sync.sh
 ```
-
-- Plugin manifest、图标、仓库地址等 Codex 分发元数据可以在 `plugins/lumine-harness/` 的对应元数据文件中维护，但不得写入公共 Harness Core。
-- `.agents/plugins/marketplace.json` 只维护 Marketplace 条目和分发策略，不复制 Skill、Hooks 或 Adapter 逻辑。
 
 ## 修改路由
 
 ### Skill、模板或工作流
 
-修改 `skills/lumine-harness/`，随后同步 Plugin wrapper。不要从某个已采用 Harness 的业务项目反向复制模板。
+修改 `skills/lumine-harness/`，随后运行校验脚本。不要从某个已采用 Harness 的业务项目反向复制模板。
 
 ### Adapter 或宿主能力
 
@@ -49,12 +41,6 @@ bash scripts/check-repo-sync.sh
 - 产品名称只用于真实协议、产品目录、兼容性说明和验证证据。
 - 同步更新中英文 Adapter 兼容性文档；README 只保留普通用户需要的能力摘要和入口链接。
 - 配置文件存在不等于产品端已经执行；没有真实 Hook、Skill 读取或续跑证据时，不得宣称完整兼容。
-
-### Plugin 分发
-
-- `plugins/lumine-harness/` 只负责 Codex Plugin 包装。
-- Plugin 和独立安装的 `lumine-harness` Skill 是同一 Skill 的两种安装方式，不得演变为两套行为。
-- 修改规范 Skill 后必须通过同步脚本更新 wrapper，不能在 wrapper 内单独修复行为。
 
 ### 用户文档
 
@@ -103,7 +89,6 @@ bash scripts/check-repo-sync.sh
 验证要求：
 
 - 英文和中文 README 的安装方式、工作流、命令和产品边界一致。
-- Plugin wrapper 与规范 Skill 完全一致。
 - 公共资产不存在具体模型绑定或产品固定执行主体。
 - Adapter 能力声明、实现、测试和公开说明一致。
 - TypeScript 是运行逻辑的唯一源码；生成的 `.mjs` 与源码和构建清单无漂移。

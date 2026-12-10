@@ -25,7 +25,7 @@ Users rarely name `lumine-plan` or recite internal folders like `docs/plans/` an
     - `tasks/`: `README.md` (thin batch index table; never duplicate `- [ ]` checkboxes) + `<task-name>.md` (phased file-level implementation blueprints, e.g. `01-core-api.md`).
     - `design/` (optional): offline multi-board HTML prototypes (`*.html`) or [Open Artifacts](https://github.com/openartifactsai/open-artifacts) folders (`design/open-artifacts/<name>/`).
     - `validation/` (optional): `README.md` layered acceptance record plus screenshots, logs, and additional `*.md` reports.
-- **Lightweight single-file plan (tiny changes only)**: `docs/plans/<plan-name>.md` (`./.lumine/cli plan new <plan-name> --single`).
+- **When to skip `docs/plans/`**: Handle small scoped fixes, rule maintenance, pure Q&A, and read-only diagnosis directly without creating a plan package.
 - See `references/spec-and-tasks.md` for full directory boundaries and authoring rules.
 
 ## Workflow Loop (Specs → Optional Design → Tasks, Smooth Single-Chat Flow)
@@ -50,7 +50,7 @@ Users rarely name `lumine-plan` or recite internal folders like `docs/plans/` an
 
 ```bash
 ./.lumine/cli plan list                             # List active plan packages
-./.lumine/cli plan new <plan-name> --title "..."    # Create a 4-folder package (--single for single file)
+./.lumine/cli plan new <plan-name> --title "..."    # Create a unified 4-folder plan package
 ./.lumine/cli plan show <plan-name>                 # Inspect package structure and multi-file task progress
 ./.lumine/cli plan check                            # Validate design links and human acceptance constraints
 ./.lumine/cli plan archive <plan-name>              # Archive to docs/plans/archive/ after promoting to RepoWiki

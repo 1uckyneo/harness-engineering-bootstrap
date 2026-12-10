@@ -28,7 +28,7 @@ relations:
 
 # Lumine Harness
 
-AI 写代码极快，但一换会话就失忆、改完十几个文件像开黑盒、需求越聊越散——Lumine Harness 把**项目现状知识（`docs/repowiki/`）**、**开工前方案与原型（`docs/plans/`）**以及**客观验证闭环（`./.lumine/cli verify`）**留在仓库里，并配上一套零依赖离线的 **Lumine 阅读器**。
+AI 编码越来越快，但开工前需求与架构难对齐、改完代码难快速审查影响面、项目知识与决策难以随代码沉淀——Lumine Harness 把**项目现状知识（`docs/repowiki/`）**、**开工前方案与原型（`docs/plans/`）**以及**客观验证闭环（`./.lumine/cli verify`）**留在仓库里，并配套一套零依赖、本地离线的 **RepoWiki 阅读器**（本地也称 **Lumine 阅读器**）。
 
 ```lumine-view
 version: 1

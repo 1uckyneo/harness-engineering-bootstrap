@@ -166,7 +166,7 @@ flowchart LR
 ## 四、Lumine 阅读器渲染与离线安全边界
 
 - **100% 离线高表现力渲染**：前端由 [ReaderApp](source://skills/lumine-harness/src/browser/reader.tsx#ReaderApp) 承载，默认内置离线 `@mermaid-js/layout-elk` 正交总线布局（`mergeEdges: true`）、原生 5 色 GFM Alerts、[InlineHtmlCanvas](source://skills/lumine-harness/src/browser/reader-article.tsx#InlineHtmlCanvas) 默认展开交互画布（`sandbox="allow-scripts"` 隔离，自动注入离线 `LUMINE_CANVAS_UI_CSS` Token）、Shiki 预计算高亮与离线分片中文字体，并支持 `./.lumine/cli wiki export --out dist` 导出零服务端静态站点。
-- **只读回环与安全边界**：`wiki serve` / `wiki reader start` 仅监听 `127.0.0.1` 回环地址，仅接受 GET/HEAD，校验 Host/Origin 与真实路径防符号链接逃逸，不提供写 API 或后台模型聊天。
+- **只读回环、跨项目隔离与防孤儿守卫**：`wiki serve` / `wiki reader start` 仅监听 `127.0.0.1` 回环地址，仅接受 GET/HEAD，校验 Host/Origin 与真实路径防符号链接逃逸，不提供写 API 或后台模型聊天；守护进程通过 `.lumine/local/wiki/reader-server.lock.d` 原子锁、`/api/config` 的单向 `rootHash` 与精确 `--root` 识别项目归属，确保同项目 `start`/`restart`/`stop` 自动回收未登记孤儿且绝不触碰其他项目实例。
 - **静态资源外置共享**：约 15 MB 离线字体与前端包默认通过 [resolveWikiReaderDir](source://skills/lumine-harness/src/harness/wiki/files.ts#resolveWikiReaderDir) 从已安装的 Skill 包共享复用，不复制进目标业务仓（仅离线隔离场景通过 `--bundle-reader` 内嵌）。
 
 ```lumine-view

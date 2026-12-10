@@ -553,29 +553,58 @@ function DesignPreviewPane({
         <div className="spec-iframe-shell">
           <header className="spec-iframe-toolbar">
             <div className="spec-iframe-meta">
-              <span className="spec-kind-badge">{boardKindLabel(active.kind, locale)}</span>
-              <strong>{active.label}</strong>
-              {active.filePath && <code>{active.filePath}</code>}
+              {active.filePath && (
+                <code className="spec-iframe-path" title={active.filePath}>{active.filePath}</code>
+              )}
             </div>
             <div className="spec-iframe-controls">
-              <div className="spec-viewport-group" role="group">
+              <div className="spec-viewport-group" role="group" aria-label={t('previewFrameLabel')}>
                 <button type="button" aria-pressed={viewport === '100%'} onClick={() => setViewport('100%')}>{t('viewportDesktop')}</button>
                 <button type="button" aria-pressed={viewport === '768px'} onClick={() => setViewport('768px')}>{t('viewportTablet')}</button>
                 <button type="button" aria-pressed={viewport === '390px'} onClick={() => setViewport('390px')}>{t('viewportMobile')}</button>
               </div>
-              <button type="button" onClick={() => setFullscreen((v) => !v)}>{t(fullscreen ? 'exitFullscreen' : 'fullscreen')}</button>
+              {active.filePath && !isStaticMode() && (
+                <button type="button" className="spec-stage-btn" onClick={() => onDirectSource('project', active.filePath!)}>
+                  {t('viewHtmlSource')}
+                </button>
+              )}
+              {previewSrc && (
+                <a className="spec-stage-link" href={previewSrc} target="_blank" rel="noopener noreferrer">
+                  {t('openInNewTab')} ↗
+                </a>
+              )}
+              <button type="button" className="spec-stage-btn" onClick={() => setFullscreen((v) => !v)}>
+                {t(fullscreen ? 'exitFullscreen' : 'fullscreen')}
+              </button>
             </div>
           </header>
+          {(active.note || !!active.states?.length) && (
+            <div className="spec-iframe-note">
+              {active.note && <span>{active.note}</span>}
+              {!!active.states?.length && (
+                <span className="spec-states-row">
+                  {active.states.map((st) => <span key={st} className="spec-state-chip">{st}</span>)}
+                </span>
+              )}
+            </div>
+          )}
           <div className="spec-iframe-stage">
             {previewSrc ? (
-              <iframe
-                key={`${plan.id}:${active.id}`}
-                title={active.label}
-                sandbox="allow-scripts"
-                referrerPolicy="no-referrer"
-                src={previewSrc}
-                style={{ width: viewport, height: fullscreen ? 'calc(100dvh - 140px)' : 640 }}
-              />
+              <div className="spec-iframe-frame" style={{ width: viewport }}>
+                <div className="spec-iframe-chrome" aria-hidden="true">
+                  <span className="spec-iframe-dots"><i /><i /><i /></span>
+                  <span className="spec-iframe-chrome-label">{active.label}</span>
+                  <span className="spec-iframe-chrome-size">{viewport}</span>
+                </div>
+                <iframe
+                  key={`${plan.id}:${active.id}`}
+                  title={active.label}
+                  sandbox="allow-scripts"
+                  referrerPolicy="no-referrer"
+                  src={previewSrc}
+                  style={{ height: fullscreen ? 'calc(100dvh - 178px)' : 'clamp(420px, 56dvh, 620px)' }}
+                />
+              </div>
             ) : (
               <p className="status-panel">{t('planNoDesign')}</p>
             )}

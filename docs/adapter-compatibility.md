@@ -9,7 +9,7 @@ The table describes each product's setup path and the Adapter provided by the Lu
 | Agent | How to use it after adoption | Start here | Main difference |
 | --- | --- | --- | --- |
 | Codex | Use it directly after project adoption | Start a new session from the Harness root | Discovers `.agents/skills` natively; project Hooks provide session entry, completion checks, and continuation |
-| Antigravity | Use it directly after project adoption | Start a new session from the Harness root | Discovers `AGENTS.md` and `.agents/skills` natively; `.agents/hooks.json` provides session entry and stop checks; Hooks fail open and Stop reads the session transcript or structured status |
+| Antigravity | Use it directly after project adoption | Start a new session from the Harness root | Discovers `AGENTS.md` and `.agents/skills` natively; `.agents/hooks.json` provides session entry and stop checks; Hooks fail open and Stop evaluates workspace diff fingerprints against the `./.lumine/cli verify` receipt while skipping canceled, errored, or non-idle stops |
 | Trae | Use it after one-time setup | Enable `AGENTS.md` under Settings > Rules > Import Settings, enable the `.agents` Skill directory under Settings > Skills and Commands > Import Settings, and enable project Hooks under Settings > Hooks; then start a new session | Discovers `.agents/skills` natively after setup |
 | Qoder | Use it directly after project adoption | Start a new session from the Harness root; naming the Skill explicitly is more reliable for critical phases | The Adapter routes canonical `.agents/skills` files, requires the Agent to read them, and checks read events before mutation across host versions |
 | OpenCode | Use the core workflow directly | Start a new session from the Harness root | Discovers `.agents/skills` natively; there is no equivalent Stop Gate, so a person starts the next turn when more work is needed |
@@ -36,7 +36,7 @@ A Stop Gate evaluates actual workspace diffs and the `./.lumine/cli verify` rece
 | Situation | Agent | Effect on the user |
 | --- | --- | --- |
 | Pre-stop gate whose host protocol lets the Adapter request continuation | Codex, Qoder, Trae | Incomplete long-running work can be checked before the Adapter asks the host to continue |
-| Pre-stop gate with product-specific limits | Antigravity, DeepSeek Harness | Antigravity Hooks fail open on error or timeout, and Stop reads the session transcript or structured status while skipping canceled, errored, or non-idle stops; DeepSeek Harness remains a developer preview |
+| Pre-stop gate with product-specific limits | Antigravity, DeepSeek Harness | Antigravity Hooks fail open on error or timeout, and Stop evaluates workspace diff fingerprints against the `./.lumine/cli verify` receipt while skipping canceled, errored, or non-idle stops; DeepSeek Harness remains a developer preview |
 | No equivalent pre-stop gate | OpenCode | The core workflow and project assets remain usable, but premature stopping cannot be blocked; a person starts the next turn |
 
 OpenCode's `session.idle` event fires after the Agent has already become idle. The Lumine Harness OpenCode Adapter uses it only for post-turn audit; it is not a Stop Gate and cannot reliably re-enter the current task automatically.

@@ -8,7 +8,7 @@
 - 架构地图和详细规范进入 `docs/repowiki/`，不默认生成根 `ARCHITECTURE.md` 或独立 `docs/FRONTEND.md`。旧文件按 [迁移策略](migration-policy.md) 先迁独有内容、修复引用，无法安全退休则保留并报告。
 - **双高价值文档目录**：
   - `docs/repowiki/`：100% 纯 Markdown 项目现状真源（含 `README.md`、`features/`、`architecture/`、`decisions/`、`guides/`）；不存放 JSON、脚本或图片。
-  - `docs/plans/`：开工前四目录方案包（`docs/plans/<方案名称>/{specs/,tasks/,design/,validation/}`）、小改动单文件方案（`docs/plans/<方案名称>.md`）与已完成归档（`docs/plans/archive/`）。
+  - `docs/plans/`：统一四目录方案包（`docs/plans/<方案名称>/{specs/,tasks/,design/,validation/}`）与已完成归档（`docs/plans/archive/`）；明确小修与纯问答直接处理，不进入 `docs/plans/`。
 - `.lumine/wiki.lock.json` 保存单一文件与符号级指纹基线；`.lumine/wiki-navigation.json` 保存可选阅读导航编排；`.lumine/local/` 仅保存本机运行态（如验证回执、阅读器/开发服务状态）与受保护私有资料，不可当作随意清理的缓存。
 
 ## 资料角色与效力

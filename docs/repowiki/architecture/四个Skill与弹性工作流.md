@@ -76,7 +76,7 @@ flowchart LR
 | 实际测了什么、能否验收 | `docs/plans/<方案名称>/validation/`（`README.md` + 实机截图/日志） | 仅有“通过”字样而无命令或实机依据 |
 | 当前系统实际上怎样运行 | `docs/repowiki/`（含升格后的 `features/`、架构、ADR 与指南） | 把未落地的新方案冒充系统现状 |
 
-明确的小范围修复、规则维护、纯问答与只读诊断不建方案包；极小改动可用单文件 `docs/plans/<方案名称>.md`。
+明确的小范围修复、规则维护、纯问答与只读诊断不建方案包，直接按授权完成；凡需要落盘审阅的方案统一进入 `docs/plans/<方案名称>/`。
 
 ## 弹性把关、内置 Grilling 与四层验收
 
@@ -106,7 +106,7 @@ title: 方案包管理、自然路由与客观验收代码落点
 type: codemap
 items:
   - layer: 四目录方案包
-    role: 扫描 docs/plans/ 目录包与单文件，汇总多任务文件进度并校验人工验收红线
+    role: 扫描 docs/plans/<方案名称>/ 四目录方案包，汇总多任务文件进度并校验人工验收红线
     source: skills/lumine-harness/src/harness/core/plans-manager.ts
     symbol: listPlanPackages
   - layer: 工作流命令

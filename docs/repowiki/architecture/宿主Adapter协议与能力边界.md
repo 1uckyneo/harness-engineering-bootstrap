@@ -58,7 +58,7 @@ flowchart LR
 | 宿主 | 接入方式与事件 | 停止前门禁协议 | 必须注意的真实限制 |
 | --- | --- | --- | --- |
 | **Codex** | `.codex/hooks.json` 接 `SessionStart` 与 `Stop`；原生发现 `.agents/skills` | `decision: "block"` + 原因 | 无工具读取事件，不能由 Hook 单独证明 Skill 全文已读 |
-| **Antigravity** | `.agents/hooks.json` 接 `SessionStart` 与 `Stop`；原生发现 `AGENTS.md` 与 `.agents/skills` | `decision: "continue"` + 原因；取消/错误/非空闲自动跳过 | Hook 失败或超时默认放行；`Stop` 从 `transcriptPath` 读取上下文，不替代实机验证 |
+| **Antigravity** | `.agents/hooks.json` 接 `SessionStart` 与 `Stop`；原生发现 `AGENTS.md` 与 `.agents/skills` | `decision: "continue"` + 原因；取消/错误/非空闲自动跳过 | Hook 失败或超时默认放行；`Stop` 基于工作区 diff 指纹与 `./.lumine/cli verify` 回执评估，不替代实机验证 |
 | **Qoder** | `.qoder/settings.json` 接会话、提示提交、工具前后与 `Stop` | `decision: "block"` + 工具前检查已选 Skill 读取 | Adapter 按路径路由 `.agents/skills`；Lumine RepoWiki 与 Qoder 内置 Wiki 互不自动同步 |
 | **Trae** | `.trae/hooks.json` 接会话开始与 `Stop`（`loop_limit: 20`） | `decision: "block"` + 原因 | 首次需在 Trae 设置中手动导入 `AGENTS.md`、`.agents` 技能目录并开启项目 Hook |
 | **DeepSeek Harness** | 通过 `./.lumine/cli adapter install deepseek-harness` 单独授权安装 profile Hook bridge | `decision: "block"` + 工具前检查已选能力 | 开发预览阶段，不应作为高风险操作的唯一门禁 |

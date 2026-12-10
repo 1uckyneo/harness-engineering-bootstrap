@@ -41,7 +41,7 @@ relations:
 
 ## 一、唯一源码真源与三层构建分发
 
-本仓所有可分发逻辑只有一处规范源码：**`skills/lumine-harness/`**。TypeScript 运行源码在 `src/`，日常双语 Skill 与模板在 `assets/`；所有 `.mjs`、宿主 Hook JSON 与 `plugins/lumine-harness/skills/lumine-harness/` 都是构建或同步产物，严禁手工修补。
+本仓所有可分发逻辑只有一处规范源码：**`skills/lumine-harness/`**。TypeScript 运行源码在 `src/`，日常双语 Skill 与模板在 `assets/`；所有 `.mjs` 与宿主 Hook JSON 都是构建产物，严禁手工修补。
 
 ```mermaid
 flowchart TB
@@ -54,9 +54,8 @@ flowchart TB
     C["assets/harness/*.mjs\n服务端与 CLI（零外部依赖）"]
     E["assets/wiki-reader/\n离线阅读器静态包"]
   end
-  subgraph dist["目标仓与 Plugin 分发"]
+  subgraph dist["目标仓分发"]
     P["目标工程 .lumine/ + .agents/"]
-    W["plugins/lumine-harness/\nrsync 同步包装"]
   end
 
   T --> C
@@ -64,7 +63,6 @@ flowchart TB
   C --> P
   L --> P
   E -.外置共享.-> P
-  C -.rsync.-> W
 ```
 
 - **服务端与阅读器彻底解耦构建**：[build-runtime.ts](source://scripts/build-runtime.ts) 按 [runtimeArtifacts](source://scripts/runtime-artifacts.ts#runtimeArtifacts) 清单编译零外部运行依赖的 `.mjs`，并通过 [build-hook-configs.ts](source://scripts/build-hook-configs.ts#hookConfigTemplates) 将唯一 Node 预检逻辑编译进 6 个宿主的 Hook 配置。
@@ -149,7 +147,7 @@ id: canonical-source-boundary
 title: 唯一源码真源与禁改生成产物红线
 type: callout
 tone: boundary
-body: 所有运行逻辑必须修改 skills/lumine-harness/src/ 与 scripts/，随后运行 pnpm runtime:build 与 bash scripts/sync-plugin-wrapper.sh；严禁直接修补 assets/harness/**/*.mjs、assets/wiki-reader/* 或 plugins/lumine-harness/skills/。
+body: 所有运行逻辑必须修改 skills/lumine-harness/src/ 与 scripts/，随后运行 pnpm runtime:build 与 bash scripts/check-repo-sync.sh；严禁直接修补 assets/harness/**/*.mjs 或 assets/wiki-reader/*。
 source: AGENTS.md
 ```
 
@@ -157,7 +155,7 @@ source: AGENTS.md
 
 | 模块 | 源码入口 |
 | --- | --- |
-| 构建与同步脚本 | [build-runtime.ts](source://scripts/build-runtime.ts) / [sync-plugin-wrapper.sh](source://scripts/sync-plugin-wrapper.sh) / [check-repo-sync.sh](source://scripts/check-repo-sync.sh) |
+| 构建与同步脚本 | [build-runtime.ts](source://scripts/build-runtime.ts) / [check-repo-sync.sh](source://scripts/check-repo-sync.sh) |
 | 根解析与配置安全 | [root-resolver.ts#findHarnessRoot](source://skills/lumine-harness/src/harness/core/root-resolver.ts#findHarnessRoot) / [project-config.ts#loadProjectConfig](source://skills/lumine-harness/src/harness/core/project-config.ts#loadProjectConfig) / [runtime-layout.ts#resolveHarnessRuntimeRoot](source://skills/lumine-harness/src/harness/core/runtime-layout.ts#resolveHarnessRuntimeRoot) |
 | Node 预检与会话隔离 | [node-runtime.ts](source://skills/lumine-harness/src/harness/core/node-runtime.ts) / [work-status.ts#L110-L207](source://skills/lumine-harness/src/harness/core/work-status.ts#L110-L207) |
 | 构建与依赖清单 | [package.json](source://package.json) / [tsdown.config.ts](source://tsdown.config.ts) / [vendor/SOURCE.md](source://skills/lumine-harness/assets/skills/lumine-plan/vendor/SOURCE.md) |

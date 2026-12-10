@@ -9,7 +9,7 @@
 | Agent | 接入后的使用方式 | 第一次要做什么 | 使用时的主要差异 |
 | --- | --- | --- | --- |
 | Codex | 项目接入后直接使用 | 从 Harness 根目录开启新会话 | 原生发现 `.agents/skills`；项目 Hook 负责会话入口、结束检查和继续处理 |
-| Antigravity | 项目接入后直接使用 | 从 Harness 根目录开启新会话 | 原生发现 `AGENTS.md` 与 `.agents/skills`；项目 `.agents/hooks.json` 提供会话入口与结束检查；Hook 失败时默认放行，结束检查从会话 transcript 或结构化状态读取结论 |
+| Antigravity | 项目接入后直接使用 | 从 Harness 根目录开启新会话 | 原生发现 `AGENTS.md` 与 `.agents/skills`；项目 `.agents/hooks.json` 提供会话入口与结束检查；Hook 失败时默认放行，Stop 基于工作区 diff 指纹与 `./.lumine/cli verify` 回执评估并跳过取消／错误／未完全空闲停止 |
 | Trae | 完成一次设置后使用 | 在“设置 > 规则 > 导入设置”启用 `AGENTS.md`，在“设置 > 技能与命令 > 导入设置”启用 `.agents` 技能目录，并在“设置 > Hooks”启用项目 Hook，然后开启新会话 | 设置完成后原生发现 `.agents/skills` |
 | Qoder | 项目接入后直接使用 | 从 Harness 根目录开启新会话；明确说出所需能力或 Skill 名称可帮助定位 | Adapter 负责定位规范 `.agents/skills` 文件并要求 Agent 读取，兼容各版本并在修改前检查已读状态 |
 | OpenCode | 核心流程可以直接使用 | 从 Harness 根目录开启新会话 | 原生发现 `.agents/skills`；没有对等 Stop Gate，任务需要继续时由人发起下一轮 |
@@ -36,7 +36,7 @@ Stop Gate 在本轮真正结束前执行。它基于真实工作区改动与 `./
 | 情况 | Agent | 对使用者的影响 |
 | --- | --- | --- |
 | 有停止前门禁，宿主协议允许 Adapter 请求继续 | Codex、Qoder、Trae | 未完成的长任务可以先检查，再继续推进 |
-| 有停止前门禁，但存在产品限制 | Antigravity、DeepSeek Harness | Antigravity Hook 失败或超时默认放行，Stop 从会话 transcript 或结构化状态读取报告并跳过取消／错误／未完全空闲停止；DeepSeek Harness 仍是开发预览 |
+| 有停止前门禁，但存在产品限制 | Antigravity、DeepSeek Harness | Antigravity Hook 失败或超时默认放行，Stop 基于工作区 diff 指纹与 `./.lumine/cli verify` 回执做结束前检查并跳过取消／错误／未完全空闲停止；DeepSeek Harness 仍是开发预览 |
 | 没有对等的停止前门禁 | OpenCode | 可以读取工程资产并执行核心流程，但不能在停止前阻止过早结束；任务未完成时需要人发起下一轮 |
 
 OpenCode 的 `session.idle` 发生在 Agent 已经进入空闲状态以后。Lumine Harness 的 OpenCode Adapter 只把它用于结束后审计；它不能当作 Stop Gate，也不能可靠地自动重新进入本轮任务。

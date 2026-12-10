@@ -1,8 +1,8 @@
 # Lumine Harness
 
-English | [简体中文](README.zh-CN.md) | **v3.4.0** | [![skills.sh](https://skills.sh/b/1uckyneo/lumine-harness)](https://skills.sh/1uckyneo/lumine-harness)
+English | [简体中文](README.zh-CN.md) | **v3.5.0** | [![skills.sh](https://skills.sh/b/1uckyneo/lumine-harness)](https://skills.sh/1uckyneo/lumine-harness)
 
-Lumine Harness is a **project-level engineering framework for humans and coding agents**, eliminating black-box edits, scattered specs, and lost context across sessions. Whether you run Codex, Antigravity, Trae, Qoder, OpenCode, or DeepSeek Harness, Lumine keeps 100% pure-Markdown project truth, pre-coding specs & prototypes, phased task blueprints, and verification evidence directly in your repository—paired with the zero-dependency offline **Lumine Reader**.
+Lumine Harness is a **project-level engineering workflow framework for humans and coding agents**. As AI writes code faster than humans can inspect line by line, it solves three core bottlenecks: **aligning specs and architecture before coding, reviewing change impact quickly after edits, and keeping living project knowledge in sync with the codebase**. Across Codex, Antigravity, Trae, Qoder, OpenCode, and DeepSeek Harness, it keeps 100% pure-Markdown RepoWiki docs, pre-code specs and prototypes, phased task blueprints, and objective verification gates inside your repository—paired with a zero-dependency offline **RepoWiki Reader** (combining RepoWiki, Plans & Tasks, and Change Lens in one local view, also called Lumine Reader).
 
 **Clarify Specs (`specs/`) → Optional Design (`design/`, written back to `specs/`) → Task Blueprints (`tasks/`) → Build, Verify & Promote to RepoWiki**
 
@@ -54,13 +54,12 @@ docs/
 │   ├── architecture/                      # Architecture layers, modules & data flows
 │   ├── decisions/                         # Key technical decisions (ADRs)
 │   └── guides/                            # Development, collaboration, operations & standards guides
-└── plans/                                 # Pre-coding plan packages (4-folder or lightweight single file)
+└── plans/                                 # Unified 4-folder pre-coding plan packages (small fixes skip docs/plans/)
     ├── <plan-name>/                       # Unified 4-folder package (single-feature or multi-module)
     │   ├── specs/                         # Thin README.md overview + <module-spec>.md rules, choices & ACs
     │   ├── design/                        # [Optional for UI] offline HTML prototypes or design/open-artifacts/<name>/
     │   ├── tasks/                         # Thin README.md batch index + phased <task-name>.md blueprints
     │   └── validation/                    # [Optional] README.md layered acceptance + screenshots/logs
-    ├── <plan-name>.md                     # [Optional for tiny work] lightweight single-file plan
     └── archive/                           # Archived packages after promoting features to repowiki/features/
 ```
 

@@ -1,1 +1,0 @@
-{"schemaVersion":2,"workflowVersion":3,"locale":"en","repositories":[{"id":"project","path":"."}],"selectedAdapters":[],"design":{"openArtifactDir":"docs/plans"},"wiki":{"root":"docs/repowiki","watchScopes":[{"repoId":"project","path":"."}],"maxCards":6,"maxContextChars":12000},"autonomy":{"maxContinuationChain":20,"noProgressThreshold":2},"extensions":{}}

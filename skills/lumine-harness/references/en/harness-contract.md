@@ -8,7 +8,7 @@
 - Keep architecture maps and detailed standards in `docs/repowiki/` rather than generating root `ARCHITECTURE.md` or `docs/FRONTEND.md`. Retire legacy files safely under [Migration policy](migration-policy.md).
 - **Two focused documentation directories**:
   - `docs/repowiki/`: 100% pure-Markdown living truth (`README.md`, `features/`, `architecture/`, `decisions/`, `guides/`), with no JSON, scripts, or images mixed in.
-  - `docs/plans/`: unified 4-folder pre-coding packages (`docs/plans/<plan-name>/{specs/,tasks/,design/,validation/}`), single-file plans (`docs/plans/<plan-name>.md`) for tiny changes, and `docs/plans/archive/` for delivered history.
+  - `docs/plans/`: unified 4-folder pre-coding packages (`docs/plans/<plan-name>/{specs/,tasks/,design/,validation/}`) and `docs/plans/archive/` for delivered history (small scoped fixes and Q&A skip `docs/plans/`).
 - `.lumine/wiki.lock.json` stores single-file and symbol fingerprints; `.lumine/wiki-navigation.json` holds optional navigation layout; `.lumine/local/` holds protected machine-local state (verify receipts, reader/dev-server PID state, private inputs) and is never treated as disposable cache.
 
 ## Artifact roles and authority

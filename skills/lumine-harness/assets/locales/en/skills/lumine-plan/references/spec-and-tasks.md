@@ -1,19 +1,16 @@
 # Plan Packages (`docs/plans/`) & Phased Task Blueprints
 
-## 1. Two Package Forms (Consistent Growth Without Folder Churn)
+## 1. Unified 4-Folder Plan Package (Consistent Growth Without Folder Churn)
 
-1. **Unified 4-Folder Plan Package**: `docs/plans/<plan-name>/`
-   - Used for both standard single-feature work and large multi-module initiatives so adding modules or phases never requires restructuring:
-     - `specs/`:
-       - `README.md` (thin 15–30 line overview: overall goal, non-goals, and module spec index—never duplicate module spec prose).
-       - `<module-spec>.md` (detailed behavior, technical choices, design links, and observable `### AC-001` criteria).
-     - `tasks/`:
-       - `README.md` (thin batch/phase index table—never duplicate `- [ ]` checkboxes).
-       - `<task-name>.md` (phased file-level blueprint, e.g., `01-core-api.md`; **Lumine Reader** aggregates checkbox progress across all task files automatically).
-     - `design/` (optional): offline multi-board HTML prototypes (`*.html`) or [Open Artifacts](https://github.com/openartifactsai/open-artifacts) project folders (`design/open-artifacts/<name>/`).
-     - `validation/` (optional): `README.md` layered acceptance record, optional extra `*.md` reports, screenshots (`.png/.jpg/.webp/.svg`), and logs/evidence (`.json/.txt/.log`).
-2. **Lightweight Single-File Plan**: `docs/plans/<plan-name>.md`
-   - Reserved for tiny, self-contained changes combining goal, choices, `- [ ]` tasks, and ACs in one file.
+Every planned change that warrants human review, progress tracking, or layered acceptance uses the unified `docs/plans/<plan-name>/` directory structure—whether single-feature or multi-module (small scoped fixes, pure Q&A, and read-only diagnosis skip `docs/plans/` altogether):
+- `specs/`:
+  - `README.md` (thin 15–30 line overview: overall goal, non-goals, and module spec index—never duplicate module spec prose).
+  - `<module-spec>.md` (detailed behavior, technical choices, design links, and observable `### AC-001` criteria).
+- `tasks/`:
+  - `README.md` (thin batch/phase index table—never duplicate `- [ ]` checkboxes).
+  - `<task-name>.md` (phased file-level blueprint, e.g., `01-core-api.md`; **Lumine Reader** aggregates checkbox progress across all task files automatically).
+- `design/` (optional): offline multi-board HTML prototypes (`*.html`) or [Open Artifacts](https://github.com/openartifactsai/open-artifacts) project folders (`design/open-artifacts/<name>/`).
+- `validation/` (optional): `README.md` layered acceptance record, optional extra `*.md` reports, screenshots (`.png/.jpg/.webp/.svg`), and logs/evidence (`.json/.txt/.log`).
 
 ## 2. Relative Links & Cross-Document Navigation
 

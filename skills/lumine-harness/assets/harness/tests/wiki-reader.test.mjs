@@ -419,6 +419,64 @@ test("manageWikiReader supports start, reuse, status, port-conflict shift, resta
 		data.close();
 	}
 });
+test("manageWikiReader cleans unregistered same-project orphans and isolates sibling projects via rootHash", async () => {
+	const projA = fixture();
+	const projB = fixture();
+	const isAlive = (pid) => {
+		try {
+			process.kill(pid, 0);
+			return true;
+		} catch {
+			return false;
+		}
+	};
+	try {
+		const startedA = await manageWikiReader(projA.root, "start", {
+			port: 0,
+			assetsRoot: projA.assetsRoot
+		});
+		const startedB = await manageWikiReader(projB.root, "start", {
+			port: 0,
+			assetsRoot: projB.assetsRoot
+		});
+		assert.ok(startedA.pid && startedA.port && startedA.url);
+		assert.ok(startedB.pid && startedB.port && startedB.url);
+		assert.notEqual(startedA.port, startedB.port);
+		const cfgA = await fetch(`${startedA.url}/api/config`).then((r) => r.json());
+		const cfgB = await fetch(`${startedB.url}/api/config`).then((r) => r.json());
+		assert.match(cfgA.rootHash ?? "", /^[a-f0-9]{16}$/);
+		assert.match(cfgB.rootHash ?? "", /^[a-f0-9]{16}$/);
+		assert.notEqual(cfgA.rootHash, cfgB.rootHash);
+		assert.equal(JSON.stringify(cfgA).includes(projA.root), false);
+		rmSync(path.join(projA.root, ".lumine/local/wiki/reader-server.json"), { force: true });
+		if (process.platform !== "win32") {
+			const reusedA = await manageWikiReader(projA.root, "start", { assetsRoot: projA.assetsRoot });
+			assert.equal(reusedA.running, true);
+			assert.equal(reusedA.reused, true);
+			assert.equal(reusedA.pid, startedA.pid);
+			assert.equal(reusedA.port, startedA.port);
+			rmSync(path.join(projA.root, ".lumine/local/wiki/reader-server.json"), { force: true });
+			const restartedA = await manageWikiReader(projA.root, "restart", { assetsRoot: projA.assetsRoot });
+			assert.equal(restartedA.running, true);
+			assert.equal(restartedA.status, "restarted");
+			assert.notEqual(restartedA.pid, startedA.pid);
+			assert.equal(restartedA.port, startedA.port);
+			assert.equal(restartedA.orphansCleaned, 1);
+			assert.equal(isAlive(startedA.pid), false, "unregistered orphan PID for projA must be terminated");
+		}
+		await manageWikiReader(projA.root, "stop");
+		assert.equal(isAlive(startedB.pid), true, "sibling project B reader must remain alive");
+		const statusB = await manageWikiReader(projB.root, "status");
+		assert.equal(statusB.running, true);
+		assert.equal(statusB.pid, startedB.pid);
+		assert.equal(statusB.port, startedB.port);
+	} finally {
+		await manageWikiReader(projA.root, "stop").catch(() => {});
+		await manageWikiReader(projB.root, "stop").catch(() => {});
+		projA.close();
+		projB.close();
+	}
+});
 
 //#endregion
 export {  };

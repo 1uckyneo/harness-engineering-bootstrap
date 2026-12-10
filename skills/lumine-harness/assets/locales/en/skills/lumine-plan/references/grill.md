@@ -14,7 +14,7 @@ After each reply round, write the settled direction and material outstanding que
 | Settled content | Authoritative home |
 |---|---|
 | Product goals, behavior, scope, business rules, acceptance and ordinary product choices | Active plan package `specs/<module-spec>.md` |
-| This implementation's phased approach, file edits, technical choices, and verification order | Active plan package `tasks/<task-name>.md` (or single-file `docs/plans/<plan-name>.md`) |
+| This implementation's phased approach, file edits, technical choices, and verification order | Active plan package `tasks/<task-name>.md` |
 | Resolved shared terms, Avoid synonyms, entity boundaries and multi-context relationships | `docs/repowiki/` domain-language topic/stable section, or existing equivalent authoritative material |
 | Important enduring decisions satisfying all three gates: hard to reverse, surprising without context, and genuine alternatives | `docs/repowiki/decisions/` topic/stable section, or an existing equivalent decision record |
 | Verified implementation and actual validation results | Relevant `docs/repowiki/` implementation topic and `validation/README.md`; a product decision is not proof of implementation |

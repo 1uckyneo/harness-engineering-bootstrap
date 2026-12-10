@@ -39,14 +39,16 @@ function runWorkflowCommand(args) {
 			return pkg;
 		}
 		if (sub === "new") {
+			if (args.includes("--single")) {
+				throw new Error("Single-file plans have been retired. Use the unified 4-folder package (`plan new <name>`) for planned work, or handle tiny scoped fixes directly without docs/plans/.");
+			}
 			const slug = args[2];
-			if (!slug || slug.startsWith("--")) throw new Error("Usage: plan new <name> [--title \"...\"] [--single]");
+			if (!slug || slug.startsWith("--")) throw new Error("Usage: plan new <name> [--title \"...\"]");
 			const title = flagValue(args, "--title");
-			const singleFile = args.includes("--single");
 			const multi = args.includes("--multi");
 			return createPlanPackage(root, slug, {
 				title,
-				mode: singleFile ? "single" : multi ? "multi" : "package"
+				mode: multi ? "multi" : "package"
 			});
 		}
 		if (sub === "archive") {
@@ -57,7 +59,7 @@ function runWorkflowCommand(args) {
 		if (sub === "check") {
 			return checkPlanPackages(root);
 		}
-		throw new Error("Usage: plan <list|new|show|check|archive> [slug] [--title ...] [--single] [--multi] [--archived] [--json]");
+		throw new Error("Usage: plan <list|new|show|check|archive> [slug] [--title ...] [--multi] [--archived] [--json]");
 	}
 	throw new Error("Usage: verify [--skip-commands] [--design <path>] [--json] | plan <list|new|show|check|archive> ...");
 }
