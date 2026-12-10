@@ -1,16 +1,50 @@
 # Lumine Harness
 
-[English](README.md) | 简体中文 | **当前版本 v3.3.0** | [![skills.sh](https://skills.sh/b/1uckyneo/lumine-harness)](https://skills.sh/1uckyneo/lumine-harness)
+[English](README.md) | 简体中文 | **当前版本 v3.4.0** | [![skills.sh](https://skills.sh/b/1uckyneo/lumine-harness)](https://skills.sh/1uckyneo/lumine-harness)
 
-Lumine Harness 是**面向人和编程 Agent 的项目级工程协作框架**，解决 AI 编程中“开黑盒改代码、需求越写越散、换个会话就失忆”的问题。你使用 Codex、Antigravity、Trae、Qoder、OpenCode 或 DeepSeek Harness 运行 Agent，Lumine 把 100% 纯 Markdown 的项目现状知识、开工前方案与原型、分阶段任务蓝图和实测证据都留在仓库里，并配上一套零依赖离线的 **Lumine 阅读器**。
+Lumine Harness 是**面向人和编程 Agent 的项目级工程协作框架**，解决 AI 编程中“开黑盒改代码、需求越写越散、换个会话就失忆”的问题。无论你使用 Codex、Antigravity、Trae、Qoder、OpenCode 还是 DeepSeek Harness，Lumine 都会把 100% 纯 Markdown 的项目现状知识、开工前方案与原型、分阶段任务蓝图和实测证据留在仓库里，并配上一套零依赖离线的 **Lumine 阅读器**。
 
-**Specs（定方案规格） → 按需 Design（试原型并回写 Specs） → Tasks（拆文件级任务蓝图） → Run & Verify（开发验收并升格进 RepoWiki）**
+**聊清方案（`specs/`） → 按需看原型（`design/` 并回写 `specs/`） → 拆任务蓝图（`tasks/`） → 实施验收并升格进 RepoWiki**
 
-[产物落在哪里](#产物落在哪里与四个-skill-分工) | [一项功能怎样推进](#一项功能怎样推进) | [Lumine 阅读器](#lumine-阅读器) | [开始使用](#开始使用) | [浏览 Lumine 自己的知识库](docs/repowiki/README.md)
+[改造后在 Agent 里怎么用](#改造后在-agent-里怎么用) | [产物落在哪里](#产物落在哪里与四个-skill-分工) | [Lumine 阅读器](#lumine-阅读器) | [开始使用](#开始使用) | [浏览协作指南](docs/repowiki/guides/Lumine协作开发指南.md)
+
+## 改造后在 Agent 里怎么用
+
+接入完成后，**你不需要背目录名（`docs/plans/`、`specs/`、`tasks/`），也不用记内部命令，更不必每次手动点名 Skill 名字**。全程就在一个对话里按平时开发习惯自然和 Agent 聊天，Agent 会根据你说的内容和当前阶段，自己决定该读取哪个 Skill、该把结论沉淀到哪里。
+
+### 1. 提需求的三种真实起手式
+
+不用套固定模板，按你手里有什么材料直接开聊就行：
+
+- **带着想法和半成品业务规则直接聊**：
+  > “我想给订单列表加个按部门导出 Excel 的功能，规则大概是普通成员只导出自己、主管导出本部门，但超过 1 万行怎么处理我还没想好。你先结合现有代码帮我补全方案，拿不准的细节问我。”
+  Agent 会先读现有代码和 RepoWiki 补齐系统约束，针对关键歧义主动用内置 **grilling** 追问讨论，边收敛边把确认好的规则和待决问题沉淀进 `specs/`（如果只想先口头聊聊，直接说“先别建文件”即可）。
+- **需求很简短，一句话让 Agent 先出完整草案**：
+  > “帮我加一个操作日志审计功能，先结合项目现状写一份完整产品方案，边界细节咱们一起讨论确认。”
+  Agent 会先摸清现有架构和复用点，主动思考完整场景、异常态和技术选型写出草案，再通过 **grilling** 把拿不准的业务取舍逐项抛给你拍板。
+- **已经在别的文件里写了初步方案（项目内或项目外都行）**：
+  > “我在 `docs/references/审批流初稿.md`（或你本机其他路径的几份文档）写了初步想法，你先读一下，对照我们现在的代码聊聊产品具体做成什么样、有哪些冲突和漏掉的边界。”
+  Agent 会读完这些文档并对照项目现状讨论收敛，把最终规格落进 `specs/`。原稿原位保留不破坏；项目外的本机绝对路径绝不会写进仓库共享文档。
+
+### 2. 从讨论顺滑推进到原型、开工与收尾（单会话 + 弹性把关）
+
+- **涉及界面交互，先看原型再写代码**：说“这个设置页交互有点绕，先给我画两版页面原型对比一下”或“先用项目现有组件搭个带假数据的页面给我点一点”。Agent 会自动转入 `lumine-design` 产出离线多页 HTML 原型、[Open Artifacts](https://github.com/openartifactsai/open-artifacts) 设计工程或原位前端页面；你拍板后，Agent 会把最终交互结论和原型链接写回 `specs/`，在 **Lumine 阅读器**里点链接就能直达预览并一键返回。
+- **确认开工（弹性把关，不机械卡流程）**：
+  - 复杂、跨模块或高风险改动：说“方案定好了，先列一下要改哪些文件、分几步做”，Agent 会拆好文件级任务蓝图（`tasks/`）请你过一眼，确认后再动手；
+  - 需求已经很明确、你看完方案或原型后直接说“没问题，按这个开始做吧”：Agent 会先把简洁的 `tasks/` 蓝图补齐落盘，只要拆解过程中没发现超预期风险，就**直接顺滑进入实施**，不再多卡一轮确认。
+- **改完自动核检与收尾归档**：编码完成后，Agent 会自动运行 `./.lumine/cli verify` 和变更透视核对受影响的文档，在 `validation/` 沉淀测试与截图证据。**AI 严禁代填人工验收通过**；等你实机测完说“没问题，帮我把文档同步并归档吧”，Agent 才会把长期产品功能升格写进 `docs/repowiki/features/` 并整包归档。
+- **小修、只查不改与换会话接续**：
+  - 查原因不改代码：“登录接口报 500，先帮我查原因并给源码依据，别改代码。”
+  - 明确小修：“把导出按钮文案改成导出报表，顺便跑下测试。”（不建方案包，直接处理）
+  - 换个新会话接着做：“接着做上次那个按部门导出功能，先告诉我做到哪一步了。”
+
+更完整的自然对话脚本与实战细节，见 [Lumine 协作开发指南](docs/repowiki/guides/Lumine协作开发指南.md) 与 [阶段交接指南](skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md)。
+
+举个真实样例：可以查看本仓归档的 [Lumine v3 方案包总览](docs/plans/archive/lumine-workbench-v3/specs/README.md)、[两板 HTML 交互原型](docs/plans/archive/lumine-workbench-v3/design/01-workbench-overview.html)、[任务蓝图](docs/plans/archive/lumine-workbench-v3/tasks/01-阅读器与减重任务.md) 与 [分层验收及实机截图](docs/plans/archive/lumine-workbench-v3/validation/README.md)，以及已升格进知识库的 [Lumine 阅读器与规划闭环](docs/repowiki/features/Lumine阅读器与规划闭环.md)。
 
 ## 产物落在哪里与四个 Skill 分工
 
-所有工程协作文档只收口到两个清晰目录，告别四处散落和历史失联：
+所有面向人的协作产物只收口到两个清晰目录，四个日常 Skill 由 Agent 在幕后按阶段自主调用：
 
 ```text
 docs/
@@ -19,43 +53,35 @@ docs/
 │   ├── features/                          # 已交付并升格的产品功能说明与业务规则
 │   ├── architecture/                      # 系统架构、模块关系与数据流
 │   ├── decisions/                         # 关键技术选型与架构决策（ADR）
-│   └── guides/                            # 开发、构建、运维与协作指南（zh-CN 正文默认中文文件名）
-└── plans/                                 # 开工前方案包（由 lumine-plan 管理，zh-CN 默认中文名）
-    ├── <方案名称>/                         # 统一四目录方案包（单功能与大型多模块同构）
-    │   ├── specs/                         # README.md 薄总览 + <模块规格名>.md 详细规格与 AC
-    │   ├── design/                        # [涉及界面可选] 离线 HTML 原型或 design/open-artifacts/<名称>/ 工程目录
+│   └── guides/                            # 开发、协作、运维与规范指南（zh-CN 默认中文文件名）
+└── plans/                                 # 开工前方案包（大需求用四目录，小改动可选单文件）
+    ├── <方案名称>/                         # 统一四目录方案包（单功能与多模块同构，扩展零重构）
+    │   ├── specs/                         # README.md 薄总览 + <模块规格名>.md 规则、选型与 AC
+    │   ├── design/                        # [涉及界面可选] 离线 HTML 原型或 design/open-artifacts/<名称>/
     │   ├── tasks/                         # README.md 批次索引 + <任务名>.md 分阶段文件级蓝图
     │   └── validation/                    # [按需] README.md 分层验收 + 实机截图/日志证据
     ├── <方案名称>.md                       # [小改动可选] 轻量单文件方案
     └── archive/                           # 已交付并升格进 repowiki/features/ 后的历史归档
 ```
 
-| 阶段 / 场景 | Skill | 负责内容与落盘位置 |
+| 阶段 / 场景 | Agent 自动选用的 Skill | 负责内容与落盘位置 |
 | --- | --- | --- |
-| 规划与拆解 | `lumine-plan` | Grill 澄清、领域建模、编写 `specs/` 规格、拆解 `tasks/<任务名>.md` 文件级蓝图与 AC |
-| 界面与交互 | `lumine-design` | 在 `design/` 产出离线多页 HTML 原型、[Open Artifacts](https://github.com/openartifactsai/open-artifacts) 工程目录或原位前端，并回写 `specs/` |
-| 实施与验收 | `lumine-run` | 按 `tasks/` 实施、运行 `./.lumine/cli verify`、填报 `validation/` 分层验收 |
-| 知识与阅读器 | `lumine-knowledge` | 维护 `docs/repowiki/`、将已交付功能升格至 `features/`、执行变更透视与启停 **Lumine 阅读器** |
-| 本地服务（可选） | `dev-servers` | 接入时按项目实际前后端/Worker 自动建议生成的项目专属启停技能（无服务仓不生成） |
-
-## 一项功能怎样推进
-
-1. **Specs（编写方案规格）。** 说：“我想做［功能名称］。先查项目现在怎么处理，帮我在 `docs/plans/` 下创建方案包，在 `specs/` 里列出待定规则、关键技术选型和可观察验收标准。”无论单功能还是跨模块需求，统一采用 `specs/README.md` 薄总览 + `specs/<模块规格名>.md`，需求扩展时零重构成本。
-2. **按需 Design（设计预览并回写 Specs）。** 涉及界面或交互取舍时，由 `lumine-design` 在 `design/` 生成离线多页 HTML 原型、[Open Artifacts](https://github.com/openartifactsai/open-artifacts) 工程目录（`design/open-artifacts/<名称>/`，零强依赖，未装插件的成员可直接读 `specs/` 与目录源文件接力）或原位前端页面。确认后，把最终交互结论与 `../design/...` 相对链接回写进 `specs/`；在 **Lumine 阅读器**读规格时点链接即可直达预览或工程文件并原位返回。
-3. **Tasks（确认分阶段任务蓝图）。** 在 `tasks/README.md` 与 `tasks/<任务名>.md` 中使用 5 色原生 GFM Alerts 与 `[NEW]` / `[MODIFY]` / `[DELETE]` 文件级蓝图列出改动落点、`- [ ]` 复选框和分层验证计划。你确认后，Agent 在该范围内自主推进，不再对常规编码步骤反复打扰。
-4. **Run & Verify（实施、分层验收与升格归档）。** 改完代码运行 `./.lumine/cli verify` 一键完成健康检查、RepoWiki 校验、方案包检查、UI taste 与项目测试命令，并在 `validation/` 沉淀截图与证据。**AI 严禁代填人工验收通过**；待你实机确认后，将长期产品功能升格进 `docs/repowiki/features/`，再运行 `./.lumine/cli plan archive <方案名称>` 整包归档。
-
-明确的小范围修复、纯问答和只读诊断可直接开始，不强制创建 `docs/plans/` 方案包。[阶段交接指南](skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md)
-
-举个真实样例：可以直接查看本仓归档的 [Lumine v3 方案包总览](docs/plans/archive/lumine-workbench-v3/specs/README.md)、[两板 HTML 交互原型](docs/plans/archive/lumine-workbench-v3/design/01-workbench-overview.html)、[任务蓝图](docs/plans/archive/lumine-workbench-v3/tasks/01-阅读器与减重任务.md) 与 [分层验收及实机截图](docs/plans/archive/lumine-workbench-v3/validation/README.md)，以及已升格进知识库的 [Lumine 阅读器与规划闭环](docs/repowiki/features/Lumine阅读器与规划闭环.md)。
+| 聊需求与拆任务 | `lumine-plan` | 承接零散想法/一句话需求/已有初稿、Grill 澄清、领域建模、写 `specs/` 与分阶段 `tasks/` 蓝图 |
+| 做页面与看原型 | `lumine-design` | 在 `design/` 产出离线多页 HTML 原型、[Open Artifacts](https://github.com/openartifactsai/open-artifacts) 设计工程或原位前端，并回写 `specs/` |
+| 写代码与跑验收 | `lumine-run` | 按方案实施或做局部小修/只读排查、跑 `./.lumine/cli verify`、更新 `validation/` 分层验收 |
+| 读知识与开阅读器 | `lumine-knowledge` | 维护 `docs/repowiki/`、将已交付功能升格至 `features/`、执行变更透视与启停 **Lumine 阅读器** |
+| 本地服务（可选） | `dev-servers` | 接入时探测到前后端/Worker 服务后，按需生成的项目专属启停技能（无服务仓不生成） |
 
 ## Lumine 阅读器
 
-运行 `./.lumine/cli wiki reader start` 后台启动 **Lumine 阅读器**（支持 `status | restart | stop`，也支持前台 `./.lumine/cli wiki serve` 或静态导出 `./.lumine/cli wiki export --out dist`），三大视图覆盖开发全链路：
+想直观审阅文档、方案包、原型和代码影响时，可以对 Agent 说“**启动 Lumine 阅读器**”（或自己在终端运行 `./.lumine/cli wiki reader start`，支持 `status | restart | stop`、前台 `wiki serve` 与静态导出 `wiki export --out dist`）：
 
-- **项目知识（RepoWiki）**：100% 纯 Markdown + 行内 `source://path#symbol` 源码抽屉 + 单一 `.lumine/wiki.lock.json` 符号指纹基线（可选导航外置到 `.lumine/wiki-navigation.json`），永久默认内置离线 **ELK 正交总线布局引擎**（自动合并共享走线、消除斜线交叉）、默认展开的 `lumine-html` 交互画布（自带离线 `LUMINE_CANVAS_UI_CSS` 样式 Token）、宽屏左图右步分栏、泳道 `codemap`、ADR `decision` 卡与质量审计（`wiki audit`）。
-- **方案与计划（Plans & Tasks）**：原生切换阅读多文档 `specs/`、`tasks/`（按文件显示完成进度微徽章与顶部总进度条）与 `validation/`，渲染纯 Markdown 5 色 GFM Alerts 与 `[NEW]/[MODIFY]/[DELETE]` 变更徽章；点击 `../design/...` 链接一键跳入带桌面 `100%` / 平板 `768px` / 手机 `390px` 视口切换的设计舞台与一键「← 返回」；在「分层验收」页实时展示最近一次 `cli verify` 回执、待人工确认横幅与实机截图画廊。
-- **变更透视（Change Lens）**：运行 `./.lumine/cli wiki lens` 或切换视图，支持按「未提交改动 / 上次拉取更新（`ORIG_HEAD..HEAD`）/ 最近 1 个 Git Commit / 最近 5 个 Git Commit」查看变动符号与受影响 RepoWiki，同时通过 `.lumine/wiki.lock.json` 全局基线检出非 Agent 手动提交造成的知识漂移，告别黑盒修改。阅读器静态资源默认由 Skill 包外置共享，不增加业务仓库体积。
+> [!TIP]
+> 只有启停阅读器时需要带上“**Lumine 阅读器**”（或“卢米安阅读器 / RepoWiki 阅读器”）品牌前缀，避免与教育、内容类业务项目自身的“知识库”功能重名冲突。其他开发对话一律按自然语言说即可。
+
+- **项目知识（RepoWiki）**：100% 纯 Markdown + 行内 `source://path#symbol` 源码抽屉 + 单一 `.lumine/wiki.lock.json` 符号指纹基线，内置离线 **ELK 正交总线架构图**、默认展开的 `lumine-html` 交互画布、宽屏左图右步分栏、泳道 `codemap`、ADR 决策卡与质量审计（`wiki audit`）。
+- **方案与计划（Plans & Tasks）**：切换阅读 `specs/`、`tasks/`（自动汇总多文件进度）与 `validation/`，原生渲染 5 色 GFM Alerts 与 `[NEW]/[MODIFY]/[DELETE]` 文件徽章；点 `../design/...` 链接一键跳入带 `100% / 768px / 390px` 视口切换的设计舞台与「← 返回」；「分层验收」页实时展示最近一次 `cli verify` 回执与实机截图画廊。
+- **变更透视（Change Lens）**：查看「未提交改动 / 上次拉取（`ORIG_HEAD..HEAD`）/ 最近 1 或 5 个 Commit」动了哪些导出符号、波及哪几篇 RepoWiki，告别 AI 黑盒改代码。阅读器静态资源默认由 Skill 包外置共享，不增加业务仓库体积。
 
 ## 开始使用
 
@@ -102,22 +128,15 @@ git clone https://gitee.com/thrulife2gether/lumine-harness.git
 
 > 用 lumine-harness 检查这个项目，采用中文优先。先给我看准备新增、修改和保留哪些文件，以及怎样恢复。
 
-Agent 会先生成一份迁移提案（Migration Proposal），列明语言、宿主 Adapter、新增/保留/备份清单，并在探测到项目验证命令或前后端开发服务时，向你提议配置 `verify.commands` 或按需生成专属 `dev-servers` Skill。你核对确认后，再让它按提案落地。首次接入完成后，即可使用 `./.lumine/cli wiki reader start` 与 `./.lumine/cli verify`。[首次采用与迁移恢复指南](docs/repowiki/architecture/首次采用、升级与迁移恢复.md)
+Agent 会先生成一份迁移提案（Migration Proposal），列明语言、宿主 Adapter、新增/保留/备份清单，并在探测到项目验证命令或前后端开发服务时，提议配置 `verify.commands` 或按需生成专属 `dev-servers` Skill。你核对确认后，再让它按提案落地。[首次接入、升级与可回滚迁移](docs/repowiki/architecture/首次接入、升级与可回滚迁移.md)
 
-## 日常指令、宿主与升级
+## 多宿主与升级
 
-直接用自然语言提出目标：
-- **规划需求**：“帮我在 `docs/plans/` 下起草［功能］方案包，先在 `specs/` 列出待我确认的业务规则和验收标准。”
-- **设计预览**：“为这个方案做两套离线 HTML 原型放到 `design/` 对比交互，确认后把链接写回 `specs/`。”
-- **实施验收**：“按已确认的 `tasks/` 实施，跑通 `./.lumine/cli verify` 并更新分层验收记录。”
-- **启停阅读器**：“启动 / 重启 / 停止 **Lumine 阅读器**。”（仅在显式带 Lumine / 卢米安 / RepoWiki 品牌名时触发，不与业务项目自身的“知识库”功能冲突。）
-
-**多宿主与升级**：Codex、Antigravity、Trae、Qoder、OpenCode 与 DeepSeek Harness 共用同一套项目规则和 4 个日常 Skill，真实宿主 Hook 会自动被动记录运行观察证据，无需手动探针；配置存在、静态检查通过和真实宿主生效分别报告。[宿主兼容性与限制](docs/adapter-compatibility.zh-CN.md)
-
-升级全局入口后，回到项目让 Agent 生成升级提案即可（保留已有知识、人工修订与恢复记录）：
+- **多宿主共用同一套规范**：Codex、Antigravity、Trae、Qoder、OpenCode 与 DeepSeek Harness 共用同一套项目规则和 4 个日常 Skill；真实宿主 Hook 自动被动记录运行观察证据，配置存在、静态检查通过和真实宿主生效分别报告。[宿主兼容性与限制](docs/adapter-compatibility.zh-CN.md)
+- **升级已有项目**：先更新全局 Skill，再回到目标项目让 Agent 生成升级提案即可（自动保留已有 RepoWiki 知识、人工修订与恢复记录）：
 
 ```bash
 npx skills update lumine-harness -g -y
 ```
 
-Lumine 中文写作“[卢米安](https://www.zhihu.com/people/thrulife2gether)”。[维护者约定](AGENTS.md) | [项目资料导航](docs/index.md) | [反膨胀设计宪章](docs/repowiki/guides/架构演进教训与反膨胀设计宪章.md) | [MIT 许可证](LICENSE)
+Lumine 中文写作“[卢米安](https://www.zhihu.com/people/thrulife2gether)”。[浏览本仓 RepoWiki](docs/repowiki/README.md) | [维护者约定](AGENTS.md) | [项目资料导航](docs/index.md) | [反膨胀设计宪章](docs/repowiki/guides/架构演进教训与反膨胀设计宪章.md) | [MIT 许可证](LICENSE)

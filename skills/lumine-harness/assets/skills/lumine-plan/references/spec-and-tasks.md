@@ -10,7 +10,7 @@
      - `tasks/`：
        - `README.md`（批次、依赖与阶段索引表，**绝不重复复制 `- [ ]` 复选框**，避免进度双写漂移）。
        - `<任务名>.md`（例如 `tasks/01-数据模型与接口.md`、`tasks/02-前端工作台与验证.md`，采用任务蓝图写法；Lumine 阅读器自动汇总所有任务文件的完成进度并生成顶部切换条）。
-     - `design/`（按需）：离线多页 HTML 原型（`*.html`）或 Open Artifact 画布目录（`project/canvas.json` + `*.dc.html`）。
+     - `design/`（按需）：离线多页 HTML 原型（`*.html`）或 [Open Artifacts](https://github.com/openartifactsai/open-artifacts) 设计工程目录（`design/open-artifacts/<名称>/`）。
      - `validation/`（按需）：`README.md`（分层验收记录）、可选专项报告 `*.md`，以及实机截图（`.png/.jpg/.webp/.svg`）和结构化证据（`.json/.txt/.log`）。
 2. **轻量单文件方案**：`docs/plans/<方案名称>.md`
    - 仅适合小改动或明确局部重构，将目标、选型、`- [ ]` 任务清单与验收条目写在同一文件中。
@@ -18,11 +18,12 @@
 ## 二、中文命名与相对链接规则
 
 - **跟随项目语言**：`locale: zh-CN` 项目下，`<方案名称>`、`specs/<模块规格名>.md`、`tasks/<任务名>.md` 默认使用简洁的简体中文（保留 `README.md` 与 `SSE`/`OAuth`/`ELK` 等专有名词）；文件名不含 Windows 非法字符或空格尾部。
-- **跨目录相对链接**：由于正文位于 `specs/` 或 `tasks/` 子目录内，引用同包其他目录产物时统一使用 `../` 相对路径：
-  - 引用设计原型：`[总览原型](../design/01-overview.html)` 或 `[画布](../design/canvas/project/canvas.json)`
+- **跨目录相对链接与外部初稿边界**：由于正文位于 `specs/` 或 `tasks/` 子目录内，引用同包其他目录产物时统一使用 `../` 相对路径：
+  - 引用设计原型：`[总览原型](../design/01-overview.html)` 或 `[设计工程](../design/open-artifacts/排期工作台)`
   - 引用任务或验证：`[阶段一任务](../tasks/01-核心实现.md)`、`[分层验收](../validation/README.md)`
   - 引用源码符号：`[runVerify](source://src/core/verify-runner.ts#runVerify)`
-  Lumine 阅读器会自动识别以上所有链接，支持一键跳入互动设计舞台、切换任务文件或打开高亮源码抽屉，并提供「← 返回」回到原标签页与原文档。
+  - 承接已有初稿时：项目内共享参考文档（如 `docs/references/`）可保留原位并用相对路径溯源；**项目外本机绝对路径绝不写入任何共享方案文档**，只沉淀消化后的业务规则与验收标准。
+  Lumine 阅读器会自动识别以上所有链接，支持一键跳入互动设计舞台、查看设计工程文件、切换任务文件或打开高亮源码抽屉，并提供「← 返回」回到原标签页与原文档。
 
 ## 三、`tasks/<任务名>.md` 实施蓝图写法（融合 `/plan` 风格）
 

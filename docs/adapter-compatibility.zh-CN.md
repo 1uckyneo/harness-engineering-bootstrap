@@ -15,9 +15,9 @@
 | OpenCode | 核心流程可以直接使用 | 从 Harness 根目录开启新会话 | 原生发现 `.agents/skills`；没有对等 Stop Gate，任务需要继续时由人发起下一轮 |
 | DeepSeek Harness | 完成配置后试用 | 运行 `./.lumine/cli adapter install deepseek-harness`，授权修改用户 profile，执行命令返回的 `dsh plugin` 安装指令，再开启新会话 | 当前属于开发预览，不应作为高风险操作的唯一门禁 |
 
-所有项目 Skill 的正文只保存在 `.agents/skills/`。支持该目录的产品会直接发现它；Qoder 的 Adapter 会根据明确的 Skill 名称或所需能力定位真实文件，要求 Agent 读取，并在宿主提供相应事件时检查是否已经读取。Adapter 不会复制 Skill 正文，也不会代替模型阅读文件。
+所有项目 Skill 的正文只保存在 `.agents/skills/`。支持该目录的产品会直接发现它；Qoder 的 Adapter 会根据用户意图或明确的 Skill 名称定位真实文件，要求 Agent 读取，并在宿主提供相应事件时检查是否已经读取。Adapter 不会复制 Skill 正文，也不会代替模型阅读文件。
 
-公共控制协议使用 done／continue／blocked，原因和下一步作为说明。自动跟进共用预算和去重；诊断完成不要求修复。续跑实测必须关联同一会话、用户轮次及 continuation request 的回执，后续人工输入不算自动恢复。宿主未提供可核对回执时，能力保持未验证，不能把 Hook 调用或请求发出当成交付成功。
+在日常会话里，用户直接用自然语言聊需求或推进工作，无需手工维护状态文本行；各宿主的 Stop Hook 共用同一套无状态工作区指纹门禁（检查是否存在新增代码改动以及匹配的 `./.lumine/cli verify` 回执），最多发出一次提醒后自动熔断交由人类决策，绝不死循环锁死会话。真实宿主触发 Hook 时会自动被动记录观察证据，未观察到的能力保持“未实测”，不将配置存在冒充为宿主已生效。
 
 ## 运行环境
 
@@ -83,10 +83,6 @@ Skill 发现方式和 Hook 能力改变自动化方式，不改变 Spec、Plan�
 
 本次重构在实际使用的 Codex 会话验证新入口和 CLI；项目只安装所选 Adapter。Trae 及其他社区 Adapter 保留协议和分发回归，未逐一进行真实应用验收。单个项目迁移完成不等于该宿主全部生命周期能力已认证；未观测到的 Skill 读取、独立会话和自动续跑应继续报告未实测。取消选用时只退出内容未被人工修改的受管配置，保留社区实现和用户自定义设置。
 
-## 当前请求的识别
+## 无状态门禁与被动观察机制
 
-Lumine v3.1 在全部宿主上统一采用无状态工作区指纹门禁与被动宿主观察：纯问答、规划或无新增代码改动的轮次静默放行，不再依赖 `WORK_STATUS` 文本协议或手动探针；真实宿主每次触发 Hook 时自动被动记录观察证据（`.lumine/local/runtime/observations/<product>.json`）；一旦改动源码文件，门禁核验与当前工作区指纹匹配的 `./.lumine/cli verify` 回执，未验证时仅给出一次性提醒并在同指纹下自动熔断交由人类决策。社区宿主的协议测试不等于真实宿主运行，专项证据见 [v3 分层验收记录](plans/archive/lumine-workbench-v3/validation/README.md)。
-
-## 新版知识编排
-
-Codex 与 Trae 使用同一套知识 Skill、只读阅读器和显式升级流程。先更新 Runtime，再预演项目 schema 4 的编排启用。产品 workflowVersion 保持 2。低版本 Runtime 会拒绝项目新格式。宿主协议用例和真实宿主回执各自记录，安装工具成功不代表宿主已加载新的 Hook。
+全部宿主统一采用无状态工作区指纹门禁与被动宿主观察：纯问答、规划或无新增代码改动的轮次静默放行，不依赖人工文本状态协议或手动探针；真实宿主每次触发 Hook 时自动被动记录观察证据（`.lumine/local/runtime/observations/<product>.json`）；一旦改动源码文件，门禁核验与当前工作区指纹匹配的 `./.lumine/cli verify` 回执，未验证时仅给出一次性提醒并在同指纹下自动熔断交由人类决策。社区宿主的协议回归测试不等于真实宿主运行，专项证据见 [v3 分层验收记录](plans/archive/lumine-workbench-v3/validation/README.md)。

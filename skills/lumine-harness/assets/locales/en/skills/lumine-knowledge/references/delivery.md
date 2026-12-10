@@ -5,7 +5,7 @@ Use this checklist for initial adoption and upgrades. Installing tooling is neve
 ## 1. Default Adoption Deliverables
 
 - **Concise Map-Entry `AGENTS.md`**: Keep target ≤ 120 lines (soft cap ≤ 150 lines for complex multi-repo projects) with scope redlines, authorized standards entry, Skill routes, and optional project service route; move detailed standards and architecture into `docs/repowiki/`.
-- **Project-Specific Guides**: Deliver collaboration and operations guides tailored to this repository under `docs/repowiki/guides/`.
+- **Project-Specific Guides**: Deliver collaboration and operations guides tailored to this repository under `docs/repowiki/guides/`. **Never teach users to recite internal folder paths or CLI commands** (like "create a plan package under `docs/plans/` and draft `specs/`"); write natural developer conversation examples covering rough chat ideas, one-line full-proposal requests, internal/external draft files, autonomous single-conversation Skill switching, flexible stage handoff, and small fixes/read-only diagnosis.
 - **Optional `dev-servers` Skill**: When `inspect` detects local frontend/backend/worker services (`candidateDevServices`), offer to generate `.agents/skills/dev-servers/` using `references/en/dev-servers-recipe.md`. Skip for libraries or doc-only repos.
 - **Clear Artifact Boundaries**: Keep `docs/repowiki/` 100% pure Markdown (including delivered `features/`) and `docs/plans/` for unified 4-folder plan packages (`specs/`, `design/`, `tasks/`, `validation/`). Reconcile legacy rules before retiring old files.
 - **Major-Module Coverage**: Cover applicable 9-pillar pages anchored with `source://path#symbol` rather than measuring by page count.

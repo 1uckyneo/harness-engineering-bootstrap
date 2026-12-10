@@ -31,9 +31,9 @@ _Avoid_: Client, buyer, account
 
 ## Single vs multi-context projects
 
-**Single context:** Use one Repo Wiki domain-language topic or an existing equivalent glossary. Create it lazily when the first term is resolved.
+**Single context:** Use one RepoWiki domain-language topic or an existing equivalent glossary. Create it lazily when the first term is resolved.
 
-**Multiple contexts:** Maintain a Wiki context-map topic or stable section that links separate language topics and explains how they relate:
+**Multiple contexts:** Maintain a RepoWiki context-map topic or stable section that links separate language topics and explains how they relate:
 
 ```md
 # Context map
@@ -53,4 +53,4 @@ _Avoid_: Client, buyer, account
 
 Infer which structure applies from the existing material and the actual domain. Read an existing context map to find each context; reuse a single authoritative glossary when only one exists. If none exists, create the language topic only when the first term is resolved. Infer the relevant context from the discussion; ask when it remains unclear. Paths above are examples, not required filenames. Do not create duplicate root glossaries or extra domain directories.
 
-For Repo Wiki, add the metadata, sources and relations required by its existing contract. A source for an agreed term may be its Product Spec or Exec Plan; separately identify verified code evidence when discussing actual implementation. Keep provenance outside the tight term definitions. `current` means the shared language is valid, not that every corresponding feature is implemented.
+For RepoWiki (`docs/repowiki/`), use minimal frontmatter, inline `source://path#symbol` anchors, and `relations` per the pure-Markdown contract. Provenance for an agreed term may link its `specs/` or `tasks/` file; separately identify verified code evidence when discussing actual implementation. Keep provenance outside the tight term definitions. `current` means the shared language is valid, not that every corresponding feature is implemented.

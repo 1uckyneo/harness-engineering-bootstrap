@@ -1,13 +1,23 @@
 ---
 name: lumine-plan
-description: Plan product and technical changes before coding through Grill interviews, Domain Modeling, specs/ authoring, design write-back, and phased tasks/ blueprints under docs/plans/ with layered acceptance criteria.
+description: Plan product and technical changes from rough chat ideas, brief one-line requests, or existing internal/external draft docs through Grill interviews, Domain Modeling, specs/ authoring, design write-back, and phased tasks/ blueprints under docs/plans/ with layered acceptance criteria.
 ---
 
 # lumine-plan: Pre-Coding Planning, Specs & Phased Task Blueprints
 
-## Core Responsibility
+## Core Responsibility & Natural Entry
 
-Turn ambiguous ideas into concise, human-reviewable `docs/plans/` packages before modifying business code:
+Users rarely name `lumine-plan` or recite internal folders like `docs/plans/` and `specs/` in chat. Whenever a conversation moves into designing a feature, clarifying business rules, or refining existing drafts, load this Skill autonomously and converge the discussion into a human-reviewable `docs/plans/` package before mutating business code.
+
+### Handling Three Real-World Requirement Entry Patterns
+
+1. **Rough ideas and partial business rules in chat**: Users often describe what they want and several business rules directly in the chat box (incomplete at first). Inspect existing `docs/repowiki/` pages and real source code to fill in system constraints and blind spots, use `references/grill.md` to resolve consequential gaps, and **write settled rules and open questions into `docs/plans/<plan-name>/specs/` as the discussion converges** (if the user explicitly asks to just talk without creating files yet, stay conversational and do not write files).
+2. **Brief one-line requests** (e.g., “Add feature X—draft a complete product proposal first”): Inspect the current codebase and architecture, proactively draft complete user scenarios, edge cases, and technical choices, then use bundled `grilling` to confirm uncertain boundaries and trade-offs with the user.
+3. **Existing draft files (inside or outside the repository)**: Users may already have rough notes in another project folder (such as `docs/references/` or a draft directory) or in **local files outside the project** whose paths they paste into chat. Read every source draft, cross-check against the real codebase, surface conflicts, gaps, and open decisions, and synthesize the confirmed behavior into `docs/plans/<plan-name>/specs/`:
+   - **Preserve source drafts**: never delete, overwrite, or move the user's original drafts;
+   - **Traceability & privacy redline**: link shared in-repo reference docs with relative paths when helpful, and **never write external machine-local absolute paths into any shared repository document**—capture only the synthesized rules and acceptance criteria.
+
+## Package Structure
 
 - **Unified 4-folder plan package (same structure for single-feature and multi-module work)**:
   - `docs/plans/<plan-name>/` (`./.lumine/cli plan new <plan-name> --title "..."`):
@@ -18,22 +28,23 @@ Turn ambiguous ideas into concise, human-reviewable `docs/plans/` packages befor
 - **Lightweight single-file plan (tiny changes only)**: `docs/plans/<plan-name>.md` (`./.lumine/cli plan new <plan-name> --single`).
 - See `references/spec-and-tasks.md` for full directory boundaries and authoring rules.
 
-## Workflow Loop (Specs → Optional Design → Tasks)
+## Workflow Loop (Specs → Optional Design → Tasks, Smooth Single-Chat Flow)
 
-1. **Clarify & model on demand**:
-   - When requirements or boundaries are ambiguous, follow `references/grill.md` and `vendor/grilling/` before writing code.
+1. **Inspect reality, clarify & model on demand**:
+   - Check real source code and RepoWiki first so current behavior and proposed changes stay clearly separated.
+   - When requirements or boundaries have consequential ambiguity—or the user asks to stress-test a proposal—follow `references/grill.md` and `vendor/grilling/` and write settled answers back into `specs/`; skip unnecessary interviews for clear work.
    - For complex entities, state machines, or cross-module invariants, follow `vendor/domain-modeling/`.
 2. **Author Specs (`specs/README.md` + `specs/<module-spec>.md`)**:
    - Keep `specs/README.md` concise (overall goal, scope/non-goals, module spec table).
    - Write user flows, business rules, key technical decisions (`lumine-view` `decision` / `comparison` / `callout`), and observable acceptance criteria (`### AC-001: ...`) inside `specs/<module-spec>.md`. Mark non-applicable verification layers `na`.
 3. **Optional Design & write-back to Specs**:
-   - When UI/interaction design is needed, hand off to `lumine-design` to create offline multi-board HTML prototypes, [Open Artifacts](https://github.com/openartifactsai/open-artifacts) folders (`design/open-artifacts/<name>/`), or in-place UI under `docs/plans/<plan-name>/design/`.
+   - When UI/interaction trade-offs matter, transition smoothly to `lumine-design` in the same conversation to create offline multi-board HTML prototypes, [Open Artifacts](https://github.com/openartifactsai/open-artifacts) folders (`design/open-artifacts/<name>/`), or in-place UI under `docs/plans/<plan-name>/design/`.
    - After human design confirmation, write finalized relative links back into `specs/<module-spec>.md` (from `specs/`, link up one level: `[Overview Prototype](../design/01-overview.html)`) so reviewers can inspect prototypes or folder files inside **Lumine Reader**.
 4. **Author Phased Task Blueprints (`tasks/README.md` + `tasks/<task-name>.md`)**:
    - Structure each `tasks/<task-name>.md` as a file-level execution blueprint: goal & redlines, pure Markdown 5-color GFM Alerts (`> [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]`, never hand-written `<div style="...">`, never stacked/nested), phased `[NEW]` / `[MODIFY]` / `[DELETE]` file edits with `- [ ]` checkboxes, and a layered Verification Plan.
    - Include the delivery close-out step: promote lasting product capabilities into `docs/repowiki/features/` before archiving the package.
-5. **Human stage handoff**:
-   - Follow `references/stage-handoff.md`: invite human review in **Lumine Reader** (`./.lumine/cli wiki reader start` -> `?view=plans`) before moving to `lumine-run`.
+5. **Flexible Stage Handoff**:
+   - Follow `references/stage-handoff.md`: let the user know they can review the plan in **Lumine Reader** (`./.lumine/cli wiki reader start` -> `?view=plans`). Gate complex/cross-module/high-risk work at both `specs/` (plus optional `design/`) and `tasks/`; if the user approves `specs/` or prototypes and explicitly asks to start building immediately—and decomposing `tasks/` reveals no unexpected risk—record `tasks/` and transition directly to `lumine-run`.
 
 ## Commands
 

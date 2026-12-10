@@ -15,9 +15,9 @@ The table describes each product's setup path and the Adapter provided by the Lu
 | OpenCode | Use the core workflow directly | Start a new session from the Harness root | Discovers `.agents/skills` natively; there is no equivalent Stop Gate, so a person starts the next turn when more work is needed |
 | DeepSeek Harness | Try it after profile setup | Run `./.lumine/cli adapter install deepseek-harness`, authorize the profile change, run the returned `dsh plugin` command, and start a new session | Developer preview; do not use it as the only gate for high-risk actions |
 
-Every project Skill body lives only under `.agents/skills/`. Products that support this directory discover it directly. For Qoder, the Adapter maps an explicit Skill name or Harness phase to the canonical file, requires the Agent to read it, and checks the read event when the host exposes one. The Adapter neither copies Skill bodies nor reads them on the model's behalf.
+Every project Skill body lives only under `.agents/skills/`. Products that support this directory discover it directly. For Qoder, the Adapter maps user intent or an explicit Skill name to the canonical file, requires the Agent to read it, and checks the read event when the host exposes one. The Adapter neither copies Skill bodies nor reads them on the model's behalf.
 
-The public control protocol uses done/continue/blocked, with reasons and next actions in the report. Automatic follow-ups share a budget and deduplication; completed diagnosis does not require repair. Verified continuation requires a receipt tied to the same session, user turn, and continuation request. Later human input is not automatic recovery. When a host exposes no attributable receipt, continuation remains unverified: a Hook call or emitted request does not prove delivery.
+In everyday sessions, users talk in plain language without maintaining manual status lines. All host Stop Hooks share one stateless workspace-fingerprint stop gate (comparing real code edits against a fresh `./.lumine/cli verify` receipt), issuing at most a 1-shot reminder before pausing cleanly for human review. Real host Hooks passively record runtime observations; unobserved capabilities stay unverified rather than treating config presence as live proof.
 
 ## Runtime environment
 
@@ -83,10 +83,6 @@ Most users can stop here. If you maintain an Adapter or need to investigate a pr
 
 The new entry points and CLI are exercised in an actual Codex session. Projects install only their selected Adapters. Trae and other community Adapters retain protocol and distribution regression coverage; their applications have not each been tested live. Completing a project migration does not certify every host lifecycle capability. Skill-read events, independent sessions, and automatic continuation remain unverified when not observed. Deselecting an Adapter retires only unchanged managed configuration, while preserving community implementations and user settings.
 
-## Identifying the current request
+## Stateless stop gate & passive host observation
 
-Lumine v3.1 uses a stateless workspace-fingerprint stop gate and passive host Hook observation across all hosts: clean or unchanged turns (such as Q&A, planning, or read-only diagnosis) pass silently with zero `WORK_STATUS` text ceremonies or manual probes; every real host Hook passively records runtime observations under `.lumine/local/runtime/observations/<product>.json`; when code files change, the gate checks for a matching `./.lumine/cli verify` receipt and issues at most a 1-shot reminder before pausing cleanly for human review. Community-host protocol tests do not establish live host execution; see the [v3 validation record](plans/archive/lumine-workbench-v3/validation/README.md).
-
-## Editorial Wiki navigation
-
-Codex and Trae share the Knowledge Skill, local read-only reader, and explicit upgrade path. Upgrade the Runtime before previewing editorial activation for project schema 4. The product workflowVersion remains 2. Older runtimes reject the upgraded project format. Record protocol tests and actual host receipts independently; a successful install does not establish that a host has loaded the updated hooks.
+All hosts share a stateless workspace-fingerprint stop gate and passive Hook observation: clean or unchanged turns (such as Q&A, planning, or read-only diagnosis) pass silently with zero `WORK_STATUS` text ceremonies or manual probes; every real host Hook passively records runtime observations under `.lumine/local/runtime/observations/<product>.json`; when code files change, the gate checks for a matching `./.lumine/cli verify` receipt and issues at most a 1-shot reminder before pausing cleanly for human review. Community-host protocol tests do not establish live host execution; see the [v3 validation record](plans/archive/lumine-workbench-v3/validation/README.md).

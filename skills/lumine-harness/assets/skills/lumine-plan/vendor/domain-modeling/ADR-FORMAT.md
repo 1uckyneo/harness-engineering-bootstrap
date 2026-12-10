@@ -1,6 +1,6 @@
 # Important enduring decision format — Lumine adaptation
 
-Important enduring decisions live in an existing authoritative decision record or a Repo Wiki decision topic/stable section. Create one only when the first qualifying decision exists; do not create a default `docs/adr/` or `docs/decisions/` tree. Keep ordinary implementation choices in the current Exec Plan and product choices in the current Product Spec.
+Important enduring decisions live in an existing authoritative decision record or a RepoWiki decision topic under `docs/repowiki/decisions/` (or stable section). Create one only when the first qualifying decision exists; do not create a default `docs/adr/` or `docs/decisions/` tree. Keep ordinary implementation choices in the active plan package's `tasks/` and ordinary product choices in `specs/`.
 
 ## Template
 
@@ -16,15 +16,15 @@ That's it. An ADR can be a single paragraph. The value is in recording *that* a 
 
 Only include these when they add genuine value. Most ADRs won't need them.
 
-- **Decision lifecycle**: distinguish proposed, agreed, and superseded decisions in the body. Use the existing Wiki document statuses (`proposed | current | historical`), not extra invalid frontmatter status values. A current agreed decision does not mean implementation is complete; link a successor when superseded.
+- **Decision lifecycle**: distinguish proposed, agreed, and superseded decisions in the body. Use the existing RepoWiki document statuses (`proposed | current | historical`), not extra invalid frontmatter status values. A current agreed decision does not mean implementation is complete; link a successor when superseded.
 - **Considered Options**: only when the rejected alternatives are worth remembering
 - **Consequences**: only when non-obvious downstream effects need to be called out
 
 ## Identity and evidence
 
-Preserve existing IDs and numbering where equivalent decision records already exist. For a new Wiki topic use its stable document ID; for a section use a unique stable heading or decision ID, retaining it across title changes. Do not reuse retired IDs. New records do not need a parallel sequential ADR file tree.
+Preserve existing IDs and numbering where equivalent decision records already exist. For a new RepoWiki topic use its stable document ID; for a section use a unique stable heading or decision ID, retaining it across title changes. Do not reuse retired IDs. New records do not need a parallel sequential ADR file tree.
 
-Link the Spec/Plan where the decision was formed, record the agreed choice and why as soon as it crystallises, and retain replacement links when revisited. Link actual implementation/Validation evidence separately. Use the Wiki's ordinary metadata and sources contract. Most decisions need only the short paragraph above plus useful provenance; do not inflate them into a second Spec or Plan.
+Link the `specs/` or `tasks/` file where the decision was formed, record the agreed choice and why as soon as it crystallises, and retain replacement links when revisited. Link actual implementation and `validation/` evidence separately. Follow RepoWiki's pure-Markdown frontmatter and inline `source://path#symbol` contract. Most decisions need only the short paragraph above plus useful provenance; do not inflate them into a second `specs/` or `tasks/` document.
 
 ## When to offer an ADR
 

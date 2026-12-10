@@ -54,6 +54,20 @@ test("phase-router requires brand-namespaced terms for Lumine Reader and ignores
 		assert.equal(phases.includes("lumine-knowledge"), true, `Expected lumine-knowledge for: ${prompt}`);
 	}
 });
+test("phase-router suggests natural everyday prompts without requiring folder or Skill names", () => {
+	for (const [prompt, expected] of [
+		["我想给订单页加一个按部门导出功能，规则大概是主管导出本部门", "lumine-plan"],
+		["帮我加一个审计日志，直接写一份完整方案讨论细节", "lumine-plan"],
+		["参考我写的这份初稿文档聊聊产品做成什么样", "lumine-plan"],
+		["先画个页面原型对比一下交互", "lumine-design"],
+		["先用项目组件搭个假数据页面给我点一点", "lumine-design"],
+		["方案没问题，开工吧", "lumine-run"],
+		["我测过了没问题，把文档同步并归档吧", "lumine-run"]
+	]) {
+		const phases = suggestHarnessPhases(prompt).map((p) => p.skill);
+		assert.equal(phases.includes(expected), true, `Expected ${expected} for: ${prompt}`);
+	}
+});
 
 //#endregion
 export {  };

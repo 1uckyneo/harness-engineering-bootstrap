@@ -16,10 +16,10 @@ import type {
 export type HarnessPhaseId = "plan" | "run" | "knowledge" | "design";
 export interface HarnessPhase { id: HarnessPhaseId; skill: string; pattern: RegExp; }
 export const HARNESS_PHASES: readonly HarnessPhase[] = [
-  { id: "design", skill: "lumine-design", pattern: /视觉|交互|页面设计|原型|\b(?:visual design|ui design|prototype)\b/i },
+  { id: "design", skill: "lumine-design", pattern: /视觉|交互|页面设计|原型|界面方案|画个页面|看看界面|假数据页面|\b(?:visual design|ui design|prototype|wireframe|mockup)\b/i },
   { id: "knowledge", skill: "lumine-knowledge", pattern: /(?:lumine|卢米安)\s*(?:项目)?(?:知识)?阅读器|repowiki|repo[ -]?wiki|\blumine[ -]?(?:reader|wiki|knowledge)\b/i },
-  { id: "plan", skill: "lumine-plan", pattern: /需求澄清|方案规格|任务拆解|制定计划|只.*(?:讨论|方案)|\b(?:plan package|planning|plan only|specs?\/tasks?)\b/i },
-  { id: "run", skill: "lumine-run", pattern: /开始实施|继续实现|实施|诊断|验收|排查|\b(?:implement|resume|diagnos|verif)/i }
+  { id: "plan", skill: "lumine-plan", pattern: /需求澄清|方案规格|任务拆解|制定计划|产品方案|完整方案|聊聊需求|梳理需求|我想.{0,12}(?:做|加|新增|改造)|按这(?:几)?份(?:文档|初稿|草稿)|参考.*(?:文档|初稿|草稿)|只.*(?:讨论|方案)|\b(?:plan package|planning|plan only|specs?\/tasks?|product spec|draft doc|brainstorm|requirements?)\b/i },
+  { id: "run", skill: "lumine-run", pattern: /开始实施|继续实现|实施|开工|开始写|直接做|诊断|验收|排查|修一下|归档|\b(?:implement|resume|diagnos|verif|start building|fix bug|archive plan)\b/i }
 ];
 
 /** Keywords suggest candidates only; they never select a Skill or change the task mode. */

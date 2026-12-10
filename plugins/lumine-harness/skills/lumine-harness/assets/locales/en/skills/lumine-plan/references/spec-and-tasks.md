@@ -10,7 +10,7 @@
      - `tasks/`:
        - `README.md` (thin batch/phase index table—never duplicate `- [ ]` checkboxes).
        - `<task-name>.md` (phased file-level blueprint, e.g., `01-core-api.md`; **Lumine Reader** aggregates checkbox progress across all task files automatically).
-     - `design/` (optional): offline multi-board HTML prototypes (`*.html`) or Open Artifact canvases (`project/canvas.json` + `*.dc.html`).
+     - `design/` (optional): offline multi-board HTML prototypes (`*.html`) or [Open Artifacts](https://github.com/openartifactsai/open-artifacts) project folders (`design/open-artifacts/<name>/`).
      - `validation/` (optional): `README.md` layered acceptance record, optional extra `*.md` reports, screenshots (`.png/.jpg/.webp/.svg`), and logs/evidence (`.json/.txt/.log`).
 2. **Lightweight Single-File Plan**: `docs/plans/<plan-name>.md`
    - Reserved for tiny, self-contained changes combining goal, choices, `- [ ]` tasks, and ACs in one file.
@@ -18,11 +18,12 @@
 ## 2. Relative Links & Cross-Document Navigation
 
 Because specs and tasks live inside `specs/` and `tasks/`, link sibling folders using `../`:
-- Design prototypes: `[Overview Prototype](../design/01-overview.html)` or `[Canvas](../design/canvas/project/canvas.json)`
+- Design prototypes: `[Overview Prototype](../design/01-overview.html)` or `[Design Project](../design/open-artifacts/checkout)`
 - Tasks & validation: `[Phase 1 Tasks](../tasks/01-core-api.md)`, `[Acceptance](../validation/README.md)`
 - Source symbols: `[runVerify](source://src/core/verify-runner.ts#runVerify)`
+- Source draft hygiene: shared in-repo reference drafts (e.g., `docs/references/`) stay untouched and may be linked with relative paths; **never write external machine-local absolute paths into shared plan files**—distill only the agreed rules and ACs.
 
-**Lumine Reader** intercepts all of these links for seamless in-app navigation, Interactive Design Stage previews, and `← Return` back to the exact tab and document.
+**Lumine Reader** intercepts all of these links for seamless in-app navigation, Interactive Design Stage previews, Open Artifacts folder inspection, and `← Return` back to the exact tab and document.
 
 ## 3. Authoring Phased Blueprints in `tasks/<task-name>.md`
 

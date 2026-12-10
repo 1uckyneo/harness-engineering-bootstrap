@@ -1,16 +1,23 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-10T04:28:47.637Z",
+  "updatedAt": "2026-12-10T05:54:18.896Z",
   "documents": {
     "lumine-adapters": {
-      "path": "docs/repowiki/architecture/Adapter 公共协议与各宿主差异.md",
-      "docHash": "ad41eec047d7b7ece2ffa17ecc4cd3d6c347c5f9b83ae742356ddafc4e9c50e3",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
+      "path": "docs/repowiki/architecture/宿主Adapter协议与能力边界.md",
+      "docHash": "fbfc83ba6c7c6975899ab6ccc223b4631bc39073df072749f85993f32cecd295",
+      "syncedAt": "2026-12-10T05:54:18.896Z",
       "sources": {
-        "project:scripts/build-hook-configs.ts": {
+        "project:docs/adapter-compatibility.zh-CN.md": {
+          "repoId": "project",
+          "path": "docs/adapter-compatibility.zh-CN.md",
+          "fileHash": "0689469bfa2bdd1df67e74f66096b6db95949074ea69ffecbe8f29f60f408298"
+        },
+        "project:scripts/build-hook-configs.ts#hookConfigTemplates": {
           "repoId": "project",
           "path": "scripts/build-hook-configs.ts",
-          "fileHash": "c05f8e67e9c3b736011e7a6777dfb35721b7fb53f77d488b069dd4a5ce2b96d5"
+          "symbol": "hookConfigTemplates",
+          "fileHash": "c05f8e67e9c3b736011e7a6777dfb35721b7fb53f77d488b069dd4a5ce2b96d5",
+          "symbolHash": "f4932dadb107f6534e78a74580e815779629b61640e48229edb11f3c8fafcb88"
         },
         "project:skills/lumine-harness/src/adapter-launchers/root-dispatcher.ts": {
           "repoId": "project",
@@ -21,6 +28,13 @@
           "repoId": "project",
           "path": "skills/lumine-harness/src/harness/adapter-manager.ts",
           "fileHash": "36d7a6e332dcd614d577b38029ed5659425c7d73a5296c99746b9989a8530401"
+        },
+        "project:skills/lumine-harness/src/harness/adapter-manager.ts#adapterCheck": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/harness/adapter-manager.ts",
+          "symbol": "adapterCheck",
+          "fileHash": "36d7a6e332dcd614d577b38029ed5659425c7d73a5296c99746b9989a8530401",
+          "symbolHash": "9338e063697c7f8f980d107e27b4660f03413e18c103e7872195854505781956"
         },
         "project:skills/lumine-harness/src/harness/adapters/antigravity/hooks/stop.main.ts": {
           "repoId": "project",
@@ -37,11 +51,6 @@
           "path": "skills/lumine-harness/src/harness/adapters/deepseek-harness/hooks/dispatch.main.ts",
           "fileHash": "4f48b1d96f7a9135bc7afa5d310b4ad1ac9b9eafcf3ff085dc463dd32d54db31"
         },
-        "project:skills/lumine-harness/src/harness/adapters/opencode/plugin-main.ts": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/adapters/opencode/plugin-main.ts",
-          "fileHash": "d97844c0d08259e5ac83e33aee2cb2deb63fb33f7252ef18f1d95f753fb981ac"
-        },
         "project:skills/lumine-harness/src/harness/adapters/qoder/hooks/stop.main.ts": {
           "repoId": "project",
           "path": "skills/lumine-harness/src/harness/adapters/qoder/hooks/stop.main.ts",
@@ -52,52 +61,65 @@
           "path": "skills/lumine-harness/src/harness/adapters/trae/hooks/stop.main.ts",
           "fileHash": "25f7bbac67c20928dcd229c0f0433464ba533372259e5e78a5ba635dc168ff01"
         },
-        "project:skills/lumine-harness/src/harness/core/continuation-delivery.ts": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/continuation-delivery.ts",
-          "fileHash": "113a839e23098a7bbebc7fc61f23331953803f3cea7e7110794c9e5a8b769752"
-        },
         "project:skills/lumine-harness/src/harness/core/hook-io.ts": {
           "repoId": "project",
           "path": "skills/lumine-harness/src/harness/core/hook-io.ts",
           "fileHash": "b84bda614f6a3abfc5d54147094c1d13963e3822aaf091d056a0d73f718edd95"
-        },
-        "project:skills/lumine-harness/src/harness/core/node-runtime.ts": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/node-runtime.ts",
-          "fileHash": "a30188befacb4ddef0c8f542cf1b27c493c06aa4b2a1b0a5d961f11c0300c01b"
         },
         "project:skills/lumine-harness/src/harness/core/products.ts": {
           "repoId": "project",
           "path": "skills/lumine-harness/src/harness/core/products.ts",
           "fileHash": "c802a1ed7efcf9d3621907b9c9c980a0246824efce52224c687af345c2e2e32f"
         },
-        "project:skills/lumine-harness/src/harness/core/session-context.ts": {
+        "project:skills/lumine-harness/src/harness/core/products.ts#HARNESS_PRODUCTS": {
           "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/session-context.ts",
-          "fileHash": "649f70a85248c86da0d4b884056f88faa7122026f2bccc49d4bddb02c7698859"
+          "path": "skills/lumine-harness/src/harness/core/products.ts",
+          "symbol": "HARNESS_PRODUCTS",
+          "fileHash": "c802a1ed7efcf9d3621907b9c9c980a0246824efce52224c687af345c2e2e32f",
+          "symbolHash": "691829f2a887149f173ccf301e273567074f2785e6ce47dc0c83b40233bf9334"
+        },
+        "project:skills/lumine-harness/src/harness/core/verification.ts#appendVerificationEvent": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/harness/core/verification.ts",
+          "symbol": "appendVerificationEvent",
+          "fileHash": "d509c85395ac5ee6bc534fc498aa452cabb1e6f61c4a228f24de3c55acd9f4a3",
+          "symbolHash": "ff9a13b3f8460320331eb8ed8dc911454b724743b1a69bfbe143bf80318062ef"
+        },
+        "project:skills/lumine-harness/src/harness/core/verification.ts#verifyRuntimeEvidence": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/harness/core/verification.ts",
+          "symbol": "verifyRuntimeEvidence",
+          "fileHash": "d509c85395ac5ee6bc534fc498aa452cabb1e6f61c4a228f24de3c55acd9f4a3",
+          "symbolHash": "b3302ec102d0c8f2c35780b5b26ed2fbb7bc56492c09fc2b366236861c25a637"
+        },
+        "project:skills/lumine-harness/src/opencode/plugins/harness.ts#HarnessPlugin": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/opencode/plugins/harness.ts",
+          "symbol": "HarnessPlugin",
+          "fileHash": "e124f4f088dc1a61e6c55f6a8c817630db44972be45d67910f646ea1212ef735",
+          "symbolHash": "c02386979bad3b919bd9c4f5405ff9ebb1499f83ace15ccbc00e987555cda0ca"
         }
       }
     },
     "lumine-adoption": {
-      "path": "docs/repowiki/architecture/首次采用、升级与迁移恢复.md",
-      "docHash": "9ba51ce41fa8e1991a6cbf3b0ed99afeacc057521021bd50610bcce2caaf81a1",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
+      "path": "docs/repowiki/architecture/首次接入、升级与可回滚迁移.md",
+      "docHash": "e35e9c9345830987119d039c19d4c1fa525356f0f3e73bf3c9b1a7f8fa7e13de",
+      "syncedAt": "2026-12-10T05:54:18.896Z",
       "sources": {
-        "project:README.zh-CN.md": {
-          "repoId": "project",
-          "path": "README.zh-CN.md",
-          "fileHash": "3cce12717ecec8f34f4e28ace34e731e88f54c92b38d8359cf7bebd16ad11c83"
-        },
         "project:skills/lumine-harness/assets/root/AGENTS.md": {
           "repoId": "project",
           "path": "skills/lumine-harness/assets/root/AGENTS.md",
-          "fileHash": "e517000ab4ff484e7b30ca455d078a25ee3380bd7adfeabbc1951cdf6b5492b7"
+          "fileHash": "fd7ebcf43192ce348db462c61e1673428932fd8ebd7dc6c1ca98679058001684"
         },
-        "project:skills/lumine-harness/src/harness/core/instruction-entrypoints.ts": {
+        "project:skills/lumine-harness/assets/skills/lumine-knowledge/references/delivery.md": {
           "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/instruction-entrypoints.ts",
-          "fileHash": "f0184198d3e7112e778f99b90d003e3b0fa1f0498cc09abecff83d22840340ff"
+          "path": "skills/lumine-harness/assets/skills/lumine-knowledge/references/delivery.md",
+          "fileHash": "b3d5047f1efa812636e5ee7d758f8fdcb08f95b61d89ec89f1beaf871edf7ffb"
+        },
+        "project:skills/lumine-harness/references/adoption.md": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/references/adoption.md",
+          "fileHash": "b73347f010e48a8f176eda1da2f0c698a707e0d79a6859f874c933e772d195e1"
         },
         "project:skills/lumine-harness/src/harness/core/instruction-entrypoints.ts#checkInstructionEntrypoints": {
           "repoId": "project",
@@ -105,16 +127,6 @@
           "symbol": "checkInstructionEntrypoints",
           "fileHash": "f0184198d3e7112e778f99b90d003e3b0fa1f0498cc09abecff83d22840340ff",
           "symbolHash": "d57089d20d3919ab6a2c69398a18f070ea31cd40c4ddfa086e3cc314f609e3b8"
-        },
-        "project:skills/lumine-harness/src/harness/tests/adoption-manager.test.ts": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/tests/adoption-manager.test.ts",
-          "fileHash": "ba0e6ed3b8bc5e322eb0c526a7e97e443da22b8781db76298e5d5deac74afa4d"
-        },
-        "project:skills/lumine-harness/src/harness/tests/migration-knowledge.test.ts": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/tests/migration-knowledge.test.ts",
-          "fileHash": "9445478ec736901a74c40cb678dbdab6a1c006dcb6fdf699b3b820b89d46ef52"
         },
         "project:skills/lumine-harness/src/migration/knowledge.ts#planKnowledgeMigration": {
           "repoId": "project",
@@ -132,14 +144,14 @@
           "repoId": "project",
           "path": "skills/lumine-harness/src/scripts/harness-manager-main.ts",
           "symbol": "applyProposal",
-          "fileHash": "ae39a501925043688849825e2b5b9b9f92b6ec04fa87070129e6bd15cbac17fc",
+          "fileHash": "39cb64fa5d16bbe64156b105d066cdc75129ff0b51b23f8c73ea91a6e1121306",
           "symbolHash": "5a91c7013b18aca8a798635cce41383bbb0a1a4d63de3ef4791b27b43de41c71"
         },
         "project:skills/lumine-harness/src/scripts/harness-manager-main.ts#createProposal": {
           "repoId": "project",
           "path": "skills/lumine-harness/src/scripts/harness-manager-main.ts",
           "symbol": "createProposal",
-          "fileHash": "ae39a501925043688849825e2b5b9b9f92b6ec04fa87070129e6bd15cbac17fc",
+          "fileHash": "39cb64fa5d16bbe64156b105d066cdc75129ff0b51b23f8c73ea91a6e1121306",
           "symbolHash": "50e3b93bf6285d5e07cea4d48a8b257e79c0b961efb1b11a5a4868d466f65f97"
         },
         "project:skills/lumine-harness/src/scripts/harness-manager.ts": {
@@ -152,7 +164,7 @@
     "lumine-anti-bloat-charter": {
       "path": "docs/repowiki/guides/架构演进教训与反膨胀设计宪章.md",
       "docHash": "37b09d6f6416a210cbd35de90eab506ae23ffd7a9449e117eb028560150d8c64",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
+      "syncedAt": "2026-12-10T05:54:18.896Z",
       "sources": {
         "project:AGENTS.md": {
           "repoId": "project",
@@ -197,9 +209,9 @@
       }
     },
     "lumine-architecture": {
-      "path": "docs/repowiki/architecture/Core、Skill、Adapter 与构建分发.md",
-      "docHash": "b96605d86df256a6a1f03f1cb6f0cc92c045419bd6d5fc54854ee1940f76012b",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
+      "path": "docs/repowiki/architecture/Core、构建分发与多仓根解析.md",
+      "docHash": "fabaeb33eb580c015b7945149854933be01972b56c7fa817ad1c64ceeafd1665",
+      "syncedAt": "2026-12-10T05:54:18.896Z",
       "sources": {
         "project:AGENTS.md": {
           "repoId": "project",
@@ -217,6 +229,11 @@
           "symbol": "hookConfigTemplates",
           "fileHash": "c05f8e67e9c3b736011e7a6777dfb35721b7fb53f77d488b069dd4a5ce2b96d5",
           "symbolHash": "f4932dadb107f6534e78a74580e815779629b61640e48229edb11f3c8fafcb88"
+        },
+        "project:scripts/build-reader.ts": {
+          "repoId": "project",
+          "path": "scripts/build-reader.ts",
+          "fileHash": "0b08dc271b451207cdf8726afda048196ccbbd85039247e0a015eea6311c8d78"
         },
         "project:scripts/build-reader.ts#publishReaderAssets": {
           "repoId": "project",
@@ -250,46 +267,45 @@
         "project:skills/lumine-harness/assets/skills/lumine-plan/vendor/SOURCE.md": {
           "repoId": "project",
           "path": "skills/lumine-harness/assets/skills/lumine-plan/vendor/SOURCE.md",
-          "fileHash": "24903d420b379e9dacf1d84d9582fb955cd3b1839facbf64d234f1b927ea10fa"
-        },
-        "project:skills/lumine-harness/src/harness/check-main.ts": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/check-main.ts",
-          "fileHash": "93d7896ba5ce3a7a651e25772898b2516cc314b39942f365e7469bf4c5f2bd99"
+          "fileHash": "fea1a0c529b11ef1884fd56d802629e1a36d8048e3bd8b09582bbbc412f7d1b1"
         },
         "project:skills/lumine-harness/src/harness/core/node-runtime.ts": {
           "repoId": "project",
           "path": "skills/lumine-harness/src/harness/core/node-runtime.ts",
           "fileHash": "a30188befacb4ddef0c8f542cf1b27c493c06aa4b2a1b0a5d961f11c0300c01b"
         },
-        "project:skills/lumine-harness/src/harness/core/phase-router.ts": {
+        "project:skills/lumine-harness/src/harness/core/project-config.ts#loadProjectConfig": {
           "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/phase-router.ts",
-          "fileHash": "dc967033471b9105e1133538722f85fb72e1fa12f4f7ea8636544d9f308767b4"
+          "path": "skills/lumine-harness/src/harness/core/project-config.ts",
+          "symbol": "loadProjectConfig",
+          "fileHash": "745375bd17f7631f1c1d9b8aa1f570bd0f9195cd8e2ca68ff93a5be63eafdbbf",
+          "symbolHash": "db5615bf7f02b86139d6a7a3a2a12b860237da5e30fea8c39abb22ed144a5cc1"
         },
-        "project:skills/lumine-harness/src/harness/core/session-context.ts#buildSessionStartContext": {
+        "project:skills/lumine-harness/src/harness/core/project-config.ts#resolveProjectPath": {
           "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/session-context.ts",
-          "symbol": "buildSessionStartContext",
-          "fileHash": "649f70a85248c86da0d4b884056f88faa7122026f2bccc49d4bddb02c7698859",
-          "symbolHash": "3aeaef39d83fb472d2c45d526df20eac783ef777842705fa8c36b98df10709b6"
+          "path": "skills/lumine-harness/src/harness/core/project-config.ts",
+          "symbol": "resolveProjectPath",
+          "fileHash": "745375bd17f7631f1c1d9b8aa1f570bd0f9195cd8e2ca68ff93a5be63eafdbbf",
+          "symbolHash": "1710dde1b557e3ec06987c20d78bf866d05f05e6541affd8c2870e76ef3ae48a"
         },
-        "project:skills/lumine-harness/src/harness/core/skill-catalog.ts": {
+        "project:skills/lumine-harness/src/harness/core/root-resolver.ts#findHarnessRoot": {
           "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/skill-catalog.ts",
-          "fileHash": "3323628f447f00392307d7e343fd53f54a20cb140f5398b2ed55e674f05dae2b"
+          "path": "skills/lumine-harness/src/harness/core/root-resolver.ts",
+          "symbol": "findHarnessRoot",
+          "fileHash": "0df94853e2f3e6606a8bad074cf49ec7f4114a3bf1843d22107344136413df28",
+          "symbolHash": "5966c0fba65831e76c315b3ff133feb2ef56a008c5ceaaebdb65ee936f9f9e8b"
         },
-        "project:skills/lumine-harness/src/scripts/harness-manager-main.ts#createProposal": {
+        "project:skills/lumine-harness/src/harness/core/runtime-layout.ts#resolveHarnessRuntimeRoot": {
           "repoId": "project",
-          "path": "skills/lumine-harness/src/scripts/harness-manager-main.ts",
-          "symbol": "createProposal",
-          "fileHash": "ae39a501925043688849825e2b5b9b9f92b6ec04fa87070129e6bd15cbac17fc",
-          "symbolHash": "50e3b93bf6285d5e07cea4d48a8b257e79c0b961efb1b11a5a4868d466f65f97"
+          "path": "skills/lumine-harness/src/harness/core/runtime-layout.ts",
+          "symbol": "resolveHarnessRuntimeRoot",
+          "fileHash": "0454688d5ce6ec4decabf3f4d2dfce243fb2717d53d24f9e2b5e9b5ac429e341",
+          "symbolHash": "20110c13d73fd7dbdc590a35a635cb1cf95026d2be4a093ae56bd08fb9d14d5c"
         },
-        "project:skills/lumine-harness/src/scripts/harness-manager.ts": {
+        "project:skills/lumine-harness/src/harness/core/work-status.ts": {
           "repoId": "project",
-          "path": "skills/lumine-harness/src/scripts/harness-manager.ts",
-          "fileHash": "5382d1bb3e39a4f7bc004d6882f73fad89e54cb2503dfee2de87361a7b046e83"
+          "path": "skills/lumine-harness/src/harness/core/work-status.ts",
+          "fileHash": "6f5782af7f0de1c3918398674fa973541cf1860b0da036a9f2ca69837619214b"
         },
         "project:tsdown.config.ts": {
           "repoId": "project",
@@ -300,13 +316,13 @@
     },
     "lumine-collaboration-guide": {
       "path": "docs/repowiki/guides/Lumine协作开发指南.md",
-      "docHash": "b7e108060eb7ccda9ff2b067f95b6b69a07eeb3741c37583f511237a9ffc0019",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
+      "docHash": "108adb4035b54f581eeed937835de07067e703f9e16d739087d2f7d5d5e4b8c9",
+      "syncedAt": "2026-12-10T05:54:18.896Z",
       "sources": {
-        "project:AGENTS.md": {
+        "project:skills/lumine-harness/assets/root/AGENTS.md": {
           "repoId": "project",
-          "path": "AGENTS.md",
-          "fileHash": "c0207551841f8eda2cfff1a258a70091384bcd5cf2f5af0791dece19fbf93620"
+          "path": "skills/lumine-harness/assets/root/AGENTS.md",
+          "fileHash": "fd7ebcf43192ce348db462c61e1673428932fd8ebd7dc6c1ca98679058001684"
         },
         "project:skills/lumine-harness/assets/skills/lumine-design/SKILL.md": {
           "repoId": "project",
@@ -316,22 +332,24 @@
         "project:skills/lumine-harness/assets/skills/lumine-plan/SKILL.md": {
           "repoId": "project",
           "path": "skills/lumine-harness/assets/skills/lumine-plan/SKILL.md",
-          "fileHash": "3ebce8ad4b2d47109387ad84ec5c998ed664705e234b8e508e508f50e134b9e9"
+          "fileHash": "fec15070436e7741951501f2db8d542c5db505957ce0b8252b840155a165fed4"
         },
         "project:skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md": {
           "repoId": "project",
           "path": "skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md",
-          "fileHash": "56d3139b57edf3a5d85ddf237cc981da6d462a205f15ffc188e7edb4a6316011"
+          "fileHash": "5134dc4e922230c540ed05d712145de302c03248e58f50a9cad6659b28a87dbb"
         },
         "project:skills/lumine-harness/assets/skills/lumine-run/SKILL.md": {
           "repoId": "project",
           "path": "skills/lumine-harness/assets/skills/lumine-run/SKILL.md",
           "fileHash": "d7b066919d9a123d415a3e4f9f960d770d54464678f905de57be389a7fbd2cc1"
         },
-        "project:skills/lumine-harness/references/adoption.md": {
+        "project:skills/lumine-harness/src/harness/core/phase-router.ts#suggestHarnessPhases": {
           "repoId": "project",
-          "path": "skills/lumine-harness/references/adoption.md",
-          "fileHash": "aaba5964058210f2927eb93dede1d3f1b11222268964ff8321ee2874564cea2e"
+          "path": "skills/lumine-harness/src/harness/core/phase-router.ts",
+          "symbol": "suggestHarnessPhases",
+          "fileHash": "0b636a066b828d1dbd8a42d6d7b5242ee5b7bbc00e5908b76fa3a2e4e902db60",
+          "symbolHash": "7b641670e8b1eb9185b8181f5556774f97282771f6fb4f47da9f20c7c631d591"
         },
         "project:skills/lumine-harness/src/harness/core/plans-manager.ts#listPlanPackages": {
           "repoId": "project",
@@ -351,14 +369,9 @@
     },
     "lumine-command-guide": {
       "path": "docs/repowiki/guides/常用指令与阅读器.md",
-      "docHash": "384e619291e410ba8018255da174a3f5863f48bd8b986ce568bd0a662bdb6be9",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
+      "docHash": "3cef287e8d30a224f29ecbde80f5717624184a42e059fe1e4a6fee5fb4ea2638",
+      "syncedAt": "2026-12-10T05:54:18.896Z",
       "sources": {
-        "project:AGENTS.md": {
-          "repoId": "project",
-          "path": "AGENTS.md",
-          "fileHash": "c0207551841f8eda2cfff1a258a70091384bcd5cf2f5af0791dece19fbf93620"
-        },
         "project:skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md": {
           "repoId": "project",
           "path": "skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md",
@@ -369,19 +382,24 @@
           "path": "skills/lumine-harness/assets/skills/lumine-knowledge/references/maintenance.md",
           "fileHash": "2ec1afebcd5de0481e653428d01c75f35bc513a45d8002009875e8ffbd43c6c8"
         },
+        "project:skills/lumine-harness/references/dev-servers-recipe.md": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/references/dev-servers-recipe.md",
+          "fileHash": "ad9799057bc7f0cfe94d838b5e33f8ec1c45cfd6d1f20e1cbd3de4d1fb941951"
+        },
+        "project:skills/lumine-harness/src/harness/core/phase-router.ts#suggestHarnessPhases": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/harness/core/phase-router.ts",
+          "symbol": "suggestHarnessPhases",
+          "fileHash": "0b636a066b828d1dbd8a42d6d7b5242ee5b7bbc00e5908b76fa3a2e4e902db60",
+          "symbolHash": "7b641670e8b1eb9185b8181f5556774f97282771f6fb4f47da9f20c7c631d591"
+        },
         "project:skills/lumine-harness/src/harness/core/workflow-cli-main.ts#runWorkflowCommand": {
           "repoId": "project",
           "path": "skills/lumine-harness/src/harness/core/workflow-cli-main.ts",
           "symbol": "runWorkflowCommand",
           "fileHash": "828c8c0b4d1c2d32abc360da2aa21642ccf5b5437be8fa87e4d74bc9f44b4e8c",
           "symbolHash": "0738a717f3fe241dcaa107d040b2f1137fe6c4473fe50ad8f77f218888b8597e"
-        },
-        "project:skills/lumine-harness/src/harness/wiki/context.ts#impactKnowledge": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/wiki/context.ts",
-          "symbol": "impactKnowledge",
-          "fileHash": "109e7cf9f1f3a51aefc3c5064699cb9e6c65055fdabe8e899962ebce53869986",
-          "symbolHash": "127ce09033af0735fd254a8f3790bf8d44e22d643dfb8f3cc13e530929f5b396"
         },
         "project:skills/lumine-harness/src/harness/wiki/reader-daemon.ts#manageWikiReader": {
           "repoId": "project",
@@ -394,8 +412,8 @@
     },
     "lumine-project-overview": {
       "path": "docs/repowiki/README.md",
-      "docHash": "3d4c8df92d2086e95f67e6df82c0165a8655545d26ce6c619d634c993e179e1e",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
+      "docHash": "5d3ce59f4774e2d908395d4c0740877d5dd0317d5819bceff43092f3c157f7ae",
+      "syncedAt": "2026-12-10T05:54:18.896Z",
       "sources": {
         "project:AGENTS.md": {
           "repoId": "project",
@@ -405,17 +423,12 @@
         "project:README.zh-CN.md": {
           "repoId": "project",
           "path": "README.zh-CN.md",
-          "fileHash": "3cce12717ecec8f34f4e28ace34e731e88f54c92b38d8359cf7bebd16ad11c83"
+          "fileHash": "610403831594fc4bd91b666cf0f3d1d1a3e729b074587f2c34a05ddb0aced1a3"
         },
-        "project:skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md": {
+        "project:docs/index.md": {
           "repoId": "project",
-          "path": "skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md",
-          "fileHash": "1ec73ca97199ace406bdf9b9916181478ccd0feacabd6f7c5d977a5b7edd8afd"
-        },
-        "project:skills/lumine-harness/assets/skills/lumine-plan/SKILL.md": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/assets/skills/lumine-plan/SKILL.md",
-          "fileHash": "3ebce8ad4b2d47109387ad84ec5c998ed664705e234b8e508e508f50e134b9e9"
+          "path": "docs/index.md",
+          "fileHash": "2fca306c20006cd574b4195e89a820e093b19da995353aec9d73c837da08fdcf"
         },
         "project:skills/lumine-harness/src/browser/reader.tsx#ReaderApp": {
           "repoId": "project",
@@ -423,6 +436,20 @@
           "symbol": "ReaderApp",
           "fileHash": "dec5043a7b9e70c6220697e3a4b77fa18ef3382878558f475e4c94fe0b9424c6",
           "symbolHash": "738c945c444de1a13b03e89de87ad507d80b8918775c15fa3aaf3d8536e8571a"
+        },
+        "project:skills/lumine-harness/src/harness/core/phase-router.ts#suggestHarnessPhases": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/harness/core/phase-router.ts",
+          "symbol": "suggestHarnessPhases",
+          "fileHash": "0b636a066b828d1dbd8a42d6d7b5242ee5b7bbc00e5908b76fa3a2e4e902db60",
+          "symbolHash": "7b641670e8b1eb9185b8181f5556774f97282771f6fb4f47da9f20c7c631d591"
+        },
+        "project:skills/lumine-harness/src/harness/core/plans-manager.ts#listPlanPackages": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/harness/core/plans-manager.ts",
+          "symbol": "listPlanPackages",
+          "fileHash": "9c99f5a33ec87a97a979ea8be5fbdef777c5e6edb282dbb8c5a69d6dff36e2ad",
+          "symbolHash": "e631fb0670648c3da9c917222127b3aae3f299f3210253bffd2559d6b045c286"
         },
         "project:skills/lumine-harness/src/harness/core/products.ts": {
           "repoId": "project",
@@ -454,69 +481,21 @@
           "symbol": "manageWikiReader",
           "fileHash": "593e3cba4dfaeaacc10650ad26ec3f53f5e749b2160432429003e6709de165f8",
           "symbolHash": "349503b46fef88eb7eee58379d8aced4e075b8a264c4a6994daf7ee775be2f7b"
-        }
-      }
-    },
-    "lumine-root-config": {
-      "path": "docs/repowiki/architecture/项目配置、根解析与多仓身份.md",
-      "docHash": "fdc669147924ecefd0e3203c8ff4845bd64de06824622da0293f7735c3a9bcf5",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
-      "sources": {
-        "project:skills/lumine-harness/src/harness/core/project-config.ts#loadProjectConfig": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/project-config.ts",
-          "symbol": "loadProjectConfig",
-          "fileHash": "745375bd17f7631f1c1d9b8aa1f570bd0f9195cd8e2ca68ff93a5be63eafdbbf",
-          "symbolHash": "db5615bf7f02b86139d6a7a3a2a12b860237da5e30fea8c39abb22ed144a5cc1"
         },
-        "project:skills/lumine-harness/src/harness/core/project-config.ts#resolveProjectPath": {
+        "project:skills/lumine-harness/src/scripts/harness-manager-main.ts#createProposal": {
           "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/project-config.ts",
-          "symbol": "resolveProjectPath",
-          "fileHash": "745375bd17f7631f1c1d9b8aa1f570bd0f9195cd8e2ca68ff93a5be63eafdbbf",
-          "symbolHash": "1710dde1b557e3ec06987c20d78bf866d05f05e6541affd8c2870e76ef3ae48a"
-        },
-        "project:skills/lumine-harness/src/harness/core/root-resolver.ts": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/root-resolver.ts",
-          "fileHash": "0df94853e2f3e6606a8bad074cf49ec7f4114a3bf1843d22107344136413df28"
-        },
-        "project:skills/lumine-harness/src/harness/core/root-resolver.ts#findHarnessRoot": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/root-resolver.ts",
-          "symbol": "findHarnessRoot",
-          "fileHash": "0df94853e2f3e6606a8bad074cf49ec7f4114a3bf1843d22107344136413df28",
-          "symbolHash": "5966c0fba65831e76c315b3ff133feb2ef56a008c5ceaaebdb65ee936f9f9e8b"
-        },
-        "project:skills/lumine-harness/src/harness/core/runtime-layout.ts": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/runtime-layout.ts",
-          "fileHash": "0454688d5ce6ec4decabf3f4d2dfce243fb2717d53d24f9e2b5e9b5ac429e341"
-        },
-        "project:skills/lumine-harness/src/harness/core/runtime-layout.ts#resolveHarnessRuntimeRoot": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/runtime-layout.ts",
-          "symbol": "resolveHarnessRuntimeRoot",
-          "fileHash": "0454688d5ce6ec4decabf3f4d2dfce243fb2717d53d24f9e2b5e9b5ac429e341",
-          "symbolHash": "20110c13d73fd7dbdc590a35a635cb1cf95026d2be4a093ae56bd08fb9d14d5c"
-        },
-        "project:skills/lumine-harness/src/harness/core/work-status.ts": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/work-status.ts",
-          "fileHash": "6f5782af7f0de1c3918398674fa973541cf1860b0da036a9f2ca69837619214b"
+          "path": "skills/lumine-harness/src/scripts/harness-manager-main.ts",
+          "symbol": "createProposal",
+          "fileHash": "39cb64fa5d16bbe64156b105d066cdc75129ff0b51b23f8c73ea91a6e1121306",
+          "symbolHash": "50e3b93bf6285d5e07cea4d48a8b257e79c0b961efb1b11a5a4868d466f65f97"
         }
       }
     },
     "lumine-task-check": {
-      "path": "docs/repowiki/architecture/任务检查、停止状态与继续条件.md",
-      "docHash": "f56fd4699083ccaa936fae29f5a825060dc4e3d0ab2808a54275fa9f9ae07743",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
+      "path": "docs/repowiki/architecture/无状态验收与停止门禁.md",
+      "docHash": "0d12bf61e79befbf1d9d6e128f0d32418c6a6de1c19495c8039b7c03ba719fd1",
+      "syncedAt": "2026-12-10T05:54:18.896Z",
       "sources": {
-        "project:skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md",
-          "fileHash": "56d3139b57edf3a5d85ddf237cc981da6d462a205f15ffc188e7edb4a6316011"
-        },
         "project:skills/lumine-harness/src/harness/check-main.ts#runChecks": {
           "repoId": "project",
           "path": "skills/lumine-harness/src/harness/check-main.ts",
@@ -562,10 +541,45 @@
       }
     },
     "lumine-wiki": {
-      "path": "docs/repowiki/architecture/Wiki 扫描、检索、增量更新与阅读.md",
-      "docHash": "fbb3ab5e70667d075e398907b84faa1e352e25d3ee90a4385c2a234acd6a38c4",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
+      "path": "docs/repowiki/architecture/RepoWiki引擎、变更透视与阅读器架构.md",
+      "docHash": "683de8bc6c703eb2be322063231d9a0b68031fc16bf77fab062e0c12c8ae6c39",
+      "syncedAt": "2026-12-10T05:54:18.896Z",
       "sources": {
+        "project:skills/lumine-harness/src/browser/reader-alerts.tsx#renderGfmBlockquote": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/browser/reader-alerts.tsx",
+          "symbol": "renderGfmBlockquote",
+          "fileHash": "4ef5a953cb472710879a80081d8db33dcce533421bb46475cc5937dee4215b5c",
+          "symbolHash": "75ca497fe68e9fbd1d816cdfb42c0f5cfb8d8f3388364a6712941fbb68447b0d"
+        },
+        "project:skills/lumine-harness/src/browser/reader-article.tsx#InlineHtmlCanvas": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/browser/reader-article.tsx",
+          "symbol": "InlineHtmlCanvas",
+          "fileHash": "c572c7f965bfe654488081b985106d7d5a3adbe369c4ab31a293ee425d355e22",
+          "symbolHash": "5967ddb290423c5734c7f5e1874050da7dfb607f48ba0652658c139c1b6693e0"
+        },
+        "project:skills/lumine-harness/src/browser/reader-diagrams.tsx#drawMermaid": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/browser/reader-diagrams.tsx",
+          "symbol": "drawMermaid",
+          "fileHash": "41c1cb30461850746fd2ae0972cb6f480796791d6a34ab7646fe2adddf81c8da",
+          "symbolHash": "d73e88475ecd6ccaf34519808d4100c796e49977cf492df630821ea6674d122f"
+        },
+        "project:skills/lumine-harness/src/browser/reader-lens.tsx#LensView": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/browser/reader-lens.tsx",
+          "symbol": "LensView",
+          "fileHash": "1bfab4dd00c514e505e6c5dc1156282161082dee1ec87fb002d75311fc70e18b",
+          "symbolHash": "944ba317152ae4e6a42f4f4a291b6c65ef8956dbdf02b061e99a088b7ba05c0f"
+        },
+        "project:skills/lumine-harness/src/browser/reader.tsx#ReaderApp": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/browser/reader.tsx",
+          "symbol": "ReaderApp",
+          "fileHash": "dec5043a7b9e70c6220697e3a4b77fa18ef3382878558f475e4c94fe0b9424c6",
+          "symbolHash": "738c945c444de1a13b03e89de87ad507d80b8918775c15fa3aaf3d8536e8571a"
+        },
         "project:skills/lumine-harness/src/harness/wiki/audit.ts#buildWikiAuditReport": {
           "repoId": "project",
           "path": "skills/lumine-harness/src/harness/wiki/audit.ts",
@@ -587,6 +601,13 @@
           "fileHash": "b671927a4ac573a3e79598d12d0fb9ec6907881bf140b40097ea440edf77120c",
           "symbolHash": "598f8b56ea0914f383d63577c1a303c165b0fee145f72659b7ce2c6250ffbfda"
         },
+        "project:skills/lumine-harness/src/harness/wiki/context.ts#impactKnowledge": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/harness/wiki/context.ts",
+          "symbol": "impactKnowledge",
+          "fileHash": "109e7cf9f1f3a51aefc3c5064699cb9e6c65055fdabe8e899962ebce53869986",
+          "symbolHash": "127ce09033af0735fd254a8f3790bf8d44e22d643dfb8f3cc13e530929f5b396"
+        },
         "project:skills/lumine-harness/src/harness/wiki/documents.ts#parseDocument": {
           "repoId": "project",
           "path": "skills/lumine-harness/src/harness/wiki/documents.ts",
@@ -600,6 +621,13 @@
           "symbol": "syncWiki",
           "fileHash": "e7f662ff30f2bd8d0b4c305738bb2c05105b0833ac60ade06b02f7debdea2eab",
           "symbolHash": "7a524adebc53365ab5a89dfc49e5c6e3b2c22f58d56564a27828c13b725fbdc0"
+        },
+        "project:skills/lumine-harness/src/harness/wiki/explainers.ts#wrapHtmlFragment": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/harness/wiki/explainers.ts",
+          "symbol": "wrapHtmlFragment",
+          "fileHash": "78632030beddf13d13da62cefa40a1dba6bd0c1b5f70e97721e02b868ee92630",
+          "symbolHash": "f8722d57d4eff1f1f6c3be2122f927f3bb16f72a410297027c19be457200e311"
         },
         "project:skills/lumine-harness/src/harness/wiki/export.ts#exportWikiSite": {
           "repoId": "project",
@@ -615,107 +643,19 @@
           "fileHash": "21e3677472f02c76ca87bdfb110278ee9ad281eca4ffded97cff8f5d0edccd3a",
           "symbolHash": "b549c7c0fdee08d3bc71e5e4acea86d32cc5e1bf28583b5b4daa0be62621fe83"
         },
-        "project:skills/lumine-harness/src/harness/wiki/lockfile.ts#evaluateDocFreshness": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/wiki/lockfile.ts",
-          "symbol": "evaluateDocFreshness",
-          "fileHash": "bd294cdd4d5a0870a1587289623b804b86830c9f1907ba800e0c1619a7cd3f55",
-          "symbolHash": "bb885395486b5c122f381a375c2a6a3d68fa5f29f7c4d6853a941bc9a99957b1"
-        },
-        "project:skills/lumine-harness/src/harness/wiki/navigation.ts": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/wiki/navigation.ts",
-          "fileHash": "1930342a9408de8434b44dc861155468e51368e614703643b6a7a4777edaff0d"
-        },
-        "project:skills/lumine-harness/src/harness/wiki/search.ts": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/wiki/search.ts",
-          "fileHash": "23118f34648996e8eca708656e30fce88b909b59fc4a6316b1e341d9cb2dbdbc"
-        },
-        "project:skills/lumine-harness/src/harness/wiki/server.ts#serveWiki": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/wiki/server.ts",
-          "symbol": "serveWiki",
-          "fileHash": "39e6e105f7cd087b3fe59bfc9f1e4def201be84b18a084fd0440bf7cf081b27d",
-          "symbolHash": "d5b0716854eb8746e712c307c82ab22859e5fcb8da84965c45bc0ae5ba346295"
-        }
-      }
-    },
-    "lumine-wiki-reader": {
-      "path": "docs/repowiki/architecture/知识树、图解与来源阅读.md",
-      "docHash": "ae51b364fcb950feee02100a94b4e4287f242b1d0daf5f97f3501cfa53883a8a",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
-      "sources": {
-        "project:scripts/build-reader.ts": {
-          "repoId": "project",
-          "path": "scripts/build-reader.ts",
-          "fileHash": "0b08dc271b451207cdf8726afda048196ccbbd85039247e0a015eea6311c8d78"
-        },
-        "project:skills/lumine-harness/src/browser/reader-alerts.tsx#renderGfmBlockquote": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/browser/reader-alerts.tsx",
-          "symbol": "renderGfmBlockquote",
-          "fileHash": "4ef5a953cb472710879a80081d8db33dcce533421bb46475cc5937dee4215b5c",
-          "symbolHash": "75ca497fe68e9fbd1d816cdfb42c0f5cfb8d8f3388364a6712941fbb68447b0d"
-        },
-        "project:skills/lumine-harness/src/browser/reader-article.tsx#InlineHtmlCanvas": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/browser/reader-article.tsx",
-          "symbol": "InlineHtmlCanvas",
-          "fileHash": "c572c7f965bfe654488081b985106d7d5a3adbe369c4ab31a293ee425d355e22",
-          "symbolHash": "5967ddb290423c5734c7f5e1874050da7dfb607f48ba0652658c139c1b6693e0"
-        },
-        "project:skills/lumine-harness/src/browser/reader-common.ts": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/browser/reader-common.ts",
-          "fileHash": "13da0062a34ddff60dfcef1b02a51fd4865bec787fa924c530e6e6a7e172376f"
-        },
-        "project:skills/lumine-harness/src/browser/reader-diagrams.tsx#drawMermaid": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/browser/reader-diagrams.tsx",
-          "symbol": "drawMermaid",
-          "fileHash": "41c1cb30461850746fd2ae0972cb6f480796791d6a34ab7646fe2adddf81c8da",
-          "symbolHash": "d73e88475ecd6ccaf34519808d4100c796e49977cf492df630821ea6674d122f"
-        },
-        "project:skills/lumine-harness/src/browser/reader-lens.tsx#LensView": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/browser/reader-lens.tsx",
-          "symbol": "LensView",
-          "fileHash": "1bfab4dd00c514e505e6c5dc1156282161082dee1ec87fb002d75311fc70e18b",
-          "symbolHash": "944ba317152ae4e6a42f4f4a291b6c65ef8956dbdf02b061e99a088b7ba05c0f"
-        },
-        "project:skills/lumine-harness/src/browser/reader-markdown.tsx": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/browser/reader-markdown.tsx",
-          "fileHash": "819368efdbc8a3e99de8c1da1807b96a215f2162f83dae0f79927e34a4975191"
-        },
-        "project:skills/lumine-harness/src/browser/reader-plans.tsx#PlansView": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/browser/reader-plans.tsx",
-          "symbol": "PlansView",
-          "fileHash": "ec420404e34af23b4d18ee1b0d144d1f3ee08276f23920cb9b18a62afef047d9",
-          "symbolHash": "7d65afa46718fb77b176a14e52559cf371cc149c82307cb1b0844c8116f67e6f"
-        },
-        "project:skills/lumine-harness/src/browser/reader.tsx#ReaderApp": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/browser/reader.tsx",
-          "symbol": "ReaderApp",
-          "fileHash": "dec5043a7b9e70c6220697e3a4b77fa18ef3382878558f475e4c94fe0b9424c6",
-          "symbolHash": "738c945c444de1a13b03e89de87ad507d80b8918775c15fa3aaf3d8536e8571a"
-        },
-        "project:skills/lumine-harness/src/harness/wiki/explainers.ts#wrapHtmlFragment": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/wiki/explainers.ts",
-          "symbol": "wrapHtmlFragment",
-          "fileHash": "78632030beddf13d13da62cefa40a1dba6bd0c1b5f70e97721e02b868ee92630",
-          "symbolHash": "f8722d57d4eff1f1f6c3be2122f927f3bb16f72a410297027c19be457200e311"
-        },
         "project:skills/lumine-harness/src/harness/wiki/files.ts#resolveWikiReaderDir": {
           "repoId": "project",
           "path": "skills/lumine-harness/src/harness/wiki/files.ts",
           "symbol": "resolveWikiReaderDir",
           "fileHash": "21e3677472f02c76ca87bdfb110278ee9ad281eca4ffded97cff8f5d0edccd3a",
           "symbolHash": "2b8cdfdca1ec84a065a1e572ae50e74b26394437f5004aa67d6eacf139ac226a"
+        },
+        "project:skills/lumine-harness/src/harness/wiki/lockfile.ts#evaluateDocFreshness": {
+          "repoId": "project",
+          "path": "skills/lumine-harness/src/harness/wiki/lockfile.ts",
+          "symbol": "evaluateDocFreshness",
+          "fileHash": "bd294cdd4d5a0870a1587289623b804b86830c9f1907ba800e0c1619a7cd3f55",
+          "symbolHash": "bb885395486b5c122f381a375c2a6a3d68fa5f29f7c4d6853a941bc9a99957b1"
         },
         "project:skills/lumine-harness/src/harness/wiki/reader-daemon.ts#manageWikiReader": {
           "repoId": "project",
@@ -742,8 +682,8 @@
     },
     "lumine-workbench-and-planning-loop": {
       "path": "docs/repowiki/features/Lumine阅读器与规划闭环.md",
-      "docHash": "af57c8109293420f52cfb26c3b339bb0908dc87b13631378ebbdae8afc0fab49",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
+      "docHash": "b5ac6f8f47480c8a82ee64338fe905a894dc1129395b4384d677a802cfcbfbb5",
+      "syncedAt": "2026-12-10T05:54:18.896Z",
       "sources": {
         "project:skills/lumine-harness/src/browser/reader-diagrams.tsx#drawMermaid": {
           "repoId": "project",
@@ -797,9 +737,9 @@
       }
     },
     "lumine-workflow": {
-      "path": "docs/repowiki/architecture/四个 Skill、产品方案与任务证据.md",
-      "docHash": "9a17e41db9729324de413ed1e3c295fc9605cae6e4073bf1bb8a10e75810bcd9",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
+      "path": "docs/repowiki/architecture/四个Skill与弹性工作流.md",
+      "docHash": "6eb696e027dac723fb6e05b03c8e703fed645c141b6427ffbfe5b78688f7c9a9",
+      "syncedAt": "2026-12-10T05:54:18.896Z",
       "sources": {
         "project:skills/lumine-harness/assets/skills/lumine-design/SKILL.md": {
           "repoId": "project",
@@ -814,38 +754,33 @@
         "project:skills/lumine-harness/assets/skills/lumine-plan/SKILL.md": {
           "repoId": "project",
           "path": "skills/lumine-harness/assets/skills/lumine-plan/SKILL.md",
-          "fileHash": "3ebce8ad4b2d47109387ad84ec5c998ed664705e234b8e508e508f50e134b9e9"
+          "fileHash": "fec15070436e7741951501f2db8d542c5db505957ce0b8252b840155a165fed4"
         },
         "project:skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md": {
           "repoId": "project",
           "path": "skills/lumine-harness/assets/skills/lumine-plan/references/stage-handoff.md",
-          "fileHash": "56d3139b57edf3a5d85ddf237cc981da6d462a205f15ffc188e7edb4a6316011"
+          "fileHash": "5134dc4e922230c540ed05d712145de302c03248e58f50a9cad6659b28a87dbb"
         },
         "project:skills/lumine-harness/assets/skills/lumine-plan/vendor/domain-modeling/INSTRUCTIONS.md": {
           "repoId": "project",
           "path": "skills/lumine-harness/assets/skills/lumine-plan/vendor/domain-modeling/INSTRUCTIONS.md",
-          "fileHash": "8c7dcbc0ce04f6d1311c2679ad2835edcba069d5c931c8331e9b59a5565aba5d"
+          "fileHash": "56d4ee9fd5a66bb7e5017575066c317aa6e42230f9f02365851a794edef68f77"
         },
         "project:skills/lumine-harness/assets/skills/lumine-plan/vendor/grilling/INSTRUCTIONS.md": {
           "repoId": "project",
           "path": "skills/lumine-harness/assets/skills/lumine-plan/vendor/grilling/INSTRUCTIONS.md",
-          "fileHash": "d28120599720db27300a8cd10587ecd5166360ff2bdc8703370488b0a7d6b107"
+          "fileHash": "b532555dea310c32abe025f0d7d824e581f1208e2ea8ccac0eb6adcb72162c37"
         },
         "project:skills/lumine-harness/assets/skills/lumine-run/SKILL.md": {
           "repoId": "project",
           "path": "skills/lumine-harness/assets/skills/lumine-run/SKILL.md",
           "fileHash": "d7b066919d9a123d415a3e4f9f960d770d54464678f905de57be389a7fbd2cc1"
         },
-        "project:skills/lumine-harness/src/harness/core/documents.ts": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/documents.ts",
-          "fileHash": "c64eaad910e8bbd5fd57dac8582cf36046a9eb7cb71d4b86ea6567bf640f6c53"
-        },
         "project:skills/lumine-harness/src/harness/core/phase-router.ts#suggestHarnessPhases": {
           "repoId": "project",
           "path": "skills/lumine-harness/src/harness/core/phase-router.ts",
           "symbol": "suggestHarnessPhases",
-          "fileHash": "dc967033471b9105e1133538722f85fb72e1fa12f4f7ea8636544d9f308767b4",
+          "fileHash": "0b636a066b828d1dbd8a42d6d7b5242ee5b7bbc00e5908b76fa3a2e4e902db60",
           "symbolHash": "7b641670e8b1eb9185b8181f5556774f97282771f6fb4f47da9f20c7c631d591"
         },
         "project:skills/lumine-harness/src/harness/core/plans-manager.ts#listPlanPackages": {
@@ -855,12 +790,12 @@
           "fileHash": "9c99f5a33ec87a97a979ea8be5fbdef777c5e6edb282dbb8c5a69d6dff36e2ad",
           "symbolHash": "e631fb0670648c3da9c917222127b3aae3f299f3210253bffd2559d6b045c286"
         },
-        "project:skills/lumine-harness/src/harness/core/verify-runner.ts#runVerify": {
+        "project:skills/lumine-harness/src/harness/core/session-context.ts#buildSessionStartContext": {
           "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/core/verify-runner.ts",
-          "symbol": "runVerify",
-          "fileHash": "1551dfe83d9392677bcca91ef303f0a07674f6cbffc1d460d30bf4011467187c",
-          "symbolHash": "265c930eecd95daf98b8e8b39b4f72cbeba2d5993a4f5aa33477aa4450b6afe2"
+          "path": "skills/lumine-harness/src/harness/core/session-context.ts",
+          "symbol": "buildSessionStartContext",
+          "fileHash": "3bdf29a9fb9f6e47737434dc28375e8253857aeea5fdaad2bdf8e296c75e3d9e",
+          "symbolHash": "4f483dd721b356213f7eff6032476617dfb549db5665b742904ec0b7bf8d0527"
         },
         "project:skills/lumine-harness/src/harness/core/workflow-cli-main.ts#runWorkflowCommand": {
           "repoId": "project",
@@ -868,46 +803,6 @@
           "symbol": "runWorkflowCommand",
           "fileHash": "828c8c0b4d1c2d32abc360da2aa21642ccf5b5437be8fa87e4d74bc9f44b4e8c",
           "symbolHash": "0738a717f3fe241dcaa107d040b2f1137fe6c4473fe50ad8f77f218888b8597e"
-        }
-      }
-    },
-    "reader-explanation": {
-      "path": "docs/repowiki/architecture/变化如何定位知识影响.md",
-      "docHash": "177571fd9841ec973dc9f577b77e5bb71687f0e5a87607b25e3a9240a1ed80d8",
-      "syncedAt": "2026-12-10T04:28:47.637Z",
-      "sources": {
-        "project:skills/lumine-harness/assets/skills/lumine-knowledge/references/建库与构图规范.md": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/assets/skills/lumine-knowledge/references/建库与构图规范.md",
-          "fileHash": "07a23a6698b6796c22aad948f38452004a8146c7a3ba285026f390b7229e8add"
-        },
-        "project:skills/lumine-harness/src/harness/wiki/change-lens.ts#analyzeChangeLens": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/wiki/change-lens.ts",
-          "symbol": "analyzeChangeLens",
-          "fileHash": "b671927a4ac573a3e79598d12d0fb9ec6907881bf140b40097ea440edf77120c",
-          "symbolHash": "598f8b56ea0914f383d63577c1a303c165b0fee145f72659b7ce2c6250ffbfda"
-        },
-        "project:skills/lumine-harness/src/harness/wiki/context.ts#impactKnowledge": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/wiki/context.ts",
-          "symbol": "impactKnowledge",
-          "fileHash": "109e7cf9f1f3a51aefc3c5064699cb9e6c65055fdabe8e899962ebce53869986",
-          "symbolHash": "127ce09033af0735fd254a8f3790bf8d44e22d643dfb8f3cc13e530929f5b396"
-        },
-        "project:skills/lumine-harness/src/harness/wiki/engine.ts#syncWiki": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/wiki/engine.ts",
-          "symbol": "syncWiki",
-          "fileHash": "e7f662ff30f2bd8d0b4c305738bb2c05105b0833ac60ade06b02f7debdea2eab",
-          "symbolHash": "7a524adebc53365ab5a89dfc49e5c6e3b2c22f58d56564a27828c13b725fbdc0"
-        },
-        "project:skills/lumine-harness/src/harness/wiki/lockfile.ts#evaluateDocFreshness": {
-          "repoId": "project",
-          "path": "skills/lumine-harness/src/harness/wiki/lockfile.ts",
-          "symbol": "evaluateDocFreshness",
-          "fileHash": "bd294cdd4d5a0870a1587289623b804b86830c9f1907ba800e0c1619a7cd3f55",
-          "symbolHash": "bb885395486b5c122f381a375c2a6a3d68fa5f29f7c4d6853a941bc9a99957b1"
         }
       }
     }

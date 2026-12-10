@@ -1,119 +1,117 @@
 ---
 id: lumine-project-overview
 title: Lumine Harness
-summary: Lumine 让人和 Agent 在同一仓库里接续开发、查证实现。第一次使用，可以从一篇真实的知识文章开始。
+summary: 面向人和编程 Agent 的项目级工程协作框架：日常用自然语言推进功能，由 Agent 自主按阶段选 Skill 并沉淀纯 Markdown 知识与开工方案包，配合离线 Lumine 阅读器随时查证。
 type: overview
 status: current
 locale: zh-CN
-question: Lumine Harness 如何帮人类看懂 AI 改过或维护中的项目现状、把关开工前方案并持续验证？
+question: Lumine Harness 解决什么问题？改造后的项目日常怎么用，以及本仓的架构资料从哪篇开始看？
 pillars:
   - overview
-  - architecture
 aliases:
   - 卢米安
   - 项目协作
   - 功能知识
   - wiki home
 relations:
-  - lumine-adoption
-  - lumine-workflow
-  - lumine-wiki-reader
-  - lumine-wiki
-  - reader-explanation
   - lumine-collaboration-guide
   - lumine-command-guide
-  - lumine-anti-bloat-charter
+  - lumine-adoption
+  - lumine-workbench-and-planning-loop
+  - lumine-workflow
+  - lumine-wiki
   - lumine-architecture
+  - lumine-adapters
+  - lumine-task-check
+  - lumine-anti-bloat-charter
 ---
 
 # Lumine Harness
 
-开发做到一半换了会话，或 AI 改完十几个文件后想确认“项目现在到底变成了什么样”？Lumine Harness 用 **Lumine 阅读器**（`项目知识 | 方案与计划 | 变更透视`）配合无状态客观验证（`./.lumine/cli verify`），让人在几分钟内直达真实源码符号、ELK 正交架构图与设计预览，彻底告别“向 AI 许愿”的黑盒维护。
+AI 写代码极快，但一换会话就失忆、改完十几个文件像开黑盒、需求越聊越散——Lumine Harness 把**项目现状知识（`docs/repowiki/`）**、**开工前方案与原型（`docs/plans/`）**以及**客观验证闭环（`./.lumine/cli verify`）**留在仓库里，并配上一套零依赖离线的 **Lumine 阅读器**。
 
 ```lumine-view
 version: 1
-id: lumine-v3-metrics
-title: Lumine Harness 核心架构指标
+id: lumine-overview-metrics
+title: 核心协作边界速览
 type: metrics
 items:
+  - label: 两个文档目录
+    value: "repowiki + plans"
+    hint: 现状真源与开工方案包彻底分离，零机器尾注
+    tone: good
+    source: skills/lumine-harness/src/harness/core/plans-manager.ts#listPlanPackages
+  - label: 四个幕后 Skill
+    value: "自然对话自动选"
+    hint: plan / design / run / knowledge，无需手动背名字
+    tone: good
+    source: skills/lumine-harness/src/harness/core/phase-router.ts#suggestHarnessPhases
   - label: Lumine 阅读器
     value: "3 核心视图"
-    hint: 项目知识 / 方案与计划 / 变更透视（内置离线 ELK 构图）
+    hint: 项目知识 / 方案与计划 / 变更透视（离线 ELK 构图）
     tone: good
     source: skills/lumine-harness/src/browser/reader.tsx#ReaderApp
-  - label: 知识元数据锁
-    value: "1 个文件"
-    hint: .lumine/wiki.lock.json 符号级指纹免疫误报
-    tone: good
-    source: skills/lumine-harness/src/harness/wiki/lockfile.ts#evaluateDocFreshness
-  - label: 宿主 Adapter
+  - label: 支持宿主
     value: "6 大产品"
     hint: Codex / Antigravity / Qoder / Trae / OpenCode / DeepSeek
     source: skills/lumine-harness/src/harness/core/products.ts
-  - label: 日常规范 Skill
-    value: "4 个双语"
-    hint: plan / design / run / knowledge 唯一真源
-    source: skills/lumine-harness/assets/skills/lumine-plan/SKILL.md
 ```
 
 <a id="capabilities"></a>
-## 第一次使用，从哪里开始
+## 第一次来，按你的目标直接进入
 
-1. **先读一篇真实文章。** [代码变了，哪些知识需要一起检查](architecture/变化如何定位知识影响.md) 用搜索行为的变化举例，解释为什么一篇指南需要更新，而另一篇可以保留。在 Lumine 阅读器里，还可以点击步骤、改变内联交互画布条件来验证自己的判断。
-2. **在自己的仓库试一次。** [首次接入指南](architecture/首次采用、升级与迁移恢复.md#first-adoption) 给出了第一句话，以及动手前应当在提案中看到的文件、保留项、可选 `dev-servers` 配方和备份。
-3. **提一个关于项目的问题。** 接入后跟着 [协作开发指南](guides/Lumine协作开发指南.md) 问一个真实功能、找到实现依据。准备开发时，沿同一条路径在 `docs/plans/<方案名称>/` 确认规格、原型与任务蓝图。
+- **我想知道项目改造完之后，平时在 Agent 里怎么用**：先读 [Lumine 协作开发指南](guides/Lumine协作开发指南.md)（3 种真实提需求起手式、单对话顺滑推进、弹性把关与小修/排查），再看 [常用表达与 Lumine 阅读器](guides/常用指令与阅读器.md)。
+- **我准备把 Lumine 接入自己的业务项目（或升级已有项目）**：直接看 [首次接入、升级与可回滚迁移](architecture/首次接入、升级与可回滚迁移.md#first-adoption)，照着第一句话先生成迁移提案，确认后再落地。
+- **我想了解产品全貌与阅读器体验**：看 [Lumine 阅读器与规划闭环](features/Lumine阅读器与规划闭环.md)。
+- **我要维护 Lumine Harness 源码仓库**：必读 [仓库协作约定](../../AGENTS.md) 与 [架构演进教训与反膨胀设计宪章](guides/架构演进教训与反膨胀设计宪章.md)，再深入 [Core、构建分发与多仓根解析](architecture/Core、构建分发与多仓根解析.md)。
 
 <a id="workflow-knowledge"></a>
-## 从功能到可复用的知识
+## 一项功能怎样从想法沉淀为长期知识
 
 ```mermaid
 flowchart LR
-  S["specs/ 明确目标与 AC"] --> D{"需要设计预览吗"}
-  D -->|需要| V["design/ 验证并回写 specs/"]
-  D -->|无需| P["tasks/ 拆解任务蓝图"]
-  V --> P
-  P --> R["lumine-run 实施与 verify"]
-  R --> K["升格至 repowiki/features/"]
-  K --> U["后续读者查证与 Change Lens"]
-  U -.发现缺口.-> K
+  U["自然对话提需求\n想法 / 一句话 / 已有初稿"] --> S["specs/ 澄清与规格\n按需 Grill 追问"]
+  S --> D{"需要页面原型吗"}
+  D -->|需要| V["design/ 原型预览\n确认后回写 specs/"]
+  D -->|无需| T["tasks/ 改动蓝图\n弹性把关开工"]
+  V --> T
+  T --> R["实施与 cli verify\nvalidation/ 分层验收"]
+  R --> K["升格进 repowiki/features/\n整包归档 + Change Lens"]
 ```
 
-`specs/` 记下你想得到什么，`tasks/` 记下文件级实施步骤，`validation/` 说明实际检查了什么，`docs/repowiki/features/` 告诉后来的人今天可以怎样使用这个功能。查看 [Lumine 阅读器与规划闭环](features/Lumine阅读器与规划闭环.md) 与 [四个 Skill、方案包与客观验收](architecture/四个%20Skill、产品方案与任务证据.md)。
-
-<a id="eng"></a>
-## 开发与运行
-
-想启停 Lumine 阅读器或查一条命令，可以照着 [常用指令与阅读器](guides/常用指令与阅读器.md) 操作。想追问一篇文章的依据，可以查看 [知识树、图解与来源阅读](architecture/知识树、图解与来源阅读.md)。
-
-维护 Lumine 源码前，先读 [仓库协作约定](../../AGENTS.md) 与 [架构演进教训与反膨胀设计宪章](guides/架构演进教训与反膨胀设计宪章.md)，再查看 [Core、Skill、Adapter 与构建分发](architecture/Core、Skill、Adapter%20与构建分发.md)。
+`specs/` 记清楚产品做成什么样，`design/` 让界面先看再做，`tasks/` 记清楚分几步改哪些文件，`validation/` 保留实测证据，`docs/repowiki/features/` 告诉后来的人今天系统怎么工作。机制细节见 [四个 Skill 与弹性工作流](architecture/四个Skill与弹性工作流.md) 与 [无状态验收与停止门禁](architecture/无状态验收与停止门禁.md)。
 
 ```lumine-view
 version: 1
 id: lumine-overview-codemap
-title: 核心子系统入口速览
+title: 核心子系统源码入口
 type: codemap
 items:
   - layer: Lumine 阅读器
-    role: 项目知识、方案与计划、变更透视 React 浏览器入口与受控生命周期守护
+    role: 项目知识、方案与计划、变更透视 React 浏览器入口与受控生命周期
     source: skills/lumine-harness/src/browser/reader.tsx
     symbol: ReaderApp
-  - layer: 知识与锁文件
-    role: 纯 Markdown 解析、单一符号级锁文件与 9 大支柱审计
+  - layer: RepoWiki 与变更透视
+    role: 纯 Markdown 解析、单一 wiki.lock.json 符号指纹、Change Lens 与 9 大支柱审计
     source: skills/lumine-harness/src/harness/wiki/lockfile.ts
     symbol: evaluateDocFreshness
-  - layer: 无状态验收
-    role: 工作区指纹门禁与 ./.lumine/cli verify 一键核检
+  - layer: 规划与无状态验收
+    role: 四目录方案包管理、工作区指纹门禁与 ./.lumine/cli verify 一键核检
     source: skills/lumine-harness/src/harness/core/verify-runner.ts
     symbol: runVerify
+  - layer: 接入与多宿主适配
+    role: 可回滚迁移提案引擎与 6 大宿主薄 Adapter 协议层
+    source: skills/lumine-harness/src/scripts/harness-manager-main.ts
+    symbol: createProposal
 ```
 
 ## 关联源码
 
 | 文件 | 职责 |
 | --- | --- |
-| [README.zh-CN.md](source://README.zh-CN.md) | 面向使用者的中文快速开始与双源安装入口 |
-| [reader.tsx#ReaderApp](source://skills/lumine-harness/src/browser/reader.tsx#ReaderApp) | Lumine 阅读器主界面 |
-| [reader-daemon.ts#manageWikiReader](source://skills/lumine-harness/src/harness/wiki/reader-daemon.ts#manageWikiReader) | Lumine 阅读器受控启停与端口避让 |
-| [navigation.ts](source://skills/lumine-harness/src/harness/wiki/navigation.ts) | 项目知识目录解析（`.lumine/wiki-navigation.json`）与支柱自动归位 |
-| [lumine-knowledge/SKILL.md](source://skills/lumine-harness/assets/skills/lumine-knowledge/SKILL.md) | RepoWiki 建库与 Lumine 阅读器管理指导 |
-| [AGENTS.md](source://AGENTS.md) | Lumine Harness 源码仓库协作约定 |
+| [README.zh-CN.md](source://README.zh-CN.md) | 面向使用者的中文快速开始、自然对话示范与双源安装入口 |
+| [docs/index.md](source://docs/index.md) | 本仓资料职责导航与常用命令入口 |
+| [AGENTS.md](source://AGENTS.md) | Lumine Harness 源码仓库维护者协作约定 |
+| [reader.tsx#ReaderApp](source://skills/lumine-harness/src/browser/reader.tsx#ReaderApp) | Lumine 阅读器主界面入口 |
+| [reader-daemon.ts#manageWikiReader](source://skills/lumine-harness/src/harness/wiki/reader-daemon.ts#manageWikiReader) | Lumine 阅读器受控启停与端口冲突避让 |
+| [navigation.ts](source://skills/lumine-harness/src/harness/wiki/navigation.ts) | RepoWiki 导航编排解析（`.lumine/wiki-navigation.json`） |

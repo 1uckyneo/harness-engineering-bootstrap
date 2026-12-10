@@ -1,6 +1,6 @@
 {
   "name": "lumine-harness",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "Project-level engineering workflow with 100% pure-Markdown RepoWiki, unified specs/design/tasks/validation plan packages, offline Lumine Reader, and thin host adapters.",
   "author": {
     "name": "Lumine"

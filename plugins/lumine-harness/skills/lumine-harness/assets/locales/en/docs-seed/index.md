@@ -4,7 +4,7 @@ This project keeps two focused documentation directories backed by **Lumine Read
 
 - **[Project RepoWiki](<{{wiki_docs_entry}}>)** (`docs/repowiki/`): 100% pure-Markdown long-lived project truth covering system overview, delivered features (`features/`), architecture (`architecture/`), technical decisions (`decisions/`), and operations guides (`guides/`)—complete with inline `source://path#symbol` jumps, built-in offline ELK orthogonal diagrams, and open-by-default `lumine-html` interactive canvases.
 - **Plans & Tasks (`docs/plans/`)**: pre-coding human review and execution tracking space.
-  - `docs/plans/<plan-name>/`: unified 4-folder plan package (`specs/`, optional `design/` offline multi-board HTML prototypes or Open Artifact canvases, phased `tasks/` blueprints, and `validation/` layered acceptance records plus screenshots/evidence).
+  - `docs/plans/<plan-name>/`: unified 4-folder plan package (`specs/`, optional `design/` offline multi-board HTML prototypes or Open Artifacts project folders, phased `tasks/` blueprints, and `validation/` layered acceptance records plus screenshots/evidence).
   - `docs/plans/<plan-name>.md`: lightweight single-file plan for smaller changes.
   - `docs/plans/archive/`: completed packages archived after promoting lasting product capabilities into `docs/repowiki/features/`.
 
