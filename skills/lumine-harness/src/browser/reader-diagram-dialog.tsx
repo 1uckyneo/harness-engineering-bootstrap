@@ -54,7 +54,13 @@ export default function DiagramDialog({ diagram, document: wikiDocument, locale,
         <button disabled={!ready} onClick={() => svg.current && download(`${diagram.title}.svg`, exportedSvg(svg.current, diagram, wikiDocument), 'image/svg+xml;charset=utf-8')}>{t('exportSvg')}</button>
       </div></details>
     </div>
-    <p className="diagram-shortcuts" id="diagram-shortcuts">{locale === 'zh-CN' ? '拖动平移 · 滚轮缩放 · 方向键移动 · + / − 缩放 · 0 适配' : 'Drag to pan · scroll to zoom · arrow keys to move · + / − to zoom · 0 to fit'}</p>
+    <p className="diagram-shortcuts" id="diagram-shortcuts">
+      {locale === 'zh-CN' ? (
+        <><span>拖动平移</span><span>滚轮缩放</span><span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 移动</span><span><kbd>+</kbd><kbd>−</kbd> 缩放</span><span><kbd>0</kbd> 适配</span></>
+      ) : (
+        <><span>Drag to pan</span><span>Scroll to zoom</span><span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>+</kbd><kbd>−</kbd> zoom</span><span><kbd>0</kbd> fit</span></>
+      )}
+    </p>
     <div ref={viewport} className="diagram-viewport" role="region" tabIndex={0} aria-busy={!ready || !fitted} data-ready={ready && fitted} aria-label={diagram.title} aria-describedby="diagram-shortcuts" onKeyDown={(event) => {
       const controls = transform.current;
       if (!controls || !ready || !fitted) return;

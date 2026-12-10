@@ -21,7 +21,9 @@
   ],
   "verify": {
     "commands": [
-      "pnpm runtime:typecheck"
+      "pnpm runtime:typecheck",
+      "pnpm runtime:check",
+      "bash scripts/check-repo-sync.sh"
     ]
   },
   "design": {

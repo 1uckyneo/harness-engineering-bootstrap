@@ -80,7 +80,7 @@ export function sourceTitle(source: SourceRef, catalog: CatalogDocument[], local
   const filename = source.path.replace(/\\/g, '/').split('/').pop() ?? '';
   if (source.note?.trim() && source.note.trim().length <= 90) return source.note.trim();
   if (/\.md$/i.test(filename) && !/^(readme|index)\.md$/i.test(filename)) return filename.replace(/\.md$/i, '').replace(/[-_]+/g, ' ');
-  return filename ? `${translate(locale, /\.md$/i.test(filename) ? 'sourceDocument' : 'sourceFile')} · ${filename}` : translate(locale, 'sources');
+  return filename ? `${translate(locale, /\.md$/i.test(filename) ? 'sourceDocument' : 'sourceFile')} ${filename}` : translate(locale, 'sources');
 }
 
 const dictionary: Record<Locale, Record<string, string>> = {
@@ -143,25 +143,30 @@ const dictionary: Record<Locale, Record<string, string>> = {
     serviceChanged: '阅读服务已切换项目，现已返回当前项目首页。',
     unknownProject: '项目知识',
     tabWiki: '项目知识', tabPlans: '方案与计划', tabLens: '变更透视',
-    plansTitle: '方案与计划', plansSubtitle: '开工前集中审阅 specs/ 规格、design/ 多板原型与画布、tasks/ 分阶段任务蓝图与 validation/ 分层验收证据。',
-    plansActive: '进行中方案', plansArchived: '历史归档', plansEmpty: '当前尚未创建 docs/plans/ 方案包。可在开工前通过 lumine-plan 创建。',
-    planTabSpec: '规格 Specs', planTabDesign: '设计预览', planTabTasks: '任务 Tasks', planTabValidation: '分层验收',
+    plansTitle: '方案与计划', plansSubtitle: '开工前集中审阅规格、原型预览、分阶段任务蓝图与分层验收证据。',
+    plansActive: '进行中', plansArchived: '已归档', plansEmpty: '当前尚未创建 docs/plans/ 方案包，可在开工前通过 lumine-plan 创建。',
+    planTabSpec: '规格', planTabDesign: '设计预览', planTabTasks: '任务', planTabValidation: '分层验收',
     planNoSpec: '该方案包缺少 specs/ 规格文档。',
-    planNoDesign: '该方案未声明视觉原型或原位前端预览。', planNoTasks: '该方案尚未拆分 tasks/ 任务清单（可能已合并在单文件方案内）。',
+    planNoDesign: '该方案未声明视觉原型、Open Artifacts 工程或原位前端页面。', planNoTasks: '该方案尚未拆分 tasks/ 任务清单（可能已合并在单文件方案内）。',
     planNoValidation: '尚未生成分层验收条目。',
-    openDesignStage: '在设计舞台打开', returnBack: '返回', tasksProgress: '任务完成进度',
+    openDesignStage: '查看设计', returnBack: '返回', tasksProgress: '任务进度',
     latestVerifyLabel: '最近一次 cli verify 实时回执', verifyPassed: '检查通过', verifyFailed: '检查未通过', verifyChecksCount: '项通过',
     humanPendingTitle: '待人工确认', humanPendingBody: '以下验收项仍需人类实机或视觉确认后签收；AI 不会自动代填人工通过。',
     validationScreenshots: '实机截图与视觉证据', validationEvidenceFiles: '结构化验收证据与日志',
-    htmlPrototypes: 'HTML 原型', openArtifactCanvas: 'Open Artifact 画板', inPlaceUi: '原位前端页面',
+    htmlPrototypes: '离线 HTML 原型', openArtifactCanvas: 'Open Artifacts 设计工程', inPlaceUi: '原位前端页面',
+    openArtifactNote: '此目录由 Open Artifacts 维护；完整交互编辑请在本机 Open Artifacts 中打开。如需给无插件成员在阅读器内直览画面，可从 Open Artifacts 导出单文件 HTML 或截图到 design/ 目录。',
+    openArtifactFilesTitle: '目录内可读文件（点击在源码抽屉中查看）',
+    openArtifactNoFiles: '该目录暂未发现可读文本或标记文件。',
     openRoute: '新窗口打开路由', componentSource: '查看组件源码',
     viewportDesktop: '桌面 100%', viewportTablet: '平板 768px', viewportMobile: '手机 390px',
     fullscreen: '全屏预览', exitFullscreen: '退出全屏', collapse: '收起', expand: '展开',
     acId: 'AC 编号', acSummary: '验收标准', acAutomated: '自动化测试', acRuntime: '运行/实机', acKnowledge: '知识同步', acHuman: '人类验收',
-    lensTitle: '变更透视 (Change Lens)', lensSubtitle: '实时追踪代码变动如何映射到源码符号与 RepoWiki 文档，告别黑盒修改。',
-    lensWorking: '当前工作区', lensLast1: '最近 1 次提交', lensLast5: '最近 5 次提交',
+    lensTitle: '变更透视', lensSubtitle: '追踪代码变动如何映射到源码符号与 RepoWiki 文档，告别黑盒修改。',
+    lensWorking: '未提交改动', lensPulled: '上次拉取更新', lensLast1: '最近 1 个 Git Commit', lensLast5: '最近 5 个 Git Commit',
     lensChangedFiles: '变更文件', lensAffectedDocs: '受影响 Wiki', lensChangedSymbols: '变动符号', lensNeedsSync: '待同步 Wiki',
+    lensBaselineDrift: '全局基线待同步', lensBaselineDriftDesc: '以下 RepoWiki 页面的锚定源码已偏离 .lumine/wiki.lock.json 记录的基线（包含非 Agent 提交或超出当前 Commit 窗口的外部推送）。',
     lensSynced: '已同步', lensPendingSync: '待同步', lensNoChanges: '当前范围内没有检测到源码或配置变更。',
+    lensCleanWorkingHint: '当前工作区没有未提交改动。', lensSwitchPulled: '查看上次拉取更新', lensSwitchLast1: '查看最近 1 个 Git Commit',
     lensTechChanges: '技术栈与关键配置变化', lensUnmapped: '尚未被 Wiki 覆盖的改动源码',
     quickJump: '快速跳源码', coreQuestion: '本页核心问题',
   },
@@ -224,25 +229,30 @@ const dictionary: Record<Locale, Record<string, string>> = {
     serviceChanged: 'The reader switched projects and returned to this project’s home page.',
     unknownProject: 'Project knowledge',
     tabWiki: 'RepoWiki', tabPlans: 'Plans & Tasks', tabLens: 'Change Lens',
-    plansTitle: 'Plans & Tasks', plansSubtitle: 'Review specs/, multi-board design prototypes/canvases, phased tasks/ blueprints, and validation/ evidence before coding.',
-    plansActive: 'Active plans', plansArchived: 'Archived', plansEmpty: 'No docs/plans/ packages yet. Start a planned change with lumine-plan to create one.',
+    plansTitle: 'Plans & Tasks', plansSubtitle: 'Review specs, visual prototypes, phased task blueprints, and layered acceptance before coding.',
+    plansActive: 'Active', plansArchived: 'Archived', plansEmpty: 'No docs/plans/ packages yet. Start a planned change with lumine-plan to create one.',
     planTabSpec: 'Specs', planTabDesign: 'Design Preview', planTabTasks: 'Tasks', planTabValidation: 'Acceptance',
     planNoSpec: 'No spec documents found under specs/ in this plan package.',
-    planNoDesign: 'No visual prototypes or in-place frontend UI entries declared for this plan.', planNoTasks: 'No task documents found under tasks/ (tasks may live inline in a single-file plan).',
+    planNoDesign: 'No visual prototypes, Open Artifacts folders, or in-place UI entries declared for this plan.', planNoTasks: 'No task documents found under tasks/ (tasks may live inline in a single-file plan).',
     planNoValidation: 'No layered acceptance criteria recorded yet.',
-    openDesignStage: 'Open in Design Stage', returnBack: 'Return', tasksProgress: 'Task Progress',
+    openDesignStage: 'Open design', returnBack: 'Return', tasksProgress: 'Task progress',
     latestVerifyLabel: 'Latest cli verify live receipt', verifyPassed: 'Passed', verifyFailed: 'Failed', verifyChecksCount: 'passed',
     humanPendingTitle: 'Awaiting Human Sign-off', humanPendingBody: 'The criteria below still require explicit human verification; AI never self-approves human acceptance.',
     validationScreenshots: 'Screenshots & Visual Evidence', validationEvidenceFiles: 'Structured Evidence & Logs',
-    htmlPrototypes: 'HTML Prototype', openArtifactCanvas: 'Open Artifact Artboard', inPlaceUi: 'In-Place Frontend UI',
+    htmlPrototypes: 'Offline HTML Prototype', openArtifactCanvas: 'Open Artifacts Folder', inPlaceUi: 'In-Place Frontend UI',
+    openArtifactNote: 'Managed by Open Artifacts. Open this folder in your local Open Artifacts app for live editing, or export a standalone HTML/PNG into design/ for plugin-free visual preview.',
+    openArtifactFilesTitle: 'Readable files in folder (click to inspect in source drawer)',
+    openArtifactNoFiles: 'No readable text or markup files discovered in this folder.',
     openRoute: 'Open route', componentSource: 'Inspect component source',
     viewportDesktop: 'Desktop 100%', viewportTablet: 'Tablet 768px', viewportMobile: 'Mobile 390px',
     fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen', collapse: 'Collapse', expand: 'Expand',
     acId: 'AC ID', acSummary: 'Acceptance Criterion', acAutomated: 'Automated', acRuntime: 'Runtime', acKnowledge: 'Knowledge', acHuman: 'Human',
     lensTitle: 'Change Lens', lensSubtitle: 'Inspect how recent code edits map to changed symbols and RepoWiki pages.',
-    lensWorking: 'Working tree', lensLast1: 'Last commit', lensLast5: 'Last 5 commits',
+    lensWorking: 'Uncommitted changes', lensPulled: 'Last pull', lensLast1: 'Last Git commit', lensLast5: 'Last 5 Git commits',
     lensChangedFiles: 'Changed files', lensAffectedDocs: 'Affected Wiki', lensChangedSymbols: 'Changed symbols', lensNeedsSync: 'Needs Wiki sync',
+    lensBaselineDrift: 'Baseline Wiki drift', lensBaselineDriftDesc: 'Anchored sources for these RepoWiki pages drifted from .lumine/wiki.lock.json (including manual pushes outside the selected commit window).',
     lensSynced: 'Synced', lensPendingSync: 'Needs sync', lensNoChanges: 'No source or config changes detected in this range.',
+    lensCleanWorkingHint: 'Working tree has no uncommitted edits.', lensSwitchPulled: 'Inspect last pull', lensSwitchLast1: 'Inspect last Git commit',
     lensTechChanges: 'Tech stack & config deltas', lensUnmapped: 'Changed source files not yet covered by Wiki',
     quickJump: 'Quick code jump', coreQuestion: 'Core question',
   },
@@ -274,7 +284,7 @@ export async function api<T>(endpoint: string, signal?: AbortSignal): Promise<T>
   }
   return response.json() as Promise<T>;
 }
-export function documentLabel(locale: Locale, doc: Pick<CatalogDocument, 'collection' | 'status' | 'type' | 'editorialRole' | 'normativeScope'>): string {
+export function documentMetaParts(locale: Locale, doc: Pick<CatalogDocument, 'collection' | 'status' | 'type' | 'editorialRole' | 'normativeScope'>): string[] {
   const t = (key: string) => translate(locale, key);
   const labels: Record<string, [string, string]> = {
     overview: ['项目概览', 'Overview'], business: ['业务功能', 'Business capability'],
@@ -287,7 +297,22 @@ export function documentLabel(locale: Locale, doc: Pick<CatalogDocument, 'collec
     t(doc.collection === 'spec' ? 'specs' : doc.collection === 'plan' ? 'plans' : 'validation');
   const state = doc.status === 'proposed' || doc.status === 'historical' ? t(doc.status) : '';
   const scope = doc.normativeScope ? (locale === 'zh-CN' ? '适用任务必读' : 'Required in scope') : '';
-  return [kind, state, scope].filter(Boolean).join(' · ');
+  return [kind, state, scope].filter(Boolean);
+}
+export function documentLabel(locale: Locale, doc: Pick<CatalogDocument, 'collection' | 'status' | 'type' | 'editorialRole' | 'normativeScope'>): string {
+  return documentMetaParts(locale, doc).join(' / ');
+}
+export function formatLensRangeLabel(locale: Locale, rangeLabel: string, fallbackNote?: string): string {
+  const zh = locale === 'zh-CN';
+  if (rangeLabel === 'working tree vs HEAD') return zh ? '工作区相对 HEAD' : 'Working tree vs HEAD';
+  if (rangeLabel === 'non-git') return zh ? '非 Git 目录' : 'Not a Git repository';
+  if (rangeLabel === 'HEAD (initial)' || fallbackNote === 'single-commit') return zh ? '首次 Git Commit' : 'Initial Git commit';
+  if (fallbackNote?.startsWith('shallow:')) {
+    const count = fallbackNote.slice('shallow:'.length);
+    return zh ? `可用历史（共 ${count} 个 Commit，${rangeLabel}）` : `Available history (${count} commits, ${rangeLabel})`;
+  }
+  if (rangeLabel === 'ORIG_HEAD..HEAD') return zh ? '上次拉取范围 ORIG_HEAD..HEAD' : 'Pulled range ORIG_HEAD..HEAD';
+  return zh ? `Git 范围 ${rangeLabel}` : `Git range ${rangeLabel}`;
 }
 export function download(name: string, content: string, mime = 'text/plain;charset=utf-8'): void {
   const url = URL.createObjectURL(new Blob([content], { type: mime }));

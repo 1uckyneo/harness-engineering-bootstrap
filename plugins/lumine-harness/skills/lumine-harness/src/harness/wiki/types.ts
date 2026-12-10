@@ -155,13 +155,25 @@ export interface ChangeLensDocEntry {
   matchedFiles: string[];
   modifiedSymbols: string[];
 }
+export interface ChangeLensDriftDoc {
+  id: string;
+  title: string;
+  path: string;
+  pillars: WikiPillar[];
+  freshness: 'stale' | 'missing-source';
+  staleSources: string[];
+}
 export interface ChangeLensReport {
   schemaVersion: 1;
   generatedAt: string;
   rangeLabel: string;
   mode: 'working' | 'commits';
+  hasPulledRange?: boolean;
+  pulledRangeLabel?: string;
+  fallbackNote?: string;
   changedFiles: Array<{ repoId: string; path: string; status: 'added' | 'modified' | 'deleted' }>;
   affectedDocuments: ChangeLensDocEntry[];
+  baselineDriftDocs?: ChangeLensDriftDoc[];
   changedSymbols: ChangeLensSymbolEntry[];
   techAndConfigChanges: Array<{ repoId: string; path: string; status: string }>;
   unmappedFiles: Array<{ repoId: string; path: string }>;
@@ -169,6 +181,7 @@ export interface ChangeLensReport {
     changedFiles: number;
     affectedDocs: number;
     needsSyncDocs: number;
+    baselineDriftDocs?: number;
     changedSymbols: number;
     unmappedFiles: number;
   };

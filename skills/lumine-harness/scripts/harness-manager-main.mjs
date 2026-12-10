@@ -248,7 +248,12 @@ function inspectTarget(input) {
 	if (existsSync(path.join(root, "go.mod"))) candidateVerifyCommands.push("go test ./...");
 	const ignorePath = path.join(root, ".gitignore");
 	const ignoreLines = existsSync(ignorePath) ? readFileSync(ignorePath, "utf8").split(/\r?\n/).map((line) => line.trim()) : [];
-	const missingGitignorePatterns = [".lumine/local/", ".lumine-migrations/"].filter((p) => !ignoreLines.includes(p));
+	const missingGitignorePatterns = [
+		".lumine/local/",
+		".lumine-migrations/",
+		"**/.artifact.json",
+		"**/_agent/"
+	].filter((p) => !ignoreLines.includes(p));
 	const nodeProject = existsSync(rootPkgFile);
 	return {
 		schemaVersion: 2,
@@ -440,7 +445,7 @@ function createProposal(input, options = {}) {
 		schemaVersion: 2,
 		kind: "lumine-root",
 		projectId: oldMarker.projectId ?? randomUUID(),
-		distributionVersion: "3.2.0",
+		distributionVersion: "3.3.0",
 		instructions: "AGENTS.md",
 		skills: options.sourceSelfUse ? "skills/lumine-harness/assets/skills" : ".agents/skills",
 		...options.sourceSelfUse ? { runtime: "skills/lumine-harness/assets/harness" } : {},

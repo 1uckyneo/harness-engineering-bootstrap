@@ -24,12 +24,12 @@ relations:
 
 > 我想了解这个项目。选一个核心功能，带我从入口走到结果，指出其中一条重要规则和支持这条规则的源码。
 
-打开它引用的 RepoWiki 章节，点击行内符号链接即可在 **Lumine 阅读器**内查看带高亮的源码片段。在 Lumine 自己的仓库，可以从 [代码变了，哪些知识需要一起检查](../变化如何定位知识影响.md) 做同样的练习。
+打开它引用的 RepoWiki 章节，点击行内符号链接即可在 **Lumine 阅读器**内查看带高亮的源码片段。在 Lumine 自己的仓库，可以从 [代码变了，哪些知识需要一起检查](../architecture/变化如何定位知识影响.md) 做同样的练习。
 
 ## 从一个目标开始（Specs → 按需 Design → Tasks → Run）
 
 1. **编写规格（`specs/`）**：准备开发时，可以说“帮我在 `docs/plans/` 下为［功能名称］创建方案包，先在 `specs/` 列出目标、业务规则、关键技术选型和验收标准”。Agent 会梳理已有实现并提出待决问题；讨论结果写回对应 `specs/<模块规格名>.md`。
-2. **按需设计（`design/`）**：需要对比界面或交互时，让 `lumine-design` 在同方案包的 `design/` 下产出离线多页 HTML 原型、Open Artifact 多画板（默认父目录 `docs/plans`）或原位前端页面。确认后把 `../design/...` 相对链接与交互决定回写进规格文档，方便在 Lumine 阅读器中点击直达互动设计舞台。
+2. **按需设计（`design/`）**：需要对比界面或交互时，让 `lumine-design` 在同方案包的 `design/` 下产出离线多页 HTML 原型、[Open Artifacts](https://github.com/openartifactsai/open-artifacts) 设计工程目录（`design/open-artifacts/<名称>/`）或原位前端页面。确认后把 `../design/...` 相对链接与交互决定回写进规格文档，方便在 Lumine 阅读器中点击直达设计预览或工程文件。
 3. **拆解分阶段任务蓝图（`tasks/`）**：规格确认后，在 `tasks/README.md` 与 `tasks/<任务名>.md` 中列出分阶段 `[NEW]` / `[MODIFY]` / `[DELETE]` 文件级落点、`- [ ]` 复选框和分层验证计划。你确认后，Agent 在约定范围内自主推进实施，不再对常规编码步骤反复请示。
 4. **只读排查不改代码**：只想查原因时直接说“只找原因，给我依据，先别改代码”。局部小修、知识查询与独立核实都按本轮范围直接处理，不强行建方案包。
 
@@ -38,7 +38,7 @@ relations:
 
 - **原位前端页面**：说“用项目已有组件做这个页面，先用模拟数据，我想试试编辑和保存失败两种状态”。确认后直接接入真实业务数据。
 - **离线 HTML 原型**：适合独立交互验证，放在 `docs/plans/<方案名称>/design/` 下，零外部 CDN，在 Lumine 阅读器中支持 `100% / 768px / 390px` 视口切换。
-- **Open Artifact 画布**：需要多画板批注时，遵循 [Open Artifact 设计接手指南](../../../skills/lumine-harness/assets/skills/lumine-design/references/open-artifact.md)；实现同学直接读取 Git 中的 `project/canvas.json` 与对应 `.dc.html` 还原交互。
+- **Open Artifacts 设计工程**：需要多画板可视化批注时，遵循 [Open Artifacts 团队协作边界](../../../skills/lumine-harness/assets/skills/lumine-design/references/open-artifact.md)，将共享工程放在 `docs/plans/<方案名称>/design/open-artifacts/<名称>/`（忽略 `.artifact.json` 与 `_agent/`）；未装插件的实现同学无需安装，直接以 `specs/` 为准并读取目录内实际源文件还原交互。
 
 ## 回答、验证与收尾升格
 

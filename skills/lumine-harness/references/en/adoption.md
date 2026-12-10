@@ -16,13 +16,13 @@ node scripts/harness-manager.mjs adopt --proposal <proposal.json>
 
 For an existing project, use `upgrade --plan <target-root> --locale en --output <proposal.json>`, then `upgrade --apply --proposal <proposal.json>`. Quote paths containing spaces; placeholders are not real targets.
 
-When a team specifies an Open Artifact design directory, pass `--open-artifact-dir <directory>` to `proposal` or `upgrade --plan`. First adoption defaults to `docs/plans`; omitting it during an upgrade preserves the saved choice in `.lumine/project.json` (`design.openArtifactDir`).
+When a team collaborates with [Open Artifacts](https://github.com/openartifactsai/open-artifacts), place shared artifact folders under `docs/plans/<plan-name>/design/open-artifacts/<name>/` (legacy `--open-artifact-dir <directory>` remains supported and preserved on upgrade). Lumine has zero hard dependency on Open Artifacts and does not maintain a host compatibility matrix: if a user asks whether their host supports Open Artifacts during adoption, inspect `https://github.com/openartifactsai/open-artifacts` latest docs for the current host and never auto-install external plugins.
 
 <!-- LH-ADOPT-03 -->
 The proposal lists exact writes, preserved files, conflicts, backups, language, source version, and host limitations. Based on `inspect` findings, also offer three opt-in enhancements for explicit user approval:
 1. **Suggested `verify.commands`**: populate `.lumine/project.json` from detected `candidateVerifyCommands` (e.g., `pnpm typecheck`, `pnpm test`, `go test ./...`).
 2. **Optional project `dev-servers` Skill**: when `candidateDevServices` are detected (web/api/worker/monorepo dev servers), follow [dev-servers recipe](dev-servers-recipe.md) to generate `.agents/skills/dev-servers/` (skip for pure libraries or doc repos).
-3. **`.gitignore` hygiene**: suggest adding any `missingGitignorePatterns` (e.g., `.lumine/local/`, `.lumine-migrations/`, `.playwright-cli/`).
+3. **`.gitignore` hygiene**: suggest adding any `missingGitignorePatterns` (e.g., `.lumine/local/`, `.lumine-migrations/`, `**/.artifact.json`, `**/_agent/`).
 
 Follow [Migration policy](migration-policy.md) to protect existing edits and recovery logs. Keep root `AGENTS.md` concise as a high-signal map (target ≤ 120 lines; soft cap ≤ 150 lines for complex multi-repo projects), moving detailed standards into `docs/repowiki/guides/`. Reuse an existing human-maintained `docs/index.md`, and do not generate root `ARCHITECTURE.md` or `docs/FRONTEND.md` by default.
 

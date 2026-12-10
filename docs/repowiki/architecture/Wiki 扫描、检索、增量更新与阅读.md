@@ -69,7 +69,7 @@ flowchart LR
 代码迭代后，不需要全库重写或翻找冗长台账，按三步完成增量维护：
 1. **运行变更透视**：`./.lumine/cli wiki lens --range working`（或 `HEAD~1..HEAD`）实时将 Git diff 映射到变动导出符号与受影响的 RepoWiki 页面，并列出尚未被任何文档覆盖的新增源码文件。
 2. **核实语义并精准修订**：若只是格式化或无关函数变动，`.lumine/wiki.lock.json` 的 `symbolHash` 自动免疫误报；若业务规则、接口或架构边界改变，直接编辑对应 `.md`（同步修正 Mermaid 图与行内 `source://path#symbol`）。
-3. **单步刷新与审计**：运行 `./.lumine/cli wiki sync --all` 校验符号与视图块并刷新 `.lumine/wiki.lock.json`，再执行 `./.lumine/cli wiki audit` 与 `./.lumine/cli verify` 收口。详细写作与 5 条 Mermaid 构图铁律见 [建库与构图规范](../../skills/lumine-harness/assets/skills/lumine-knowledge/references/建库与构图规范.md)。
+3. **单步刷新与审计**：运行 `./.lumine/cli wiki sync --all` 校验符号与视图块并刷新 `.lumine/wiki.lock.json`，再执行 `./.lumine/cli wiki audit` 与 `./.lumine/cli verify` 收口。详细写作与 5 条 Mermaid 构图铁律见 [建库与构图规范](../../../skills/lumine-harness/assets/skills/lumine-knowledge/references/建库与构图规范.md)。
 
 <a id="hierarchy-and-sections"></a>
 ## 外置导航配置与稳定身份

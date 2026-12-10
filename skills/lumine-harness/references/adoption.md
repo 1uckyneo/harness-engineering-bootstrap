@@ -16,13 +16,13 @@ node scripts/harness-manager.mjs adopt --proposal <proposal.json>
 
 已有项目使用 `upgrade --plan <target-root> --locale zh-CN --output <proposal.json>`，再用 `upgrade --apply --proposal <proposal.json>`。路径含空格时正确引用；不要把命令中的占位符当实际目标。
 
-团队在新建、采用或升级时指定 Open Artifact 设计目录，就给 `proposal` 或 `upgrade --plan` 加上 `--open-artifact-dir <目录>`。首次默认 `docs/plans`；升级省略此项时保留项目已有选择。项目共享设置位于 `.lumine/project.json` 的 `design.openArtifactDir`。
+团队如使用 [Open Artifacts](https://github.com/openartifactsai/open-artifacts) 共享设计，推荐按方案包放入 `docs/plans/<方案名称>/design/open-artifacts/<名称>/`（如需单独指定历史父目录，可传 `--open-artifact-dir <目录>`；升级省略此项时保留项目已有 `.lumine/project.json` 设置）。Lumine 对 Open Artifacts 零强依赖且不维护宿主兼容表：若用户在改造中询问本机是否兼容 Open Artifacts，请由当前 Agent 自行查阅 `https://github.com/openartifactsai/open-artifacts` 最新文档并告知，绝不自动安装。
 
 <!-- LH-ADOPT-03 -->
 提案列出精确写入、保留、冲突、备份、语言、来源版本和宿主限制，同时根据 `inspect` 输出向用户提议三项可选增强（均需用户确认后落地）：
 1. **自动建议 `verify.commands`**：依据 `inspect` 探测到的 `candidateVerifyCommands`（如 `pnpm typecheck`、`pnpm test`、`go test ./...`），经用户确认后写入 `.lumine/project.json`。
 2. **按需生成项目 `dev-servers` Skill**：若 `inspect` 探测到 `candidateDevServices`（前后端、多端或 Worker 开发服务），按 [服务启停扩展配方](dev-servers-recipe.md) 向用户提议生成 `.agents/skills/dev-servers/`（纯库或无服务仓不生成）。
-3. **补齐 `.gitignore` 卫生规则**：若 `inspect` 报告 `missingGitignorePatterns`（如 `.lumine/local/`、`.lumine-migrations/`、`.playwright-cli/`），在提案中建议补齐，防止本机运行态和浏览器缓存污染仓库。
+3. **补齐 `.gitignore` 卫生规则**：若 `inspect` 报告 `missingGitignorePatterns`（如 `.lumine/local/`、`.lumine-migrations/`、`**/.artifact.json`、`**/_agent/`），在提案中建议补齐，防止本机运行态、Open Artifacts 私有通道与浏览器缓存污染仓库。
 
 按 [迁移策略](migration-policy.md) 保护实际内容和恢复状态。安装维护的同一具体范围已有授权时不重复询问；新范围或不可安全决定的冲突再请求用户决定。用户级配置和外部动作遵守独立授权范围。
 

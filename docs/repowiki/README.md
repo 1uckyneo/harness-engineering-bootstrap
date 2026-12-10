@@ -38,7 +38,7 @@ type: metrics
 items:
   - label: Lumine 阅读器
     value: "3 核心视图"
-    hint: 项目知识 · 方案与计划 · 变更透视（内置离线 ELK 构图）
+    hint: 项目知识 / 方案与计划 / 变更透视（内置离线 ELK 构图）
     tone: good
     source: skills/lumine-harness/src/browser/reader.tsx#ReaderApp
   - label: 知识元数据锁
@@ -48,19 +48,19 @@ items:
     source: skills/lumine-harness/src/harness/wiki/lockfile.ts#evaluateDocFreshness
   - label: 宿主 Adapter
     value: "6 大产品"
-    hint: Codex · Antigravity · Qoder · Trae · OpenCode · DeepSeek
+    hint: Codex / Antigravity / Qoder / Trae / OpenCode / DeepSeek
     source: skills/lumine-harness/src/harness/core/products.ts
   - label: 日常规范 Skill
     value: "4 个双语"
-    hint: plan · design · run · knowledge 唯一真源
+    hint: plan / design / run / knowledge 唯一真源
     source: skills/lumine-harness/assets/skills/lumine-plan/SKILL.md
 ```
 
 <a id="capabilities"></a>
 ## 第一次使用，从哪里开始
 
-1. **先读一篇真实文章。** [代码变了，哪些知识需要一起检查](变化如何定位知识影响.md) 用搜索行为的变化举例，解释为什么一篇指南需要更新，而另一篇可以保留。在 Lumine 阅读器里，还可以点击步骤、改变内联交互画布条件来验证自己的判断。
-2. **在自己的仓库试一次。** [首次接入指南](首次采用、升级与迁移恢复.md#first-adoption) 给出了第一句话，以及动手前应当在提案中看到的文件、保留项、可选 `dev-servers` 配方和备份。
+1. **先读一篇真实文章。** [代码变了，哪些知识需要一起检查](architecture/变化如何定位知识影响.md) 用搜索行为的变化举例，解释为什么一篇指南需要更新，而另一篇可以保留。在 Lumine 阅读器里，还可以点击步骤、改变内联交互画布条件来验证自己的判断。
+2. **在自己的仓库试一次。** [首次接入指南](architecture/首次采用、升级与迁移恢复.md#first-adoption) 给出了第一句话，以及动手前应当在提案中看到的文件、保留项、可选 `dev-servers` 配方和备份。
 3. **提一个关于项目的问题。** 接入后跟着 [协作开发指南](guides/Lumine协作开发指南.md) 问一个真实功能、找到实现依据。准备开发时，沿同一条路径在 `docs/plans/<方案名称>/` 确认规格、原型与任务蓝图。
 
 <a id="workflow-knowledge"></a>
@@ -78,14 +78,14 @@ flowchart LR
   U -.发现缺口.-> K
 ```
 
-`specs/` 记下你想得到什么，`tasks/` 记下文件级实施步骤，`validation/` 说明实际检查了什么，`docs/repowiki/features/` 告诉后来的人今天可以怎样使用这个功能。查看 [Lumine 阅读器与规划闭环](features/Lumine阅读器与规划闭环.md) 与 [四个 Skill、方案包与客观验收](四个%20Skill、产品方案与任务证据.md)。
+`specs/` 记下你想得到什么，`tasks/` 记下文件级实施步骤，`validation/` 说明实际检查了什么，`docs/repowiki/features/` 告诉后来的人今天可以怎样使用这个功能。查看 [Lumine 阅读器与规划闭环](features/Lumine阅读器与规划闭环.md) 与 [四个 Skill、方案包与客观验收](architecture/四个%20Skill、产品方案与任务证据.md)。
 
 <a id="eng"></a>
 ## 开发与运行
 
-想启停 Lumine 阅读器或查一条命令，可以照着 [常用指令与阅读器](guides/常用指令与阅读器.md) 操作。想追问一篇文章的依据，可以查看 [知识树、图解与来源阅读](知识树、图解与来源阅读.md)。
+想启停 Lumine 阅读器或查一条命令，可以照着 [常用指令与阅读器](guides/常用指令与阅读器.md) 操作。想追问一篇文章的依据，可以查看 [知识树、图解与来源阅读](architecture/知识树、图解与来源阅读.md)。
 
-维护 Lumine 源码前，先读 [仓库协作约定](../../AGENTS.md) 与 [架构演进教训与反膨胀设计宪章](guides/架构演进教训与反膨胀设计宪章.md)，再查看 [Core、Skill、Adapter 与构建分发](Core、Skill、Adapter%20与构建分发.md)。
+维护 Lumine 源码前，先读 [仓库协作约定](../../AGENTS.md) 与 [架构演进教训与反膨胀设计宪章](guides/架构演进教训与反膨胀设计宪章.md)，再查看 [Core、Skill、Adapter 与构建分发](architecture/Core、Skill、Adapter%20与构建分发.md)。
 
 ```lumine-view
 version: 1

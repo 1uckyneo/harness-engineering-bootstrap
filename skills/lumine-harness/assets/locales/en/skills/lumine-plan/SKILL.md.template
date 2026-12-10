@@ -13,7 +13,7 @@ Turn ambiguous ideas into concise, human-reviewable `docs/plans/` packages befor
   - `docs/plans/<plan-name>/` (`./.lumine/cli plan new <plan-name> --title "..."`):
     - `specs/`: `README.md` (thin 15–30 line overview; never duplicate module spec prose) + `<module-spec>.md` (one or more detailed specs).
     - `tasks/`: `README.md` (thin batch index table; never duplicate `- [ ]` checkboxes) + `<task-name>.md` (phased file-level implementation blueprints, e.g. `01-core-api.md`).
-    - `design/` (optional): offline multi-board HTML prototypes (`*.html`) or Open Artifact canvases.
+    - `design/` (optional): offline multi-board HTML prototypes (`*.html`) or [Open Artifacts](https://github.com/openartifactsai/open-artifacts) folders (`design/open-artifacts/<name>/`).
     - `validation/` (optional): `README.md` layered acceptance record plus screenshots, logs, and additional `*.md` reports.
 - **Lightweight single-file plan (tiny changes only)**: `docs/plans/<plan-name>.md` (`./.lumine/cli plan new <plan-name> --single`).
 - See `references/spec-and-tasks.md` for full directory boundaries and authoring rules.
@@ -27,8 +27,8 @@ Turn ambiguous ideas into concise, human-reviewable `docs/plans/` packages befor
    - Keep `specs/README.md` concise (overall goal, scope/non-goals, module spec table).
    - Write user flows, business rules, key technical decisions (`lumine-view` `decision` / `comparison` / `callout`), and observable acceptance criteria (`### AC-001: ...`) inside `specs/<module-spec>.md`. Mark non-applicable verification layers `na`.
 3. **Optional Design & write-back to Specs**:
-   - When UI/interaction design is needed, hand off to `lumine-design` to create offline multi-board HTML prototypes, Open Artifact canvases, or in-place UI under `docs/plans/<plan-name>/design/`.
-   - After human design confirmation, write finalized relative links back into `specs/<module-spec>.md` (from `specs/`, link up one level: `[Overview Prototype](../design/01-overview.html)`) so reviewers can jump straight into the Interactive Design Stage inside **Lumine Reader**.
+   - When UI/interaction design is needed, hand off to `lumine-design` to create offline multi-board HTML prototypes, [Open Artifacts](https://github.com/openartifactsai/open-artifacts) folders (`design/open-artifacts/<name>/`), or in-place UI under `docs/plans/<plan-name>/design/`.
+   - After human design confirmation, write finalized relative links back into `specs/<module-spec>.md` (from `specs/`, link up one level: `[Overview Prototype](../design/01-overview.html)`) so reviewers can inspect prototypes or folder files inside **Lumine Reader**.
 4. **Author Phased Task Blueprints (`tasks/README.md` + `tasks/<task-name>.md`)**:
    - Structure each `tasks/<task-name>.md` as a file-level execution blueprint: goal & redlines, pure Markdown 5-color GFM Alerts (`> [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]`, never hand-written `<div style="...">`, never stacked/nested), phased `[NEW]` / `[MODIFY]` / `[DELETE]` file edits with `- [ ]` checkboxes, and a layered Verification Plan.
    - Include the delivery close-out step: promote lasting product capabilities into `docs/repowiki/features/` before archiving the package.

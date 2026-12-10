@@ -237,7 +237,8 @@ function discoverHtmlFiles(root, dirRelative) {
 			if (entry.isSymbolicLink() || entry.name.startsWith(".")) continue;
 			const full = path.join(dir, entry.name);
 			if (entry.isDirectory()) {
-				if (entry.name === "node_modules" || entry.name === "_blobs" || entry.name === "validation") continue;
+				if (entry.name === "node_modules" || entry.name === "_blobs" || entry.name === "_agent" || entry.name === "validation" || entry.name === "open-artifacts") continue;
+				if (existsSync(path.join(full, "project", "canvas.json")) || existsSync(path.join(full, ".artifact.json")) || existsSync(path.join(full, "artifact.json"))) continue;
 				visit(full);
 			} else if (entry.isFile() && /\.html?$/i.test(entry.name) && !entry.name.endsWith(".dc.html")) {
 				found.push(slash(path.relative(root, full)));
@@ -275,36 +276,74 @@ function discoverValidationAssets(root, validationDirRel) {
 	visit(absDir);
 	return assets.sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
 }
-function readOpenArtifactCanvasBoards(root, canvasRelDir) {
-	const boards = [];
-	try {
-		const normalized = canvasRelDir.replace(/\/project\/canvas\.json$/, "").replace(/\/canvas\.json$/, "");
-		const projectDir = resolveProjectPath(root, path.posix.join(normalized, "project"), "canvas project");
-		const manifestPath = resolveProjectPath(root, path.posix.join(normalized, "project", "canvas.json"), "canvas manifest");
-		if (!existsSync(manifestPath)) return boards;
-		const canvas = JSON.parse(readFileSync(manifestPath, "utf8"));
-		if (canvas?.v !== 3 || !canvas.boards || typeof canvas.boards !== "object") return boards;
-		const keys = Array.isArray(canvas.order) && canvas.order.length ? [...new Set([...canvas.order.filter((k) => k in canvas.boards), ...Object.keys(canvas.boards)])] : Object.keys(canvas.boards);
-		for (const key of keys) {
-			if (!key.endsWith(".dc.html") || key.includes("..") || key.includes("\\") || path.isAbsolute(key)) continue;
-			const full = path.join(projectDir, key);
-			if (!existsSync(full) || !statSync(full).isFile()) continue;
-			const info = canvas.boards[key];
-			const label = info?.title || info?.name || path.posix.basename(key, ".dc.html");
-			boards.push({
-				id: `oa-${key.replace(/[^a-zA-Z0-9_-]+/g, "-")}`,
-				label,
-				kind: "open-artifact-board",
-				filePath: slash(path.relative(root, full)),
-				canvasDir: normalized
-			});
+const OPEN_ARTIFACT_READABLE_EXT = /\.(?:json|html?|css|js|mjs|cjs|ts|tsx|jsx|md|txt|svg|ya?ml)$/i;
+const OPEN_ARTIFACT_SKIP_DIR = new Set([
+	"node_modules",
+	"_blobs",
+	"_agent",
+	".git",
+	"dist",
+	"build"
+]);
+function collectOpenArtifactFiles(root, absDir, limit = 40) {
+	const files = [];
+	const walk = (dir) => {
+		if (files.length >= limit) return;
+		let entries;
+		try {
+			entries = readdirSync(dir, { withFileTypes: true });
+		} catch {
+			return;
 		}
-	} catch {}
-	return boards;
+		entries.sort((a, b) => a.name.localeCompare(b.name));
+		for (const entry of entries) {
+			if (files.length >= limit) break;
+			if (entry.isSymbolicLink() || entry.name.startsWith(".")) continue;
+			const full = path.join(dir, entry.name);
+			if (entry.isDirectory()) {
+				if (OPEN_ARTIFACT_SKIP_DIR.has(entry.name)) continue;
+				walk(full);
+			} else if (entry.isFile() && OPEN_ARTIFACT_READABLE_EXT.test(entry.name)) {
+				files.push(slash(path.relative(root, full)));
+			}
+		}
+	};
+	walk(absDir);
+	return files;
+}
+function readOpenArtifactDirectory(root, rawDirRel, index = 0) {
+	try {
+		const normalized = rawDirRel.replace(/\/project\/canvas\.json$/, "").replace(/\/canvas\.json$/, "").replace(/\/+$/, "");
+		if (!normalized) return null;
+		const absDir = resolveProjectPath(root, normalized, "open-artifacts directory");
+		if (!existsSync(absDir) || !statSync(absDir).isDirectory()) return null;
+		const artifactFiles = collectOpenArtifactFiles(root, absDir);
+		let label = path.posix.basename(normalized).replace(/[-_]+/g, " ");
+		const optionalCanvas = path.join(absDir, "project", "canvas.json");
+		if (existsSync(optionalCanvas) && statSync(optionalCanvas).isFile()) {
+			try {
+				const parsed = JSON.parse(readFileSync(optionalCanvas, "utf8"));
+				if (typeof parsed?.title === "string" && parsed.title.trim()) label = parsed.title.trim();
+			} catch {}
+		}
+		return {
+			id: makeBoardId("oa", index, normalized),
+			label,
+			kind: "open-artifact-board",
+			canvasDir: normalized,
+			artifactFiles
+		};
+	} catch {
+		return null;
+	}
+}
+function readOpenArtifactCanvasBoards(root, canvasRelDir) {
+	const board = readOpenArtifactDirectory(root, canvasRelDir, 0);
+	return board ? [board] : [];
 }
 function extractDesignBoardsFromMarkdown(root, markdown, baseDirRel, existing) {
 	const addUnique = (board) => {
-		if (existing.some((item) => item.id === board.id || board.filePath && item.filePath === board.filePath)) return;
+		if (existing.some((item) => item.id === board.id || board.filePath && item.filePath === board.filePath || board.canvasDir && item.canvasDir === board.canvasDir)) return;
 		existing.push(board);
 	};
 	const { meta, body } = parseFrontmatter(markdown);
@@ -550,26 +589,55 @@ function readPackageDir(root, slug, dirRel, archived, legacy = false) {
 		kind: "html-prototype",
 		filePath
 	}));
-	const findNestedCanvases = (dir) => {
-		if (!existsSync(dir) || !statSync(dir).isDirectory()) return [];
+	const findOpenArtifactDirs = (designAbsDir) => {
+		if (!existsSync(designAbsDir) || !statSync(designAbsDir).isDirectory()) return [];
 		const found = [];
-		if (existsSync(path.join(dir, "project", "canvas.json"))) {
-			found.push(slash(path.relative(root, dir)));
+		const seen = new Set();
+		const add = (abs) => {
+			const rel = slash(path.relative(root, abs));
+			if (!seen.has(rel)) {
+				seen.add(rel);
+				found.push(rel);
+			}
+		};
+		const oaRoot = path.join(designAbsDir, "open-artifacts");
+		if (existsSync(oaRoot) && statSync(oaRoot).isDirectory()) {
+			const isDirectArtifact = existsSync(path.join(oaRoot, "project")) || existsSync(path.join(oaRoot, "artifact.json")) || existsSync(path.join(oaRoot, ".artifact.json"));
+			if (isDirectArtifact) {
+				add(oaRoot);
+			} else {
+				for (const entry of readdirSync(oaRoot, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+					if (!entry.isDirectory() || entry.isSymbolicLink() || entry.name.startsWith(".") || OPEN_ARTIFACT_SKIP_DIR.has(entry.name)) continue;
+					add(path.join(oaRoot, entry.name));
+				}
+			}
 		}
-		for (const entry of readdirSync(dir, { withFileTypes: true })) {
-			if (!entry.isDirectory() || entry.isSymbolicLink() || entry.name.startsWith(".") || entry.name === "node_modules" || entry.name === "_blobs" || entry.name === "project") continue;
-			found.push(...findNestedCanvases(path.join(dir, entry.name)));
-		}
+		const visitLegacy = (dir) => {
+			for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+				if (!entry.isDirectory() || entry.isSymbolicLink() || entry.name.startsWith(".") || entry.name === "open-artifacts" || entry.name === "project" || OPEN_ARTIFACT_SKIP_DIR.has(entry.name)) continue;
+				const full = path.join(dir, entry.name);
+				if (existsSync(path.join(full, "project", "canvas.json")) || existsSync(path.join(full, "artifact.json")) || existsSync(path.join(full, ".artifact.json"))) {
+					add(full);
+				} else {
+					visitLegacy(full);
+				}
+			}
+		};
+		visitLegacy(designAbsDir);
 		return found;
 	};
 	const config = loadProjectConfig(root);
 	const oaDir = config.design?.openArtifactDir ?? "docs/plans";
-	const candidateCanvases = [...findNestedCanvases(path.join(absDir, "design")), path.posix.join(oaDir, slug)];
+	const candidateCanvases = [...findOpenArtifactDirs(path.join(absDir, "design")), path.posix.join(oaDir, slug)];
+	let oaIndex = 0;
 	for (const candidateCanvas of candidateCanvases) {
-		if (existsSync(path.resolve(root, candidateCanvas, "project", "canvas.json"))) {
-			for (const board of readOpenArtifactCanvasBoards(root, candidateCanvas)) {
-				if (!designBoards.some((b) => b.filePath === board.filePath)) designBoards.push(board);
-			}
+		const absCandidate = path.resolve(root, candidateCanvas);
+		const isLegacyExternal = candidateCanvas === path.posix.join(oaDir, slug);
+		if (isLegacyExternal && !existsSync(path.join(absCandidate, "project", "canvas.json")) && !existsSync(path.join(absCandidate, "artifact.json"))) continue;
+		const board = readOpenArtifactDirectory(root, candidateCanvas, oaIndex);
+		if (board && !designBoards.some((b) => b.canvasDir === board.canvasDir)) {
+			designBoards.push(board);
+			oaIndex += 1;
 		}
 	}
 	for (const doc of specDocs) extractDesignBoardsFromMarkdown(root, doc.markdown, path.posix.dirname(doc.path), designBoards);
@@ -1115,24 +1183,31 @@ function checkPlanPackages(root, targetRef) {
 					});
 				}
 			} else if (board.kind === "open-artifact-board") {
-				if (board.filePath) {
-					const abs = resolveProjectPath(root, board.filePath, "open-artifact artboard");
+				if (board.canvasDir) {
+					const absDir = resolveProjectPath(root, board.canvasDir, "open-artifacts directory");
+					if (!existsSync(absDir) || !statSync(absDir).isDirectory()) {
+						issues.push({
+							code: "PLAN_CANVAS_MISSING",
+							path: board.canvasDir,
+							message: `Missing Open Artifacts directory: ${board.canvasDir}`,
+							remediation: "Ensure the Open Artifacts handoff directory exists in the repository."
+						});
+					} else if ((board.artifactFiles ?? collectOpenArtifactFiles(root, absDir, 1)).length === 0) {
+						issues.push({
+							code: "PLAN_CANVAS_EMPTY",
+							path: board.canvasDir,
+							message: `Open Artifacts directory has no readable source files: ${board.canvasDir}`,
+							remediation: "Include the artifact files (excluding local runtime files like .artifact.json and _agent/) in the handoff directory."
+						});
+					}
+				} else if (board.filePath) {
+					const abs = resolveProjectPath(root, board.filePath, "open-artifacts file");
 					if (!existsSync(abs) || !statSync(abs).isFile()) {
 						issues.push({
 							code: "PLAN_CANVAS_BOARD_MISSING",
 							path: board.filePath,
-							message: `Missing Open Artifact artboard: ${board.filePath}`,
-							remediation: "Ensure the canvas artboard is present in the handoff directory."
-						});
-					}
-				} else if (board.canvasDir) {
-					const manifest = path.posix.join(board.canvasDir, "project", "canvas.json");
-					if (!existsSync(resolveProjectPath(root, manifest, "canvas manifest"))) {
-						issues.push({
-							code: "PLAN_CANVAS_MISSING",
-							path: manifest,
-							message: `Missing Open Artifact canvas manifest: ${manifest}`,
-							remediation: "Publish or adopt the canvas directory before handoff."
+							message: `Missing Open Artifacts file: ${board.filePath}`,
+							remediation: "Ensure the referenced artifact file is present in the handoff directory."
 						});
 					}
 				}

@@ -1,7 +1,7 @@
 {
   "name": "lumine-harness",
-  "version": "2.0.0",
-  "description": "Plan, implement and verify work with four shared Skills and a text-based repository Wiki.",
+  "version": "3.3.0",
+  "description": "Project-level engineering workflow with 100% pure-Markdown RepoWiki, unified specs/design/tasks/validation plan packages, offline Lumine Reader, and thin host adapters.",
   "author": {
     "name": "Lumine"
   },
@@ -20,7 +20,7 @@
   "interface": {
     "displayName": "Lumine Harness",
     "shortDescription": "Adopt repositories into Lumine Harness",
-    "longDescription": "Use Lumine Harness for product and technical planning, evidence-based execution, Markdown and Mermaid repository knowledge, and thin adapters for Agent hosts.",
+    "longDescription": "Use Lumine Harness for pre-coding specs, optional visual design handoffs, phased file-level task blueprints, pure-Markdown RepoWiki with offline Lumine Reader and Change Lens, and thin adapters for Agent hosts.",
     "developerName": "Lumine",
     "category": "Developer Tools",
     "capabilities": [

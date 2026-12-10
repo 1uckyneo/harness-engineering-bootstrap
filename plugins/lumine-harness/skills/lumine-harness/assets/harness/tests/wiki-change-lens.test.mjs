@@ -108,6 +108,39 @@ test("analyzeChangeLens maps modified symbols to needs-sync Wiki docs, serves /a
 		f.clean();
 	}
 });
+test("analyzeChangeLens supports manual git pull ORIG_HEAD..HEAD, global lockfile drift on clean working tree, and short-history fallback", () => {
+	const f = createGitFixture();
+	const git = (...args) => execFileSync("git", args, {
+		cwd: f.root,
+		encoding: "utf8",
+		stdio: "pipe"
+	}).trim();
+	try {
+		const initialSha = git("rev-parse", "HEAD");
+		f.put("src/billing.ts", "export function chargeCard() { return \"hand-written\"; }\nexport function refundCard() { return false; }\n");
+		git("add", "-A");
+		git("commit", "-m", "teammate manual code change");
+		f.put("src/helper.ts", "export function helperFn() { return 42; }\n");
+		git("add", "-A");
+		git("commit", "-m", "teammate second commit");
+		f.put(".git/ORIG_HEAD", `${initialSha}\n`);
+		const working = analyzeChangeLens(f.root, { range: "working" });
+		assert.equal(working.summary.changedFiles, 0);
+		assert.equal(working.hasPulledRange, true);
+		assert.equal(working.summary.baselineDriftDocs, 1);
+		assert.equal(working.baselineDriftDocs?.[0]?.id, "billing");
+		const pulled = analyzeChangeLens(f.root, { range: "pulled" });
+		assert.equal(pulled.summary.changedFiles, 2);
+		assert.ok(pulled.changedFiles.some((c) => c.path === "src/billing.ts"));
+		assert.ok(pulled.changedFiles.some((c) => c.path === "src/helper.ts"));
+		assert.ok(pulled.changedSymbols.some((s) => s.symbol === "helperFn" && s.change === "added"));
+		const shortHistory = analyzeChangeLens(f.root, { range: "HEAD~5..HEAD" });
+		assert.match(shortHistory.fallbackNote ?? "", /^shallow:3$/);
+		assert.equal(shortHistory.summary.changedFiles, 2);
+	} finally {
+		f.clean();
+	}
+});
 
 //#endregion
 export {  };

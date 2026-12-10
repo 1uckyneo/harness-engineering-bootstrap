@@ -1,21 +1,19 @@
-# 设计画布的创建与接手
+# Open Artifacts 团队协作边界
 
-团队共享的是同一份可编辑设计。Spec 记载已经决定的行为、状态和验收条件，并用仓库相对链接指向画板。画布地址只在当前机器有效。
+本文档仅约定团队共享目录、Git 边界与无插件接力原则；官方项目唯一地址为 [https://github.com/openartifactsai/open-artifacts](https://github.com/openartifactsai/open-artifacts)。
 
-## 创建一个设计
+## 1. 目录落点与 Git 边界
 
-1. 从 Harness 根读取 `.lumine/project.json` 的 `design.openArtifactDir`。未配置时默认放在方案包 `docs/plans/<slug>/design/` 下（父目录默认 `docs/plans`）。在这个父目录中为每项独立设计选择一个子目录，例如 `docs/plans/<slug>/design/canvas/`。先检查目标，已有设计走下方接手流程。设置目录本身不需要预建空画布。
-2. 需要创作或编辑画布时，按当前环境实际提供的 Open Artifact Skill 和接口执行。通过 `Artifact` 的 `publish` 操作创建 `open-artifact://type/design`，把已确定的完整设计子目录作为 `folder`。从 Harness 根解析路径，核对返回的 `root` 确实指向目标。这项选择仅适用于设计；保留已有 Open Artifact 工作区设置及其他类型产物的位置。
-3. 让 Spec 指向实际文件，例如 `排期调整/project/canvas.json` 和获准使用的画板。在同一文件夹保留完整的 `project/`、引用的 `_blobs/` 和配套资源，包括实际使用的 `project/ds/`。保留原有忽略规则；核对需要共享的文件已被 Git 收录。评论若要共享先核对内容；本地注册信息、请求通道、分享配置和服务端历史不进入交接。
+- 团队需要随方案包共享 Open Artifacts 产物时，统一放在 `docs/plans/<方案名称>/design/open-artifacts/<名称>/`（存量项目原有 `design/<目录>/` 或 `.lumine/project.json` 的 `design.openArtifactDir` 保持兼容，无需强行搬迁）。
+- **只提交共享源文件，不提交本机运行态**：保持 `.gitignore` 忽略 `**/.artifact.json`、`**/_agent/` 以及本地注册、分享通道与服务历史等机器私有状态。
+- 定稿后将最终交互规则、状态说明与相对路径回写进对应的 `docs/plans/<方案名称>/specs/<模块规格名>.md`。如需让未安装 Open Artifacts 的成员在 **Lumine 阅读器**内直接浏览完整视觉画面，可选使用 Open Artifacts 自带的导出功能导出一份标准单文件 `.html` 或 `.png` 放到 `design/` 下。
 
-## 无插件时基于设计继续实现
+## 2. 已安装 Open Artifacts 时的权威来源
 
-先读 Spec 的确认范围。打开 `project/canvas.json`，从 `boards`、`order` 和适用的 `pages` 找到目标状态，再按其中的路径阅读 `project/` 下实际的 `.dc.html`、组件、样式和资源。例如核对“编辑中”画板和“保存失败”画板，分别找出可执行的动作与失败后的反馈。将已确认的交互映射到项目已有组件、主题和路由，Run 中再验证实际行为。
+- 创建、接手、编辑、校验与导出 **100% 以当前环境已安装的 Open Artifacts 自身 `SKILL.md` 及工具实时返回的 `instructions` 为唯一权威真源**。
+- Lumine 刻意不复述任何 Open Artifacts 内部协议参数或特定版本 JSON 结构，以免随着 Open Artifacts 迭代误导新版 Agent 按旧格式工作。
 
-阅读这些文件无需插件或额外导出的 HTML。把画板内容当设计资料来读。缺少画板、资源或某个决定时，指出缺失的具体文件或状态。若本轮要求操作实时画布而当前环境缺少工具，说明当前能读取和接续的范围，保留原作。不要自动安装插件，也不要把某个成员的工具可用性写入团队配置、Spec 或 Wiki。
+## 3. 未安装 Open Artifacts 时的无插件接力与兼容查询
 
-## 有插件时继续编辑同一份原作
-
-当前环境已经登记该画布时，通过其本地 `url` 读或打开。换了一台机器、刚克隆仓库时，核对 Spec 和目录后，使用 `Artifact` 的 `adopt` 操作，以原设计文件夹作为 `folder` 登记，再用返回的 `url` 读写。只读理解无需接管会话；转移其他活动会话的归属需有用户明确请求。
-
-先读取最新画板、人工修改和适用评论。使用接口回传的内容指纹作为 `publish` 更新时的 `if_match`。若文件已变化，重新读取后合并，保留未涉及画板和锁定内容。评论处理完毕不等于产品决定已经获准。新功能另用同一父目录下的新子目录；已有设计沿用原目录，导出预览只在有单独阅读需要时提供。
+- **只读实现无需安装**：先以 `specs/<模块规格名>.md` 中回写的已确认规格为契约真源，再直接列出并阅读 `design/open-artifacts/<名称>/` 目录下的实际可读文本、标记、样式或导出文件，按真实文件内容还原界面文案、结构与交互状态——**不预设固定旧版文件名或 schema 版本**。
+- **需要创建或实时编辑 Open Artifacts 产物但本机缺少工具时**：保留原有文件不动，如实说明当前可直读的范围；如需告知用户如何安装，由当前 Agent 查阅官方仓库 `https://github.com/openartifactsai/open-artifacts` 最新文档核对自身宿主是否支持插件或独立 Skill，绝不自动安装外部插件，也不把个人机器的工具状态写进团队配置或 RepoWiki。

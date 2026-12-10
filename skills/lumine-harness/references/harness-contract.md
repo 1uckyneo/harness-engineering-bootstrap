@@ -15,7 +15,7 @@
 
 - `specs/`（`specs/README.md` + `specs/<模块规格名>.md`）保存产品与技术方案的目标、范围、场景、业务规则、关键技术选型、设计回写链接和可观察 AC 列表。
 - `tasks/`（`tasks/README.md` + `tasks/<任务名>.md`）承接已确认规格，以分阶段 `[NEW]/[MODIFY]/[DELETE]` 文件级蓝图与 `- [ ]` 复选框维护实施安排与验证计划。
-- `design/` 保存按需制作的离线多板 HTML 原型或 Open Artifact 画布。
+- `design/` 保存按需制作的离线多板 HTML 原型或 [Open Artifacts](https://github.com/openartifactsai/open-artifacts) 工程目录（`design/open-artifacts/<名称>/`）。
 - `validation/` 保存分层验收记录（`README.md`、可选 `*.md`）与实机截图/日志证据。
 - `docs/repowiki/` 保存已核实现状、已交付并升格的长期产品功能（`features/`）、系统架构、长期决定（ADR）与开发运行指南。AGENTS 明确授权的指南保持规范效力，普通知识同步不得根据遗留代码放宽规范；已确认术语和长期决定不等于已落地实现。
 

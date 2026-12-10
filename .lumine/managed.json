@@ -1,60 +1,20 @@
 {
   "schemaVersion": 2,
   "files": {
-    "docs/templates/DESIGN.md": {
-      "hash": "aff01809d5f164cbbfb6b50ac97e7ceb78fa452ba67c0e6a90db4cc597a3cbdc",
-      "source": "lumine-harness"
-    },
-    "docs/templates/exec-plan.md": {
-      "hash": "60aa39390cda16c03b4ebf5e8bcecd0f44eefc0101610f999d1de8a94f75ffec",
-      "source": "lumine-harness"
-    },
-    "docs/templates/product-spec.md": {
-      "hash": "31fa913841a4dda1a0b9807be5649f135958c879711c1bba32c8532497f11457",
-      "source": "lumine-harness"
-    },
-    "docs/templates/repo-wiki.md": {
-      "hash": "7aee990816ea2b908a7b923b3042a9bc620e5c3ffe157cba5ef63ad742f28fe6",
-      "source": "lumine-harness"
-    },
-    "docs/design-docs/core-beliefs.md": {
-      "hash": "ba9a76b1dd2309fb83437d7422b7ff7afb8a4259a94795d7b9d06ebd2c7f3de6",
-      "source": "lumine-harness"
-    },
-    "docs/design-docs/design-gate.md": {
-      "hash": "2a7b61bd62a8bd6125ff90787efce172ca424a0f8b300356b13ad53718476e3c",
-      "source": "lumine-harness"
-    },
-    "docs/design-docs/index.md": {
-      "hash": "9de857df79ca71cbc24b192d03d5f54659896f85a5d33d027a3aa323f814bb2c",
-      "source": "lumine-harness"
-    },
-    "docs/references/browser-automation/index.md": {
-      "hash": "d5ecfdf35af70ead3efc73a9dda8309805f6a69f7118c56dc75c90e7eac00656",
-      "source": "lumine-harness"
-    },
-    "docs/references/index.md": {
-      "hash": "2930b05dbc74178e1a93085b759224c51932d1f27c65bfa38cf5ea03fde2b6b6",
-      "source": "lumine-harness"
-    },
-    "docs/references/vendor-llms/index.md": {
-      "hash": "618ce9db7f4bed3810207bbf6205831f961cfc8567f843ef0d69013b7210f054",
-      "source": "lumine-harness"
-    },
     ".codex/hooks.json": {
       "hash": "5aee743f393b2c2daf2c4762557111028cc3298e2136948eeb11adb1e70575e4",
       "source": "lumine-harness"
     },
+    ".agents/hooks.json": {
+      "hash": "008dfc79a4ae6045bf9f17270661f940d613f6760fa446aa55aea8032bb660df",
+      "source": "lumine-harness"
+    },
     ".lumine/project.json": {
-      "hash": "bda387ca43dd7505455e420e19b382b8d84d9beebe215c61eafa7f6edbba615a",
+      "hash": "edc8a730dc42e1395254e39eea81e60bd84c012450be5bac8dfd0acb6986c6ff",
       "source": "lumine-harness"
     },
     ".lumine/root.json": {
-      "hash": "9d5bec304eed186be7f353384c43b77735c746f91ce40715dd6dbe305f80a4d1",
-      "source": "lumine-harness"
-    },
-    ".agents/hooks.json": {
-      "hash": "008dfc79a4ae6045bf9f17270661f940d613f6760fa446aa55aea8032bb660df",
+      "hash": "4c82f14c383baaa085c6e2e7b0b08bc6f4dd938b0caae832a445f06215ee1bb9",
       "source": "lumine-harness"
     }
   }

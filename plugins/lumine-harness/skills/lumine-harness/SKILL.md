@@ -16,9 +16,9 @@ Use explicit user choice first, then existing project locale. For a new conversa
 - **English:** read [Adoption and upgrades](references/en/adoption.md).
 - **简体中文：**读取[采用与升级](references/adoption.md)。
 
-For a new project, adoption, or upgrade, carry the team's chosen Open Artifact design directory into the proposal (defaults to `docs/plans`). Keep the saved choice on later upgrades. A project can use the design skill with or without the plugin.
+For a new project, adoption, or upgrade, Lumine has **zero hard dependency** on [Open Artifacts](https://github.com/openartifactsai/open-artifacts) and does not maintain a static host compatibility table. Shared Open Artifacts folders live under `docs/plans/<plan-name>/design/open-artifacts/<name>/` (legacy `--open-artifact-dir` remains preserved on upgrades); teammates without Open Artifacts continue seamlessly via `specs/` and direct file reads. If a user explicitly asks to enable Open Artifacts during adoption, inspect the official repository's latest docs (`https://github.com/openartifactsai/open-artifacts`) for the current host and never auto-install external plugins.
 
-新建项目、接入或升级已有仓库时，将团队指定的 Open Artifact 设计目录写入提案（默认 `docs/plans`），后续升级沿用已保存的选择。团队成员可以用同一份设计 Skill 接手，无需统一安装画布插件。
+新建项目、接入或升级已有仓库时，Lumine 对 [Open Artifacts](https://github.com/openartifactsai/open-artifacts) **零强依赖**，也不内置维护第三方宿主兼容表。团队共享的 Open Artifacts 产物约定放在 `docs/plans/<方案名称>/design/open-artifacts/<名称>/`（升级继续保留已有 `--open-artifact-dir`）；未安装 Open Artifacts 的成员可通过 `specs/` 与目录文件直读正常接力。若用户在改造时询问启用方式，由当前 Agent 查阅官方仓库最新文档核对自身宿主兼容情况，绝不静默安装外部插件。
 
 Read only the language-specific references needed for the task. Inspect the actual target; do not copy an unrelated project's workflow. For installation and maintenance, reuse authorization for the same concrete scope; it does not bypass the product-stage confirmations installed in the project. Preserve project edits and constraints. Creating a proposal is not authorization to change external systems or publish.
 

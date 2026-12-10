@@ -200,7 +200,7 @@ function TabsBlock({ block, locale, prose, onSource }: {
           {active.source && (
             <div className={styles.tabFooter}>
               <button type="button" onClick={() => onSource(active.source!, active.symbol)}>
-                {zh ? '查看来源依据' : 'View source evidence'}{active.symbol ? ` · ${active.symbol}` : ''}
+                {zh ? '查看来源依据' : 'View source evidence'}{active.symbol ? <> <code>{active.symbol}</code></> : null}
               </button>
             </div>
           )}

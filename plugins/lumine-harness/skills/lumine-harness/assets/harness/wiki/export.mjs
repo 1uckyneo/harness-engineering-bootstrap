@@ -246,7 +246,7 @@ async function exportWikiSite(root, outDir, options = {}) {
 	const exportedPlans = plans.map((pkg) => {
 		const planHash = hash(pkg.id).slice(0, 14);
 		const boards = pkg.designBoards.map((board) => {
-			if ((board.kind === "html-prototype" || board.kind === "open-artifact-board") && board.filePath) {
+			if (board.kind === "html-prototype" && board.filePath) {
 				try {
 					const abs = resolveProjectPath(root, board.filePath, "plan preview");
 					if (existsSync(abs) && statSync(abs).isFile() && statSync(abs).size <= 1e6) {

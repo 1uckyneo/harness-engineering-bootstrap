@@ -33,3 +33,7 @@ output/
 # Lumine Local State & Migration Backups
 .lumine/local/
 .lumine-migrations/
+
+# Open Artifacts Local Runtime State
+**/.artifact.json
+**/_agent/

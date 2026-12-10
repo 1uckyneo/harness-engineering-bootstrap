@@ -4,7 +4,8 @@ import path from 'node:path';
 import { inspectKnowledge } from './engine.ts';
 import { inferDocumentPillars } from './blueprint.ts';
 import { isExcluded, repositoryRoot, slash, wikiConfig } from './files.ts';
-import type { ChangeLensDocEntry, ChangeLensReport, ChangeLensSymbolEntry, WikiConfig } from './types.ts';
+import { evaluateDocFreshness, readWikiLock } from './lockfile.ts';
+import type { ChangeLensDocEntry, ChangeLensDriftDoc, ChangeLensReport, ChangeLensSymbolEntry, WikiConfig } from './types.ts';
 
 const CODE_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs|vue|svelte|go|py|rs|java|kt|kts|cs)$/i;
 const TECH_CONFIG_FILE = /(?:^|\/)(?:package\.json|pnpm-workspace\.yaml|go\.mod|pyproject\.toml|Cargo\.toml|Dockerfile|docker-compose[^/]*\.ya?ml|Makefile|tsconfig\.json|\.env\.example|\.lumine\/project\.json)$/i;
@@ -49,14 +50,31 @@ function normalizeText(text: string): string {
   return text.replace(/\r\n/g, '\n');
 }
 
+function detectPulledRange(repoRoot: string): { available: boolean; origSha?: string; headSha?: string; label?: string } {
+  const headSha = runGit(repoRoot, ['rev-parse', '--verify', '--quiet', 'HEAD'])?.trim();
+  const origSha = runGit(repoRoot, ['rev-parse', '--verify', '--quiet', 'ORIG_HEAD'])?.trim();
+  if (!headSha || !origSha || headSha === origSha) return { available: false };
+  return { available: true, origSha, headSha, label: `${origSha.slice(0, 7)}..${headSha.slice(0, 7)}` };
+}
+
 function collectRepoChanges(
   repoRoot: string,
   repoId: string,
   range?: string
-): { mode: 'working' | 'commits'; rangeLabel: string; baseRef: string; files: Array<{ repoId: string; path: string; status: 'added' | 'modified' | 'deleted' }> } {
+): {
+  mode: 'working' | 'commits';
+  rangeLabel: string;
+  baseRef: string;
+  endRef: string;
+  hasPulledRange: boolean;
+  pulledRangeLabel?: string;
+  fallbackNote?: string;
+  files: Array<{ repoId: string; path: string; status: 'added' | 'modified' | 'deleted' }>;
+} {
   const isGit = runGit(repoRoot, ['rev-parse', '--is-inside-work-tree'])?.trim() === 'true';
-  if (!isGit) return { mode: 'working', rangeLabel: 'non-git', baseRef: 'HEAD', files: [] };
+  if (!isGit) return { mode: 'working', rangeLabel: 'non-git', baseRef: 'HEAD', endRef: 'HEAD', hasPulledRange: false, files: [] };
 
+  const pulled = detectPulledRange(repoRoot);
   const filterPath = (rel: string): boolean => !IGNORED_PREFIX.test(rel) && !isExcluded(rel);
 
   if (!range || range === 'working') {
@@ -75,18 +93,62 @@ function collectRepoChanges(
         workingFiles.push({ repoId, path: rel, status });
       }
       if (workingFiles.length > 0 || range === 'working') {
-        return { mode: 'working', rangeLabel: 'working tree vs HEAD', baseRef: 'HEAD', files: workingFiles };
+        return {
+          mode: 'working',
+          rangeLabel: 'working tree vs HEAD',
+          baseRef: 'HEAD',
+          endRef: 'WORKING',
+          hasPulledRange: pulled.available,
+          pulledRangeLabel: pulled.label,
+          files: workingFiles
+        };
       }
     }
   }
 
-  const effectiveRange = range && range !== 'working' ? range : 'HEAD~1..HEAD';
-  let diffOut = runGit(repoRoot, ['diff', '--name-status', effectiveRange]);
+  let effectiveRange = range && range !== 'working' ? range : 'HEAD~1..HEAD';
+  let fallbackNote: string | undefined;
+  if (effectiveRange === 'pulled') {
+    if (pulled.available) {
+      effectiveRange = 'ORIG_HEAD..HEAD';
+    } else {
+      return {
+        mode: 'commits',
+        rangeLabel: 'ORIG_HEAD..HEAD',
+        baseRef: 'HEAD',
+        endRef: 'HEAD',
+        hasPulledRange: false,
+        fallbackNote: 'no-orig-head',
+        files: []
+      };
+    }
+  }
+
   let baseRef = effectiveRange.includes('..') ? effectiveRange.split('..')[0] : 'HEAD~1';
+  let endRef = effectiveRange.includes('..') ? (effectiveRange.split('..')[1] || 'HEAD') : 'HEAD';
+  let rangeLabel = effectiveRange;
+  let diffOut = runGit(repoRoot, ['diff', '--name-status', effectiveRange]);
+
   if (diffOut === null) {
-    // Single-commit repo fallback
-    diffOut = runGit(repoRoot, ['diff-tree', '--no-commit-id', '--name-status', '-r', '--root', 'HEAD']);
-    baseRef = '';
+    // Shallow clone or short history fallback: compare oldest reachable commit to HEAD instead of failing
+    const revList = (runGit(repoRoot, ['rev-list', '--max-count=100', 'HEAD']) ?? '')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (revList.length >= 2) {
+      const oldest = revList[revList.length - 1];
+      diffOut = runGit(repoRoot, ['diff', '--name-status', `${oldest}..HEAD`]);
+      baseRef = oldest;
+      endRef = 'HEAD';
+      rangeLabel = `${oldest.slice(0, 7)}..HEAD`;
+      fallbackNote = `shallow:${revList.length}`;
+    } else {
+      diffOut = runGit(repoRoot, ['diff-tree', '--no-commit-id', '--name-status', '-r', '--root', 'HEAD']);
+      baseRef = '';
+      endRef = 'HEAD';
+      rangeLabel = 'HEAD (initial)';
+      fallbackNote = 'single-commit';
+    }
   }
   const files: Array<{ repoId: string; path: string; status: 'added' | 'modified' | 'deleted' }> = [];
   for (const rawLine of (diffOut ?? '').split(/\r?\n/)) {
@@ -98,27 +160,59 @@ function collectRepoChanges(
     const status: 'added' | 'modified' | 'deleted' = code.startsWith('D') ? 'deleted' : code.startsWith('A') ? 'added' : 'modified';
     files.push({ repoId, path: rel, status });
   }
-  return { mode: 'commits', rangeLabel: effectiveRange, baseRef, files };
+  return {
+    mode: 'commits',
+    rangeLabel,
+    baseRef,
+    endRef,
+    hasPulledRange: pulled.available,
+    pulledRangeLabel: pulled.label,
+    fallbackNote,
+    files
+  };
 }
 
 export function analyzeChangeLens(root: string, options: { range?: string } = {}): ChangeLensReport {
   const config: WikiConfig = wikiConfig(root);
   const { documents } = inspectKnowledge(root, ['wiki']);
+  const lock = readWikiLock(root);
 
   const allChanged: Array<{ repoId: string; path: string; status: 'added' | 'modified' | 'deleted' }> = [];
-  const repoMeta = new Map<string, { repoRoot: string; baseRef: string; mode: 'working' | 'commits'; rangeLabel: string }>();
+  const repoMeta = new Map<string, {
+    repoRoot: string;
+    baseRef: string;
+    endRef: string;
+    mode: 'working' | 'commits';
+    rangeLabel: string;
+    hasPulledRange: boolean;
+    pulledRangeLabel?: string;
+    fallbackNote?: string;
+  }>();
 
   for (const repo of config.repositories) {
     let repoRoot: string;
     try { repoRoot = repositoryRoot(root, config, repo.id); } catch { continue; }
     const collected = collectRepoChanges(repoRoot, repo.id, options.range);
-    repoMeta.set(repo.id, { repoRoot, baseRef: collected.baseRef, mode: collected.mode, rangeLabel: collected.rangeLabel });
+    repoMeta.set(repo.id, {
+      repoRoot,
+      baseRef: collected.baseRef,
+      endRef: collected.endRef,
+      mode: collected.mode,
+      rangeLabel: collected.rangeLabel,
+      hasPulledRange: collected.hasPulledRange,
+      pulledRangeLabel: collected.pulledRangeLabel,
+      fallbackNote: collected.fallbackNote,
+    });
     allChanged.push(...collected.files);
   }
 
-  const primaryMeta = [...repoMeta.values()][0];
+  const allRepoMeta = [...repoMeta.values()];
+  const primaryMeta = allRepoMeta[0];
   const mode = primaryMeta?.mode ?? 'working';
   const rangeLabel = primaryMeta?.rangeLabel ?? (options.range || 'HEAD~1..HEAD');
+  const hasPulledRange = allRepoMeta.some((m) => m.hasPulledRange);
+  const pulledRangeLabel = allRepoMeta.find((m) => m.pulledRangeLabel)?.pulledRangeLabel;
+  const fallbackNote = allRepoMeta.find((m) => m.fallbackNote)?.fallbackNote;
   const changedSet = new Set(allChanged.map((f) => `${f.repoId}:${f.path}`));
   const changedWikiPaths = new Set(allChanged.filter((f) => f.path.startsWith(`${config.root}/`) && f.path.endsWith('.md')).map((f) => f.path));
 
@@ -142,10 +236,17 @@ export function analyzeChangeLens(root: string, options: { range?: string } = {}
   for (const file of codeFiles) {
     const meta = repoMeta.get(file.repoId);
     if (!meta) continue;
-    const abs = path.resolve(meta.repoRoot, file.path);
-    const afterText = file.status !== 'deleted' && existsSync(abs) && statSync(abs).isFile() && statSync(abs).size <= 1_000_000
-      ? normalizeText(readFileSync(abs, 'utf8'))
-      : '';
+    let afterText = '';
+    if (file.status !== 'deleted') {
+      if (meta.mode === 'commits') {
+        afterText = normalizeText(runGit(meta.repoRoot, ['show', `${meta.endRef}:${file.path}`]) ?? '');
+      } else {
+        const abs = path.resolve(meta.repoRoot, file.path);
+        if (existsSync(abs) && statSync(abs).isFile() && statSync(abs).size <= 1_000_000) {
+          afterText = normalizeText(readFileSync(abs, 'utf8'));
+        }
+      }
+    }
     const beforeText = file.status !== 'added' && meta.baseRef
       ? normalizeText(runGit(meta.repoRoot, ['show', `${meta.baseRef}:${file.path}`]) ?? '')
       : '';
@@ -218,6 +319,22 @@ export function analyzeChangeLens(root: string, options: { range?: string } = {}
   }
   affectedDocuments.sort((a, b) => Number(a.syncStatus === 'synced') - Number(b.syncStatus === 'synced') || b.matchedFiles.length - a.matchedFiles.length);
 
+  // Global lockfile drift detection (catches hand-written pushes across any number of commits even when working tree is clean)
+  const fileCache = new Map<string, { text: string; fileHash: string } | null>();
+  const baselineDriftDocs: ChangeLensDriftDoc[] = [];
+  for (const doc of documents) {
+    if (doc.freshness !== 'stale' && doc.freshness !== 'missing-source') continue;
+    const evaluation = evaluateDocFreshness(root, config, doc, lock, fileCache);
+    baselineDriftDocs.push({
+      id: doc.id,
+      title: doc.title,
+      path: doc.path,
+      pillars: doc.pillars?.length ? doc.pillars : inferDocumentPillars(doc).strong,
+      freshness: doc.freshness,
+      staleSources: evaluation.staleSources,
+    });
+  }
+
   const techAndConfigChanges = allChanged
     .filter((f) => TECH_CONFIG_FILE.test(f.path))
     .map(({ repoId, path: filePath, status }) => ({ repoId, path: filePath, status }));
@@ -233,8 +350,12 @@ export function analyzeChangeLens(root: string, options: { range?: string } = {}
     generatedAt: new Date().toISOString(),
     rangeLabel,
     mode,
+    hasPulledRange,
+    ...(pulledRangeLabel ? { pulledRangeLabel } : {}),
+    ...(fallbackNote ? { fallbackNote } : {}),
     changedFiles: allChanged,
     affectedDocuments,
+    baselineDriftDocs,
     changedSymbols: changedSymbols.slice(0, 120),
     techAndConfigChanges,
     unmappedFiles: unmappedFiles.slice(0, 60),
@@ -242,6 +363,7 @@ export function analyzeChangeLens(root: string, options: { range?: string } = {}
       changedFiles: allChanged.length,
       affectedDocs: affectedDocuments.length,
       needsSyncDocs,
+      baselineDriftDocs: baselineDriftDocs.length,
       changedSymbols: changedSymbols.length,
       unmappedFiles: unmappedFiles.length
     }

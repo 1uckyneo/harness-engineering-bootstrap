@@ -13,7 +13,7 @@ description: 按已确认方案（docs/plans/ 的 specs/ 与 tasks/）或明确�
 
 ## 标准实施步骤
 
-1. **按需读现状与规范**：先读根 `AGENTS.md` 路由命中的适用工程规范与 `docs/repowiki/` 文档，或直接读源码核实符号与接口契约。
+1. **按需读现状、规范与设计产物**：先读根 `AGENTS.md` 路由命中的适用工程规范与 `docs/repowiki/` 文档，或直接读源码核实符号与接口契约。若 `specs/` 指向 `design/open-artifacts/<名称>/`（[Open Artifacts](https://github.com/openartifactsai/open-artifacts) 设计工程）且当前环境未安装 Open Artifacts，**绝不阻塞或要求安装，也不预设旧版固定文件名或 schema**：先以 `specs/` 已确认规则为契约真源，再直接列出并读取该目录下实际可读的文本、标记、样式或导出文件以还原文案、结构与状态；仅在用户明确要求实时修改该 Open Artifacts 产物本身时，查阅官方仓库 `https://github.com/openartifactsai/open-artifacts` 最新文档核对当前宿主兼容方式。
 2. **分阶段实现并同步 `tasks/<任务名>.md`**：按已确认 `tasks/<任务名>.md` 中的 `[NEW]` / `[MODIFY]` / `[DELETE]` 蓝图与 `- [ ]` 复选框推进编码与自动化测试，完成后及时勾选 `- [x]`（并按需更新 `tasks/README.md` 批次状态）。若需启动本地业务服务做实机/浏览器验证且项目已安装 `.agents/skills/dev-servers/SKILL.md`，优先通过该项目 Skill 启停，避免裸起孤儿进程或冲突端口。
 3. **运行一键客观验收**：
    ```bash

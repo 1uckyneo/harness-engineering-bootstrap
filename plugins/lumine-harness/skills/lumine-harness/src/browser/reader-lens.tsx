@@ -1,12 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ChangeLensReport, Locale } from '../harness/wiki/types.ts';
-import { documentHref, fetchLensData, isStaticMode, translate } from './reader-common.ts';
-
-const RANGES = [
-  { id: 'working', key: 'lensWorking' },
-  { id: 'HEAD~1..HEAD', key: 'lensLast1' },
-  { id: 'HEAD~5..HEAD', key: 'lensLast5' },
-] as const;
+import { documentHref, fetchLensData, formatLensRangeLabel, isStaticMode, translate } from './reader-common.ts';
 
 export function LensView({ locale, onDocument, onDirectSource }: {
   locale: Locale;
@@ -29,19 +23,28 @@ export function LensView({ locale, onDocument, onDirectSource }: {
     return () => controller.abort();
   }, [range, locale]);
 
+  const rangeOptions = [
+    { id: 'working', label: t('lensWorking') },
+    ...(report?.hasPulledRange || range === 'pulled' ? [{ id: 'pulled', label: t('lensPulled') }] : []),
+    { id: 'HEAD~1..HEAD', label: t('lensLast1') },
+    { id: 'HEAD~5..HEAD', label: t('lensLast5') },
+  ];
+
+  const driftDocs = report?.baselineDriftDocs ?? [];
+  const totalNeedsSync = report ? Math.max(report.summary.needsSyncDocs, report.summary.baselineDriftDocs ?? driftDocs.length) : 0;
+
   return (
     <div className="workbench-page lens-page">
       <header className="workbench-header">
         <div>
-          <p className="eyebrow">{t('tabLens')}</p>
           <h1>{t('lensTitle')}</h1>
           <p>{t('lensSubtitle')}</p>
         </div>
         {!isStaticMode() && (
           <div className="segmented-toggle" role="group" aria-label={t('tabLens')}>
-            {RANGES.map((item) => (
+            {rangeOptions.map((item) => (
               <button key={item.id} type="button" aria-pressed={range === item.id} onClick={() => setRange(item.id)}>
-                {t(item.key)}
+                {item.label}
               </button>
             ))}
           </div>
@@ -53,36 +56,91 @@ export function LensView({ locale, onDocument, onDirectSource }: {
 
       {report && !loading && (
         <>
-          <div className="lens-metrics">
-            <div className="lens-metric-card">
-              <span>{t('lensChangedFiles')}</span>
-              <strong>{report.summary.changedFiles}</strong>
-              <small>{report.rangeLabel}</small>
+          <dl className="lens-telemetry" aria-label={t('lensTitle')}>
+            <div className="lens-stat">
+              <dt>{t('lensChangedFiles')}</dt>
+              <dd>
+                <strong>{report.summary.changedFiles}</strong>
+                <small>{formatLensRangeLabel(locale, report.rangeLabel, report.fallbackNote)}</small>
+              </dd>
             </div>
-            <div className="lens-metric-card">
-              <span>{t('lensAffectedDocs')}</span>
-              <strong>{report.summary.affectedDocs}</strong>
-              <small>{Math.max(0, report.summary.affectedDocs - report.summary.needsSyncDocs)} {t('lensSynced')}</small>
+            <div className="lens-stat">
+              <dt>{t('lensAffectedDocs')}</dt>
+              <dd>
+                <strong>{report.summary.affectedDocs}</strong>
+                <small>{Math.max(0, report.summary.affectedDocs - report.summary.needsSyncDocs)} {t('lensSynced')}</small>
+              </dd>
             </div>
-            <div className="lens-metric-card" data-tone={report.summary.needsSyncDocs > 0 ? 'warn' : 'good'}>
-              <span>{t('lensNeedsSync')}</span>
-              <strong>{report.summary.needsSyncDocs}</strong>
-              <small>{report.summary.needsSyncDocs > 0 ? (locale === 'zh-CN' ? '建议复核并同步' : 'Review & sync suggested') : (locale === 'zh-CN' ? '知识与源码一致' : 'Wiki in sync')}</small>
+            <div className="lens-stat" data-tone={totalNeedsSync > 0 ? 'warn' : 'good'}>
+              <dt>{t('lensNeedsSync')}</dt>
+              <dd>
+                <strong>{totalNeedsSync}</strong>
+                <small>
+                  {totalNeedsSync > 0
+                    ? (locale === 'zh-CN' ? '建议复核并同步' : 'Review & sync suggested')
+                    : (locale === 'zh-CN' ? '知识与源码一致' : 'Wiki in sync')}
+                </small>
+              </dd>
             </div>
-            <div className="lens-metric-card">
-              <span>{t('lensChangedSymbols')}</span>
-              <strong>{report.summary.changedSymbols}</strong>
-              <small>{locale === 'zh-CN' ? '函数 / 类 / 类型导出' : 'Functions / classes / types'}</small>
+            <div className="lens-stat">
+              <dt>{t('lensChangedSymbols')}</dt>
+              <dd>
+                <strong>{report.summary.changedSymbols}</strong>
+                <small>{locale === 'zh-CN' ? '函数 / 类 / 类型导出' : 'Functions / classes / types'}</small>
+              </dd>
             </div>
-          </div>
+          </dl>
+
+          {driftDocs.length > 0 && (
+            <section className="lens-section lens-drift-panel">
+              <div className="lens-section-head">
+                <h2>{t('lensBaselineDrift')} <span className="inline-count">({driftDocs.length})</span></h2>
+                <p>{t('lensBaselineDriftDesc')}</p>
+              </div>
+              <div className="lens-doc-grid">
+                {driftDocs.map((doc) => (
+                  <article key={doc.id} className="lens-doc-card" data-status="needs-sync">
+                    <div className="lens-doc-head">
+                      <a href={documentHref(doc.id)} onClick={(e) => { e.preventDefault(); onDocument(doc.id); }}>
+                        <strong>{doc.title}</strong>
+                      </a>
+                      <span className="lens-sync-pill" data-status="needs-sync">
+                        {t(doc.freshness === 'missing-source' ? 'missing-source' : 'lensPendingSync')}
+                      </span>
+                    </div>
+                    <p className="lens-doc-path"><code>{doc.path}</code></p>
+                    {!!doc.staleSources.length && (
+                      <ul className="lens-file-list">
+                        {doc.staleSources.slice(0, 6).map((src) => <li key={src}><code>{src}</code></li>)}
+                      </ul>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
 
           {report.summary.changedFiles === 0 ? (
-            <div className="status-panel"><p>{t('lensNoChanges')}</p></div>
+            <div className="status-panel lens-empty-panel">
+              <p>{range === 'working' ? t('lensCleanWorkingHint') : t('lensNoChanges')}</p>
+              {!isStaticMode() && range === 'working' && (
+                <div className="lens-empty-actions">
+                  {report.hasPulledRange && (
+                    <button type="button" onClick={() => setRange('pulled')}>
+                      {t('lensSwitchPulled')}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setRange('HEAD~1..HEAD')}>
+                    {t('lensSwitchLast1')}
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
             <div className="lens-sections">
               {report.affectedDocuments.length > 0 && (
                 <section className="lens-section">
-                  <h2>{t('lensAffectedDocs')} ({report.affectedDocuments.length})</h2>
+                  <h2>{t('lensAffectedDocs')} <span className="inline-count">({report.affectedDocuments.length})</span></h2>
                   <div className="lens-doc-grid">
                     {report.affectedDocuments.map((doc) => (
                       <article key={doc.id} className="lens-doc-card" data-status={doc.syncStatus}>
@@ -109,7 +167,7 @@ export function LensView({ locale, onDocument, onDirectSource }: {
 
               {report.changedSymbols.length > 0 && (
                 <section className="lens-section">
-                  <h2>{t('lensChangedSymbols')} ({report.changedSymbols.length})</h2>
+                  <h2>{t('lensChangedSymbols')} <span className="inline-count">({report.changedSymbols.length})</span></h2>
                   <div className="lens-symbol-list">
                     {report.changedSymbols.slice(0, 60).map((sym, index) => (
                       <div key={`${sym.repoId}:${sym.path}:${sym.symbol}:${index}`} className="lens-symbol-row">
@@ -134,7 +192,7 @@ export function LensView({ locale, onDocument, onDirectSource }: {
 
               {report.techAndConfigChanges.length > 0 && (
                 <section className="lens-section">
-                  <h2>{t('lensTechChanges')} ({report.techAndConfigChanges.length})</h2>
+                  <h2>{t('lensTechChanges')} <span className="inline-count">({report.techAndConfigChanges.length})</span></h2>
                   <ul className="lens-flat-list">
                     {report.techAndConfigChanges.map((item) => (
                       <li key={`${item.repoId}:${item.path}`}>
@@ -153,7 +211,7 @@ export function LensView({ locale, onDocument, onDirectSource }: {
 
               {report.unmappedFiles.length > 0 && (
                 <section className="lens-section">
-                  <h2>{t('lensUnmapped')} ({report.unmappedFiles.length})</h2>
+                  <h2>{t('lensUnmapped')} <span className="inline-count">({report.unmappedFiles.length})</span></h2>
                   <ul className="lens-flat-list">
                     {report.unmappedFiles.slice(0, 40).map((item) => (
                       <li key={`${item.repoId}:${item.path}`}>

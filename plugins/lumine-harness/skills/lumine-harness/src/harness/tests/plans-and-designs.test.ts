@@ -4,6 +4,8 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { archivePlanPackage, checkPlanPackages, createPlanPackage, isValidPlanSlug, listPlanPackages, readLatestVerifySummary } from '../core/plans-manager.ts';
+import { buildSessionStartContext } from '../core/session-context.ts';
+import { runChecks } from '../check-main.ts';
 import { serveWiki } from '../wiki/server.ts';
 import { exportWikiSite } from '../wiki/export.ts';
 
@@ -178,6 +180,31 @@ test('plans-manager discovers multi-module specs, HTML prototypes, Open Artifact
     assert.equal(archived.to, 'docs/plans/archive/首版搜索升级');
     assert.equal(listPlanPackages(f.root, { includeArchived: false }).some((p) => p.slug === '首版搜索升级'), false);
     assert.equal(listPlanPackages(f.root, { includeArchived: true }).some((p) => p.slug === '首版搜索升级' && p.archived), true);
+
+    // Schema-agnostic design/open-artifacts/<Chinese>/ discovery (v4 canvas + non-canvas artifact + ignores local runtime)
+    f.put('docs/plans/界面改版/specs/README.md', '# 界面改版\n');
+    f.put('docs/plans/界面改版/design/open-artifacts/结账画布/project/canvas.json', JSON.stringify({ v: 4, title: '结账画布 v4', boards: {} }));
+    f.put('docs/plans/界面改版/design/open-artifacts/结账画布/project/首页.dc.html', '<div>首页</div>');
+    f.put('docs/plans/界面改版/design/open-artifacts/结账画布/.artifact.json', '{"local":true}');
+    f.put('docs/plans/界面改版/design/open-artifacts/结账画布/_agent/req.json', '{"local":true}');
+    f.put('docs/plans/界面改版/design/open-artifacts/流程白板/board.json', '{"nodes":[]}');
+    const uiPkg = listPlanPackages(f.root).find((p) => p.slug === '界面改版')!;
+    const oaBoards = uiPkg.designBoards.filter((b) => b.kind === 'open-artifact-board');
+    assert.equal(oaBoards.length, 2);
+    assert.notEqual(oaBoards[0].id, oaBoards[1].id);
+    const checkoutOa = oaBoards.find((b) => b.canvasDir?.endsWith('结账画布'))!;
+    assert.equal(checkoutOa.label, '结账画布 v4');
+    assert.ok(checkoutOa.artifactFiles?.some((p) => p.endsWith('首页.dc.html')));
+    assert.ok(!checkoutOa.artifactFiles?.some((p) => p.includes('.artifact.json') || p.includes('_agent/')));
+    assert.equal(runChecks(f.root, 'design', 'docs/plans/界面改版/design/open-artifacts/结账画布').ok, true);
+    assert.equal(runChecks(f.root, 'design', 'docs/plans/界面改版/design/open-artifacts/流程白板').ok, true);
+
+    // Session start context reflects v3.3 Lumine Reader & 4-folder plan package contract
+    const ctx = buildSessionStartContext({ root: f.root });
+    assert.match(ctx, /Lumine 阅读器/);
+    assert.match(ctx, /wiki reader start/);
+    assert.match(ctx, /specs\//);
+    assert.doesNotMatch(ctx, /三核/);
   } finally {
     f.cleanup();
   }

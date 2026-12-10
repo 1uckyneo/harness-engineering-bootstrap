@@ -14,7 +14,7 @@ import type {
   PlanPackage,
   PlanValidationAsset
 } from '../harness/core/plans-manager.ts';
-import { decode, formatDate, planAssetUrl, planPreviewUrl, translate } from './reader-common.ts';
+import { decode, formatDate, isStaticMode, planAssetUrl, planPreviewUrl, translate } from './reader-common.ts';
 import { markdownFrontmatter } from './reader-markdown.tsx';
 import { drawMermaid } from './reader-diagrams.tsx';
 import { ArticleView, CodeSnippet } from './reader-article.tsx';
@@ -172,7 +172,7 @@ function normalizedValidationDocs(plan: PlanPackage): PlanDocEntry[] {
 
 function docTabLabel(doc: PlanDocEntry, locale: Locale): string {
   if (doc.isOverview) {
-    return locale === 'zh-CN' ? '总览 README' : 'Overview';
+    return locale === 'zh-CN' ? '总览' : 'Overview';
   }
   return doc.title || doc.slug;
 }
@@ -462,14 +462,14 @@ function DesignPreviewPane({
   }
 
   const active = plan.designBoards.find((b) => b.id === selectedId) ?? plan.designBoards[0];
-  const previewSrc = active && active.kind !== 'in-place-ui' ? planPreviewUrl(plan.id, active) : '';
+  const previewSrc = active && active.kind === 'html-prototype' ? planPreviewUrl(plan.id, active) : '';
 
   return (
     <div className={`spec-design-workbench ${fullscreen ? 'is-fullscreen' : ''}`}>
       {returnOrigin && (
         <div className="plan-return-bar">
           <button type="button" className="plan-return-btn" onClick={onReturn}>
-            ← {t('returnBack')} · {returnOrigin.label}
+            ← {t('returnBack')} {returnOrigin.label}
           </button>
         </div>
       )}
@@ -506,10 +506,46 @@ function DesignPreviewPane({
           )}
           <div className="spec-inplace-actions">
             {active.routeUrl && <a className="primary" href={active.routeUrl} target="_blank" rel="noopener noreferrer">{t('openRoute')} ↗</a>}
-            {active.componentPath && (
+            {active.componentPath && !isStaticMode() && (
               <button type="button" onClick={() => onDirectSource('project', active.componentPath!)}>
                 {t('componentSource')}
               </button>
+            )}
+          </div>
+        </div>
+      ) : active && active.kind === 'open-artifact-board' ? (
+        <div className="spec-inplace-card spec-oa-card">
+          <div className="spec-inplace-head">
+            <span className="spec-kind-badge">{t('openArtifactCanvas')}</span>
+            <h3>{active.label}</h3>
+          </div>
+          {active.canvasDir && <p className="spec-mono-line"><code>{active.canvasDir}</code></p>}
+          {active.note && <p>{active.note}</p>}
+          <p className="subtle-note">{t('openArtifactNote')}</p>
+          <div className="spec-oa-files-section">
+            <p className="spec-oa-files-title">{t('openArtifactFilesTitle')}</p>
+            {active.artifactFiles?.length ? (
+              <ul className="spec-oa-file-list">
+                {active.artifactFiles.map((filePath) => {
+                  const display = active.canvasDir && filePath.startsWith(`${active.canvasDir}/`)
+                    ? filePath.slice(active.canvasDir.length + 1)
+                    : filePath;
+                  return (
+                    <li key={filePath}>
+                      {isStaticMode() ? (
+                        <code>{display}</code>
+                      ) : (
+                        <button type="button" className="spec-oa-file-btn" onClick={() => onDirectSource('project', filePath)}>
+                          <code>{display}</code>
+                          <span>{locale === 'zh-CN' ? '查看源码' : 'Inspect'}</span>
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="subtle-note">{t('openArtifactNoFiles')}</p>
             )}
           </div>
         </div>
@@ -671,7 +707,6 @@ export function PlansView({
     <div className="workbench-page specs-page">
       <header className="workbench-header">
         <div>
-          <p className="eyebrow">{t('tabPlans')}</p>
           <h1>{t('plansTitle')}</h1>
           <p>{t('plansSubtitle')}</p>
         </div>

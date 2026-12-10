@@ -15,7 +15,7 @@
 
 - `specs/` (`specs/README.md` + `specs/<module-spec>.md`) owns goals, scope, user flows, rules, key technical decisions, design write-back links, and observable acceptance criteria (`AC-001`, ...).
 - `tasks/` (`tasks/README.md` + `tasks/<task-name>.md`) owns phased `[NEW]/[MODIFY]/[DELETE]` file-level blueprints, `- [ ]` checklists, and verification plans.
-- `design/` holds optional offline multi-board HTML prototypes or Open Artifact canvases.
+- `design/` holds optional offline multi-board HTML prototypes or [Open Artifacts](https://github.com/openartifactsai/open-artifacts) folders (`design/open-artifacts/<name>/`).
 - `validation/` holds layered acceptance records (`README.md`, optional `*.md`) and screenshots/logs.
 - `docs/repowiki/` owns verified current implementation, delivered features (`features/`), architecture, ADRs, and operations guides. Standards authorized in `AGENTS.md` retain full authority; ordinary knowledge sync never weakens standards or turns confirmed terms into proof of implementation.
 

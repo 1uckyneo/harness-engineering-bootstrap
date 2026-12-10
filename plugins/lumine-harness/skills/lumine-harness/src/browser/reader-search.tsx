@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import type { KnowledgeCard, Locale } from '../harness/wiki/types.ts';
-import { api, documentHref, isStaticMode, safeRead, safeWrite, searchStaticData, translate, typeLabel, documentLabel, type CatalogDocument, type SearchPage } from './reader-common.ts';
+import { api, documentHref, documentMetaParts, isStaticMode, safeRead, safeWrite, searchStaticData, translate, typeLabel, type CatalogDocument, type SearchPage } from './reader-common.ts';
 
 type Filters = { scope: 'wiki' | 'all'; repo: string; type: string; freshness: string };
 const initialFilters: Filters = { scope: 'wiki', repo: '', type: '', freshness: '' };
@@ -88,7 +88,7 @@ export function SearchView({ locale, projectId, catalog, initialQuery, legacyCol
   const submit = (event: React.FormEvent) => { event.preventDefault(); void search(null); };
 
   return <section className="search-page">
-    <header className="page-heading"><span className="eyebrow">{t('knowledge')}</span><h1>{t('searchPrompt')}</h1></header>
+    <header className="page-heading"><h1>{t('searchPrompt')}</h1></header>
     <form className="search-form" role="search" onSubmit={submit}>
       <label htmlFor="wiki-query" className="sr-only">{t('search')}</label>
       <input ref={queryInput} id="wiki-query" type="search" autoComplete="off" value={query} placeholder={t('queryPlaceholder')}
@@ -96,7 +96,7 @@ export function SearchView({ locale, projectId, catalog, initialQuery, legacyCol
       <Button type="submit"><Search size={17} aria-hidden="true" />{t('search')}</Button>
     </form>
     <Tabs className="search-scope" selectedKey={filters.scope} onSelectionChange={(key) => change('scope', String(key))}><TabList aria-label={t('relatedDocuments')}><Tab id="wiki">{t('wikiOnly')}</Tab><Tab id="all">{t('allDocuments')}</Tab></TabList><TabPanel id="wiki" /><TabPanel id="all" /></Tabs>
-    <details className="search-filters"><summary>{t('filters')}{filterCount ? ` · ${filterCount}` : ''}</summary>
+    <details className="search-filters"><summary>{t('filters')}{filterCount ? <span className="inline-count">({filterCount})</span> : null}</summary>
       <div className="filter-controls">
         <label>{t('allRepos')}<select value={filters.repo} onChange={(event) => change('repo', event.target.value)}><option value="">{t('allRepos')}</option>{allRepos.map((repo) => <option key={repo} value={repo}>{repo}</option>)}</select></label>
         <label>{t('allTypes')}<select value={filters.type} onChange={(event) => change('type', event.target.value)}><option value="">{t('allTypes')}</option>{allTypes.map((type) => <option key={type} value={type}>{typeLabel(locale, type)}</option>)}</select></label>
@@ -111,7 +111,7 @@ export function SearchView({ locale, projectId, catalog, initialQuery, legacyCol
     {error && <div className="status-panel error" role="alert"><p>{error}</p><button onClick={() => void search(null)}>{t('retry')}</button></div>}
     {!pending && !error && !resultDocs.length && <div className="status-panel"><p>{catalog.length ? t('noResults') : t('empty')}</p><button onClick={() => onCopy(locale === 'zh-CN' ? `请调查项目 ${projectId ?? ''} 中的“${query}”，核对源码与现有知识，并说明证据和未覆盖范围。` : `Investigate "${query}" in project ${projectId ?? "(current project)"}. Check source and existing knowledge, and explain evidence and limitations.`)}>{t('copyQuestion')}</button></div>}
     <div className="search-results">{resultDocs.map(({ doc, hit }) => <article className="result-card" key={doc.id}>
-      <div className="result-meta"><span>{documentLabel(locale, doc)}</span>{doc.collection !== 'validation' && doc.freshness !== 'current' && <span className={`status-text ${doc.freshness}`}>{t(doc.freshness)}</span>}</div>
+      <div className="result-meta"><span className="meta-tags">{documentMetaParts(locale, doc).map((part) => <span key={part}>{part}</span>)}</span>{doc.collection !== 'validation' && doc.freshness !== 'current' && <span className={`status-text ${doc.freshness}`}>{t(doc.freshness)}</span>}</div>
       <h2><a href={documentHref(doc.id)} onClick={(event) => { event.preventDefault(); onDocument(doc.id); }}>{doc.title}</a></h2>
       {(!hit?.matches.length || expandedHits.has(doc.id)) && <p className="result-excerpt">{doc.summary}</p>}
       {hit?.matches.slice(0, expandedHits.has(doc.id) ? undefined : 1).map((match) => <div className="result-match" key={match.reference}>
@@ -119,7 +119,7 @@ export function SearchView({ locale, projectId, catalog, initialQuery, legacyCol
         <p className={expandedHits.has(doc.id) ? undefined : "result-excerpt"}>{match.excerpt}</p>
       </div>)}
       {!!hit && hit.matches.length > 1 && <Button className="quiet-action" aria-expanded={expandedHits.has(doc.id)} onPress={() => setExpandedHits((previous) => { const next = new Set(previous); if (next.has(doc.id)) next.delete(doc.id); else next.add(doc.id); return next; })}>{expandedHits.has(doc.id) ? locale === 'zh-CN' ? '收起匹配' : 'Fewer matches' : locale === 'zh-CN' ? `查看其余 ${hit.matches.length - 1} 处匹配` : `Show ${hit.matches.length - 1} more matches`}</Button>}
-      {doc.repositories.length > 1 && <small>{doc.repositories.join(' · ')}</small>}
+      {doc.repositories.length > 1 && <div className="meta-tags">{doc.repositories.map((repo) => <small key={repo}>{repo}</small>)}</div>}
     </article>)}</div>
     {query.trim() && hasMore && <button className="load-more" disabled={pending} onClick={() => void search(cursor)}>{pending ? t('loading') : t('more')}</button>}
     {query.trim() && !hasMore && !!resultDocs.length && <p className="end-note">{t('noMore')}</p>}

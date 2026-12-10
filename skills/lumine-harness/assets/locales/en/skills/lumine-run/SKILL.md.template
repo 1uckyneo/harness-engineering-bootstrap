@@ -13,7 +13,7 @@ description: Execute approved plans (docs/plans/ specs/ and tasks/) or scoped fi
 
 ## Standard Execution Steps
 
-1. **Inspect Current Reality & Standards**: read applicable engineering standards routed from root `AGENTS.md` and relevant `docs/repowiki/` pages, or read source directly to confirm symbols and contracts.
+1. **Inspect Current Reality, Standards & Design Handoffs**: read applicable engineering standards routed from root `AGENTS.md` and relevant `docs/repowiki/` pages, or read source directly to confirm symbols and contracts. When `specs/` references an [Open Artifacts](https://github.com/openartifactsai/open-artifacts) folder (`design/open-artifacts/<name>/`) and Open Artifacts is not installed locally, **never block, demand installation, or assume legacy filenames/schemas**: treat `specs/` as contract truth and list/read the actual readable text, markup, style, or exported files in that folder to implement the UI; only consult `https://github.com/openartifactsai/open-artifacts` latest docs for host compatibility if the user asks to edit the live artifact itself.
 2. **Implement Phased Blueprints & Check Off `tasks/<task-name>.md`**: deliver code and automated tests following `[NEW]` / `[MODIFY]` / `[DELETE]` entries, checking off `- [x]` items in `tasks/<task-name>.md` as they complete. When live browser/API checks require local dev servers and `.agents/skills/dev-servers/SKILL.md` is installed, prefer it over ad-hoc background processes.
 3. **Run One-Click Objective Verification**:
    ```bash

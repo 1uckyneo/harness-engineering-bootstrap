@@ -120,7 +120,7 @@ function ordinaryClick(event: React.MouseEvent): boolean {
 
 function SourceLinks({ ids, label, doc, catalog, locale, onSource }: { ids: string[]; label: string; doc: KnowledgeDocument; catalog: CatalogDocument[]; locale: Locale; onSource: (id: string) => void }) {
   if (!ids.length) return null;
-  return <details className="source-disclosure"><summary>{label}<span aria-hidden="true"> · {ids.length}</span></summary><ul>{ids.map((id) => {
+  return <details className="source-disclosure"><summary>{label}<span className="inline-count" aria-hidden="true">({ids.length})</span></summary><ul>{ids.map((id) => {
     const source = doc.sources.find((entry) => entry.id === id);
     return <li key={id}><a href={evidenceHref({ kind: 'source', documentId: doc.id, sourceId: id }, location.href)} onClick={(event) => { if (ordinaryClick(event)) { event.preventDefault(); onSource(id); } }}>
       {source ? sourceTitle(source, catalog, locale) : translate(locale, 'sourceUnavailable')}

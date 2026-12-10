@@ -242,7 +242,7 @@ export function EvidenceDialog({ panel, catalog, locale, onClose, onDocument, on
               </details>}
             {reference?.kind === 'markdown' && <>
               {raw && <CodeLines code={reference.markdown ?? ''} locale={locale} wrap={wrap} />}
-              <details className="evidence-metadata"><summary>{t('evidenceDetails')}</summary><p className="dialog-path">{reference.path} · {reference.revision}</p></details>
+              <details className="evidence-metadata"><summary>{t('evidenceDetails')}</summary><p className="dialog-path"><span>{reference.path}</span>{reference.revision && <code className="source-symbol-badge">{reference.revision}</code>}</p></details>
             </>}
             {reference?.kind === 'attachment' && <div className="dialog-message"><p>{t('attachment')}</p><code>{reference.path}</code></div>}
           </div>

@@ -135,27 +135,43 @@ function runChecks(root, command = "health", target) {
 		}
 		const absolute = rel(file);
 		if (existsSync(absolute) && statSync(absolute).isDirectory()) {
-			const folder = resolveProjectPath(absolute, "project", "canvas project");
-			const manifestFile = resolveProjectPath(folder, "canvas.json", "canvas manifest");
-			if (existsSync(manifestFile)) {
-				const canvas = JSON.parse(readFileSync(manifestFile, "utf8"));
-				if (canvas?.v !== 3 || !canvas.boards || typeof canvas.boards !== "object" || Array.isArray(canvas.boards) || !Object.keys(canvas.boards).length) {
-					fail("Expected a v3 canvas with at least one declared artboard", "Check the native design manifest and the artboards selected for handoff.", "DESIGN_CANVAS", designTarget);
+			const hasReadableFiles = (dir) => {
+				for (const entry of readdirSync(dir, { withFileTypes: true })) {
+					if (entry.isSymbolicLink() || entry.name.startsWith(".") || [
+						"node_modules",
+						"_agent",
+						"_blobs"
+					].includes(entry.name)) continue;
+					const full = path.join(dir, entry.name);
+					if (entry.isDirectory()) {
+						if (hasReadableFiles(full)) return true;
+					} else if (entry.isFile() && statSync(full).size > 0) {
+						return true;
+					}
+				}
+				return false;
+			};
+			const optionalCanvas = path.join(absolute, "project", "canvas.json");
+			if (existsSync(optionalCanvas)) {
+				try {
+					JSON.parse(readFileSync(optionalCanvas, "utf8"));
+				} catch {
+					fail("Invalid JSON in project/canvas.json", "Verify the JSON syntax or re-save the artifact from Open Artifacts.", "DESIGN_CANVAS", designTarget);
 					return;
 				}
-				for (const board of Object.keys(canvas.boards)) {
-					if (!board.endsWith(".dc.html") || board.includes("\\") || path.win32.isAbsolute(board) || board.includes(":") || board.split("/").some((part) => !part || part === "." || part === "..")) {
-						fail(`Invalid artboard path: ${board}`, "Use a relative board path under the canvas project directory.", "DESIGN_REFERENCE", designTarget);
-						continue;
-					}
-					const source = resolveProjectPath(folder, board, "canvas artboard");
-					if (!existsSync(source) || !statSync(source).isFile() || !readFileSync(source, "utf8").trim()) {
-						fail(`Missing or empty artboard: ${board}`, "Include the native board file in the handoff.", "DESIGN_REFERENCE", designTarget);
-					}
+				if (!hasReadableFiles(absolute)) {
+					fail("Design directory contains no readable non-empty files", "Ensure the design files are committed in the handoff directory.", "DESIGN_REFERENCE", designTarget);
 				}
 				return;
 			}
-			file = path.posix.join(file, "DESIGN.md");
+			if (existsSync(path.join(absolute, "DESIGN.md"))) {
+				file = path.posix.join(file, "DESIGN.md");
+			} else {
+				if (!hasReadableFiles(absolute)) {
+					fail(`Design directory is empty: ${designTarget}`, "Include offline HTML prototypes, Open Artifacts files, or DESIGN.md in this directory.", "MISSING_ASSET", designTarget);
+				}
+				return;
+			}
 		} else if (!path.posix.extname(designTarget)) {
 			file = `docs/plans/${designTarget}/design`;
 		}
