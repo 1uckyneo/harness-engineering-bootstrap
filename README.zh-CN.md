@@ -90,36 +90,17 @@ docs/
 
 在终端任选一个来源安装同一个 `lumine-harness` Skill（不会修改当前目标工程）：
 
-**GitHub / skills.sh**
+**GitHub（国际 / skills.sh）**
 
 ```bash
 npx skills add 1uckyneo/lumine-harness -g
 ```
 
-**Gitee / skills.sh**
+**Gitee（中国大陆推荐，直连无需访问 GitHub）**
 
 ```bash
 npx skills add https://gitee.com/thrulife2gether/lumine-harness.git -g
 ```
-
-<details>
-<summary>手动克隆源码接入</summary>
-
-任选其一克隆，再让 Agent 读取克隆目录中的 `skills/lumine-harness/SKILL.md`。
-
-**GitHub**
-
-```bash
-git clone https://github.com/1uckyneo/lumine-harness.git
-```
-
-**Gitee**
-
-```bash
-git clone https://gitee.com/thrulife2gether/lumine-harness.git
-```
-
-</details>
 
 ### 2. 在目标项目里发出接入请求
 
@@ -132,10 +113,14 @@ Agent 会先生成一份迁移提案（Migration Proposal），列明语言、�
 ## 多宿主与升级
 
 - **多宿主共用同一套规范**：Codex、Antigravity、Trae、Qoder、OpenCode 与 DeepSeek Harness 共用同一套项目规则和 4 个日常 Skill；真实宿主 Hook 自动被动记录运行观察证据，配置存在、静态检查通过和真实宿主生效分别报告。[宿主兼容性与限制](docs/adapter-compatibility.zh-CN.md)
-- **升级已有项目**：先更新全局 Skill，再回到目标项目让 Agent 生成升级提案即可（自动保留已有 RepoWiki 知识、人工修订与恢复记录）：
+- **升级已有项目**：按你的安装来源更新全局 Skill，再回到目标项目让 Agent 生成升级提案即可（自动保留已有 RepoWiki 知识、人工修订与恢复记录）：
 
 ```bash
+# GitHub
 npx skills update lumine-harness -g -y
+
+# Gitee（覆盖重装，不依赖 GitHub API）
+npx skills add https://gitee.com/thrulife2gether/lumine-harness.git -g -y
 ```
 
 Lumine 中文写作“[卢米安](https://www.zhihu.com/people/thrulife2gether)”。[浏览本仓 RepoWiki](docs/repowiki/README.md) | [维护者约定](AGENTS.md) | [项目资料导航](docs/index.md) | [反膨胀设计宪章](docs/repowiki/guides/架构演进教训与反膨胀设计宪章.md) | [MIT 许可证](LICENSE)

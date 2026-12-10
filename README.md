@@ -90,36 +90,17 @@ Lumine requires a stable release of **Node.js 22.18.0 or later**. Your applicati
 
 Choose either source in your terminal to install the same `lumine-harness` skill (this does not touch your project):
 
-**GitHub / skills.sh**
+**GitHub (International / skills.sh)**
 
 ```bash
 npx skills add 1uckyneo/lumine-harness -g
 ```
 
-**Gitee / skills.sh**
+**Gitee (Recommended in Mainland China, no GitHub access required)**
 
 ```bash
 npx skills add https://gitee.com/thrulife2gether/lumine-harness.git -g
 ```
-
-<details>
-<summary>Set up from a manual clone</summary>
-
-Choose one command, then ask your agent to read `skills/lumine-harness/SKILL.md` in the clone.
-
-**GitHub**
-
-```bash
-git clone https://github.com/1uckyneo/lumine-harness.git
-```
-
-**Gitee**
-
-```bash
-git clone https://gitee.com/thrulife2gether/lumine-harness.git
-```
-
-</details>
 
 ### 2. Inspect and adopt in your project
 
@@ -132,10 +113,14 @@ Review the generated Migration Proposal (boundaries, language, host adapters, ba
 ## Hosts & upgrades
 
 - **Shared rules across hosts**: Codex, Antigravity, Trae, Qoder, OpenCode, and DeepSeek Harness share the same project rules and 4 daily Skills; real host Hooks passively record runtime observations with no manual probe step, reporting configuration presence, static checks, and actual host operation separately. [Host compatibility & limits](docs/adapter-compatibility.md)
-- **Upgrading an adopted project**: update the global skill, then ask your agent for an upgrade proposal (preserving existing knowledge, manual edits, and recovery files):
+- **Upgrading an adopted project**: update the global skill from your chosen source, then ask your agent for an upgrade proposal (preserving existing knowledge, manual edits, and recovery files):
 
 ```bash
+# GitHub
 npx skills update lumine-harness -g -y
+
+# Gitee (reinstall latest directly without GitHub API)
+npx skills add https://gitee.com/thrulife2gether/lumine-harness.git -g -y
 ```
 
 [Explore Lumine’s RepoWiki (in Chinese)](docs/repowiki/README.md) | [Maintainer guide (in Chinese)](AGENTS.md) | [Project docs index (in Chinese)](docs/index.md) | [Anti-bloat design charter (in Chinese)](docs/repowiki/guides/架构演进教训与反膨胀设计宪章.md) | [MIT license](LICENSE)
