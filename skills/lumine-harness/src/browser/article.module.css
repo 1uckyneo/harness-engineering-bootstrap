@@ -5,7 +5,6 @@
 .steps li h3 { margin: 0 0 10px; font: 500 18px/1.65 'Noto Sans SC Variable',sans-serif; }
 .steps li p { margin: 0 0 14px; }
 .stepNumber { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid #d2cec4; border-radius: 50%; background: #e9e4d9; color: #25231f; font: 500 17px/1 'Noto Sans SC Variable',sans-serif; }
-.steps li[data-selected=true] .stepNumber { color: var(--accent,#9a472f); border-color: currentColor; background: #f5e9e3; }
 .stepActions { display: flex; flex-wrap: wrap; gap: 16px; }
 .stepActions button, .explainer > button { padding: 0; color: var(--accent,#9a472f); border: 0; background: transparent; text-decoration: underline; text-underline-offset: 4px; font: inherit; font-size: 14px; cursor: pointer; }
 .detail { margin: 18px 0; }

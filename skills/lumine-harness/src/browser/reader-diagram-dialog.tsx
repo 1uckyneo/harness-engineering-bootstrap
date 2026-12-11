@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
-import { Expand, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Expand, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { TransformComponent, TransformWrapper, type ReactZoomPanPinchRef } from 'react-zoom-pan-pinch';
 import type { Diagram, KnowledgeDocument, Locale } from '../harness/wiki/types.ts';
 import { download, translate } from './reader-common.ts';
-import { drawMermaid, exportedSvg } from './reader-diagrams.tsx';
+import { drawMermaid, exportedSvg, type DiagramWalkthrough } from './reader-diagrams.tsx';
 
-export default function DiagramDialog({ diagram, document: wikiDocument, locale, onClose, onCopy, onText }: {
-  diagram: Diagram; document: KnowledgeDocument; locale: Locale; onClose: () => void;
+export default function DiagramDialog({ diagram, document: wikiDocument, locale, walkthrough, onClose, onCopy, onText }: {
+  diagram: Diagram; document: KnowledgeDocument; locale: Locale; walkthrough?: DiagramWalkthrough; onClose: () => void;
   onCopy: (value: string) => void; onText: (title: string, content: string) => void;
 }) {
   const canvas = useRef<HTMLDivElement>(null);
@@ -18,6 +18,19 @@ export default function DiagramDialog({ diagram, document: wikiDocument, locale,
   const [ready, setReady] = useState(false);
   const [fitted, setFitted] = useState(false);
   const [scale, setScale] = useState(1);
+  const [stepIndex, setStepIndex] = useState(walkthrough?.index ?? 0);
+  const zh = locale === 'zh-CN';
+  const steps = walkthrough?.steps ?? [];
+  const step = walkthrough ? steps[stepIndex] : undefined;
+  const previousButton = useRef<HTMLButtonElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  // A focused button that becomes disabled drops keyboard focus (and Escape) to the page; hand focus to the other direction instead.
+  const goToStep = (index: number) => {
+    const next = Math.max(0, Math.min(steps.length - 1, index));
+    setStepIndex(next);
+    if (next === 0) nextButton.current?.focus();
+    else if (next === steps.length - 1) previousButton.current?.focus();
+  };
   const t = (key: string) => translate(locale, key);
   const fit = () => {
     const bounds = viewport.current?.getBoundingClientRect();
@@ -40,6 +53,17 @@ export default function DiagramDialog({ diagram, document: wikiDocument, locale,
     return () => { alive = false; };
   }, [diagram, locale]);
   useEffect(() => { if (ready) fit(); }, [box, ready]);
+  useEffect(() => { setStepIndex(walkthrough?.index ?? 0); }, [walkthrough]);
+  useEffect(() => {
+    const target = canvas.current;
+    if (!ready || !target) return;
+    const ids = step?.nodeIds ?? [];
+    for (const node of target.querySelectorAll<SVGGElement>('g.node')) {
+      const selected = ids.includes(node.dataset.nodeId ?? '');
+      node.classList.toggle('is-explained', selected);
+      node.setAttribute('data-explanation-muted', String(ids.length > 0 && !selected));
+    }
+  }, [ready, step]);
   return <ModalOverlay className="reader-overlay" isOpen isDismissable onOpenChange={(open) => { if (!open) onClose(); }}><Modal className="diagram-dialog"><Dialog aria-labelledby="diagram-dialog-title">
     <header className="dialog-header"><Heading slot="title" id="diagram-dialog-title">{diagram.title}</Heading><Button className="icon-button" aria-label={t('close')} onPress={onClose}><X size={20} /></Button></header>
     <div className="dialog-tools diagram-controls">
@@ -61,7 +85,7 @@ export default function DiagramDialog({ diagram, document: wikiDocument, locale,
         <><span>Drag to pan</span><span>Scroll to zoom</span><span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>+</kbd><kbd>−</kbd> zoom</span><span><kbd>0</kbd> fit</span></>
       )}
     </p>
-    <div ref={viewport} className="diagram-viewport" role="region" tabIndex={0} aria-busy={!ready || !fitted} data-ready={ready && fitted} aria-label={diagram.title} aria-describedby="diagram-shortcuts" onKeyDown={(event) => {
+    <div ref={viewport} className="diagram-viewport" data-walkthrough={step ? 'true' : undefined} role="region" tabIndex={0} aria-busy={!ready || !fitted} data-ready={ready && fitted} aria-label={diagram.title} aria-describedby="diagram-shortcuts" onKeyDown={(event) => {
       const controls = transform.current;
       if (!controls || !ready || !fitted) return;
       if (event.key === '+' || event.key === '=') { event.preventDefault(); controls.zoomIn(.15, 120); }
@@ -77,6 +101,16 @@ export default function DiagramDialog({ diagram, document: wikiDocument, locale,
         <TransformComponent wrapperStyle={{ width: '100%', height: '100%' }} contentStyle={{ width: box.width, height: box.height }}><div ref={canvas} className="diagram-zoom-content" /></TransformComponent>
       </TransformWrapper>
     </div>
-    {diagram.caption && <p className="dialog-caption">{diagram.caption}</p>}
+    {step ? <section className="diagram-step-panel" aria-live="polite" aria-label={zh ? '当前步骤' : 'Current step'}>
+      <div className="diagram-step-meta">
+        <span>{zh ? `第 ${stepIndex + 1} 步，共 ${steps.length} 步` : `Step ${stepIndex + 1} of ${steps.length}`}</span>
+        <div className="diagram-step-nav">
+          <Button ref={previousButton} isDisabled={stepIndex === 0} onPress={() => goToStep(stepIndex - 1)}><ChevronLeft size={16} />{zh ? '上一步' : 'Previous'}</Button>
+          <Button ref={nextButton} isDisabled={stepIndex >= steps.length - 1} onPress={() => goToStep(stepIndex + 1)}>{zh ? '下一步' : 'Next'}<ChevronRight size={16} /></Button>
+        </div>
+      </div>
+      <h3>{step.title}</h3>
+      <div className="diagram-step-body">{step.body}</div>
+    </section> : diagram.caption && <p className="dialog-caption">{diagram.caption}</p>}
   </Dialog></Modal></ModalOverlay>;
 }

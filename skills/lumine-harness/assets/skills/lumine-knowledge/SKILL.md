@@ -25,7 +25,7 @@ description: 构建与维护面向人类深度理解的 RepoWiki（docs/repowiki
 2. **Mermaid 架构图 5 条构图铁律**（Lumine 阅读器内置离线 **Mermaid dagre 层次布局与圆滑曲线**，详规见 [建库与构图规范](references/建库与构图规范.md)）：
    - 按层级/边界使用 `subgraph` 分层，不把 8 个以上节点平铺顶层；
    - 剪除冗余传递边；单图 ≤ 12 节点；节点标签 ≤ 2 行且简短（≤ 42 字符）；实线 `-->` 主流向、虚线 `-.->` 辅助/异步关系。
-3. **默认展开的交互式画布（```` ```lumine-html ````）与 `lumine-view`**：无需注册表，自动注入离线 `LUMINE_CANVAS_UI_CSS` 样式 Token 与原子组件类，支持图步联动（吸顶图解 + 滚动高亮）、`codemap`、`decision`、`tabs`、`metrics`、`comparison`、`callout`（细则见 [阅读表达](references/阅读表达.md)）。
+3. **默认展开的交互式画布（```` ```lumine-html ````）与 `lumine-view`**：无需注册表，自动注入离线 `LUMINE_CANVAS_UI_CSS` 样式 Token 与原子组件类，支持图步联动（弹窗高亮步骤）、`codemap`、`decision`、`tabs`、`metrics`、`comparison`、`callout`（细则见 [阅读表达](references/阅读表达.md)）。
 4. **纯 Markdown 5 色语义提示块**：使用 `> [!NOTE]` / `> [!TIP]` / `> [!IMPORTANT]` / `> [!WARNING]` / `> [!CAUTION]`，严禁手写内联 `<div style="...">`。
 
 ## 常用维护与阅读器命令

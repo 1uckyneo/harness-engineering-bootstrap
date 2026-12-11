@@ -25,7 +25,7 @@ This standard governs both initial RepoWiki creation and incremental updates. Th
 1. **Layer nodes with `subgraph`**: Group frontend, API/services, domain core, and infrastructure layers instead of placing 8+ nodes flat at top level.
 2. **Prune transitive edges**: Do not draw `A -> C` when `A -> B -> C` already explains the path, unless `A` has a genuine bypass direct to `C`.
 3. **Cap each diagram at ≤ 12 nodes**: Split larger systems into a high-level context map plus focused subsystem diagrams.
-4. **Keep node labels concise (≤ 2 lines, ≤ 42 chars)**: Include module name plus one short role phrase—avoid dumping ports or field lists into boxes (labels > 42 chars trigger `DIAGRAM_DENSE_UNLAYERED`).
+4. **Keep node labels concise (≤ 2 lines, ≤ 42 chars)**: Put the identifier (package, module, or command) on the first line and one short role phrase on the second (e.g. `apps/api<br/>HTTP + SSE service`); the reader renders the first line as a bold title and later lines as muted description. Avoid dumping ports or field lists into boxes (labels > 42 chars trigger `DIAGRAM_DENSE_UNLAYERED`).
 5. **Distinguish line styles**: Solid `-->` for primary control/data flow; dashed `-.->` for async events, optional hooks, or type contracts. Prefer `flowchart TB` for layered architecture and `flowchart LR` for sequential flows.
 6. **Avoid mid-dot (` · `) label concatenation**: In `codemap` `layer` badges and metadata tags, use parentheses or separate tags (for example `Contracts (contracts)`) rather than joining with ` · `.
 

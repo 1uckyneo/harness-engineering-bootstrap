@@ -4,6 +4,7 @@ import type { Locale } from '../harness/wiki/types.ts';
 import { parseViewBlock, type ViewBlock } from '../harness/wiki/view-blocks.ts';
 import { explainerUrl, translate, type HighlightResult } from './reader-common.ts';
 import { CodeReadingContext, CodeTokens, useCodeHighlight } from './reader-code.tsx';
+import { DIAGRAM_OPEN_EVENT, type DiagramWalkthrough } from './reader-diagrams.tsx';
 import styles from './article.module.css';
 
 export function CodeSnippet({ code, language = 'text', locale, caption, source, onSource, highlighted, readingLine }: {
@@ -262,44 +263,22 @@ function DesignShowcaseBlock({ block, locale, onSource }: {
 }
 
 function Steps({ block, locale, prose, onSource }: { block: Extract<ViewBlock, { type: 'steps' }>; locale: Locale; prose: (text: string) => ReactNode; onSource: (id: string) => void }) {
-  const [selected, setSelected] = useState<string | null>(null);
-  const listRef = useRef<HTMLOListElement>(null);
   const zh = locale === 'zh-CN';
-  const itemsKey = block.items.map((item) => `${item.id}:${(item.nodes ?? []).join(',')}`).join('|');
-
-  useEffect(() => {
-    const list = listRef.current;
-    if (!list || !block.diagram || !('IntersectionObserver' in window)) return;
-    const byElementId = new Map(block.items.map((item) => [`${block.id}-${item.id}`, item]));
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.find((entry) => entry.isIntersecting);
-      if (!visible) return;
-      const item = byElementId.get(visible.target.id);
-      if (!item) return;
-      setSelected(item.id);
-      if (item.nodes?.length) {
-        window.dispatchEvent(new CustomEvent('lumine:diagram-focus', {
-          detail: { diagramId: block.diagram, nodeIds: item.nodes, stepId: `${block.id}-${item.id}` }
-        }));
-      }
-    }, { rootMargin: '-38% 0px -58% 0px', threshold: 0 });
-    for (const li of list.querySelectorAll<HTMLLIElement>(':scope > li')) observer.observe(li);
-    return () => observer.disconnect();
-  }, [block.id, block.diagram, itemsKey]);
-
-  const focus = (item: typeof block.items[number]) => {
-    setSelected(item.id);
-    if (!block.diagram || !item.nodes?.length) return;
-    window.dispatchEvent(new CustomEvent('lumine:diagram-focus', { detail: { diagramId: block.diagram, nodeIds: item.nodes, stepId: `${block.id}-${item.id}` } }));
-    document.getElementById(block.diagram)?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  const open = (index: number) => {
+    if (!block.diagram) return;
+    const walkthrough: DiagramWalkthrough = {
+      index,
+      steps: block.items.map((item) => ({ id: `${block.id}-${item.id}`, title: item.title, nodeIds: item.nodes ?? [], body: prose(item.body) })),
+    };
+    window.dispatchEvent(new CustomEvent(DIAGRAM_OPEN_EVENT, { detail: { diagramId: block.diagram, walkthrough } }));
   };
   return <section id={block.id} className={styles.steps} tabIndex={-1} aria-label={block.title}>
     {block.title && <h3>{block.title}</h3>}
-    <ol ref={listRef}>{block.items.map((item, index) => <li key={item.id} id={`${block.id}-${item.id}`} data-selected={selected === item.id}>
+    <ol>{block.items.map((item, index) => <li key={item.id} id={`${block.id}-${item.id}`}>
       <span className={styles.stepNumber} aria-hidden="true">{index + 1}</span>
       <div><h3>{item.title}</h3>{prose(item.body)}
         <div className={styles.stepActions}>
-          {block.diagram && item.nodes?.length ? <button type="button" aria-pressed={selected === item.id} onClick={() => focus(item)}>{zh ? '在图中查看这一步' : 'Locate this step in the diagram'}</button> : null}
+          {block.diagram && item.nodes?.length ? <button type="button" aria-haspopup="dialog" onClick={() => open(index)}>{zh ? '在图中查看这一步' : 'Locate this step in the diagram'}</button> : null}
           {item.source && <button type="button" onClick={() => onSource(item.source!)}>{zh ? '查看来源' : 'View source'}</button>}
         </div>
         {item.code && <details className={styles.detail}><summary>{item.code.caption || (zh ? '展开实现' : 'Show implementation')}</summary><CodeSnippet {...item.code} locale={locale} onSource={onSource} /></details>}

@@ -1,13 +1,12 @@
-import { isValidElement, useEffect, useMemo, useRef, useState } from 'react';
+import { isValidElement, useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import Markdown from 'react-markdown';
 import type { Components, ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkCjkFriendly from 'remark-cjk-friendly/parseOnly';
 import type { Diagram, InlineHtmlBlock, KnowledgeDocument, Locale, Section } from '../harness/wiki/types.ts';
-import { parseViewBlock } from '../harness/wiki/view-blocks.ts';
 import { decode, documentHref, evidenceHref, sourceTitle, translate, type CatalogDocument } from './reader-common.ts';
-import { drawMermaid } from './reader-diagrams.tsx';
+import { DIAGRAM_OPEN_EVENT, drawMermaid, type DiagramWalkthrough } from './reader-diagrams.tsx';
 import { ArticleView, CodeSnippet, InlineHtmlCanvas } from './reader-article.tsx';
 import { decorateChangeKindBadges, renderGfmBlockquote } from './reader-alerts.tsx';
 
@@ -66,38 +65,6 @@ function editorialMarkup(sections: Section[], diagrams: Diagram[] = [], htmlBloc
     };
     visit(tree);
 
-    // Pair adjacent Mermaid diagram + steps block referencing that diagram into a top-diagram + bottom-steps linked walkthrough.
-    if (tree.children && tree.children.length > 1) {
-      const merged: AstNode[] = [];
-      for (let i = 0; i < tree.children.length; i++) {
-        const current = tree.children[i];
-        const next = tree.children[i + 1];
-        if (
-          current.data?.hProperties?.['data-wiki-component'] === 'diagram'
-          && next?.data?.hProperties?.['data-wiki-component'] === 'view'
-        ) {
-          let linkedToDiagram = false;
-          try {
-            const parsed = parseViewBlock(next.data.hProperties['data-wiki-value'] ?? '');
-            if (parsed.type === 'steps' && parsed.diagram === current.data.hProperties['data-wiki-id']) {
-              linkedToDiagram = true;
-            }
-          } catch { /* keep separate */ }
-          if (linkedToDiagram) {
-            merged.push({
-              type: 'lumineSplit',
-              data: { hName: 'div', hProperties: { className: 'diagram-steps-split', 'data-wiki-component': 'split-diagram-steps' } },
-              children: [current, next],
-            });
-            i++;
-            continue;
-          }
-        }
-        merged.push(current);
-      }
-      tree.children = merged;
-    }
-
     if (lineOffset !== undefined) for (const block of tree.children ?? []) {
       const line = block.position?.start.line;
       if (line !== undefined && block.type !== 'html') {
@@ -130,84 +97,31 @@ function SourceLinks({ ids, label, doc, catalog, locale, onSource }: { ids: stri
 }
 
 function DiagramFigure({ diagram, doc, catalog, locale, onOpen, onSource }: {
-  diagram: Diagram; doc: KnowledgeDocument; catalog: CatalogDocument[]; locale: Locale; onOpen: () => void; onSource: (id: string) => void;
+  diagram: Diagram; doc: KnowledgeDocument; catalog: CatalogDocument[]; locale: Locale; onOpen: (walkthrough?: DiagramWalkthrough) => void; onSource: (id: string) => void;
 }) {
-  const figureRef = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
-  const [stickyDiagram, setStickyDiagram] = useState(false);
   const t = (key: string) => translate(locale, key);
+  useEffect(() => {
+    const open = (event: Event) => {
+      const detail = (event as CustomEvent<{ diagramId?: string; walkthrough?: DiagramWalkthrough }>).detail;
+      if (detail?.diagramId === diagram.id && detail.walkthrough) onOpen(detail.walkthrough);
+    };
+    window.addEventListener(DIAGRAM_OPEN_EVENT, open);
+    return () => window.removeEventListener(DIAGRAM_OPEN_EVENT, open);
+  }, [diagram.id, onOpen]);
   useEffect(() => {
     const target = canvas.current;
     if (!target) return;
-    let active = true;
-    let highlighted: string[] = [];
-    const measureSticky = () => {
-      if (!active) return;
-      const fig = figureRef.current;
-      if (!fig || !fig.closest('.diagram-steps-split') || fig.querySelector('details[open]')) {
-        setStickyDiagram(false);
-        return;
-      }
-      const canvasHeight = target.getBoundingClientRect().height;
-      const figureHeight = fig.getBoundingClientRect().height;
-      setStickyDiagram(
-        canvasHeight > 0
-        && canvasHeight <= window.innerHeight * 0.4
-        && figureHeight <= window.innerHeight * 0.56
-      );
-    };
-    const mark = () => {
-      for (const node of target.querySelectorAll<SVGGElement>('g.node')) {
-        const id = node.dataset.nodeId || node.getAttribute('data-id') || node.id.replace(/^(?:.*-)?flowchart-(.+)-\d+$/, '$1');
-        const selected = highlighted.includes(id);
-        node.classList.toggle('is-explained', selected);
-        node.setAttribute('data-explanation-muted', String(highlighted.length > 0 && !selected));
-      }
-    };
-    const focus = (event: Event) => {
-      const detail = (event as CustomEvent).detail;
-      if (!detail || detail.diagramId !== diagram.id || !Array.isArray(detail.nodeIds)) return;
-      highlighted = detail.nodeIds.filter((id: unknown): id is string => typeof id === 'string');
-      mark();
-    };
-    const figEl = figureRef.current;
-    window.addEventListener('lumine:diagram-focus', focus);
-    window.addEventListener('resize', measureSticky);
-    figEl?.addEventListener('toggle', measureSticky, true);
-    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureSticky);
-    if (figEl) resizeObserver?.observe(figEl);
-    const render = () => {
-      void drawMermaid(target, diagram, locale).then(() => {
-        if (!active) return;
-        mark();
-        measureSticky();
-      });
-    };
-    if (!('IntersectionObserver' in window)) {
-      render();
-      return () => {
-        active = false;
-        resizeObserver?.disconnect();
-        figEl?.removeEventListener('toggle', measureSticky, true);
-        window.removeEventListener('resize', measureSticky);
-        window.removeEventListener('lumine:diagram-focus', focus);
-      };
-    }
+    const render = () => { void drawMermaid(target, diagram, locale); };
+    if (!('IntersectionObserver' in window)) { render(); return; }
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) { observer.disconnect(); render(); }
     }, { rootMargin: '220px' });
     observer.observe(target);
-    return () => {
-      active = false;
-      observer.disconnect();
-      resizeObserver?.disconnect();
-      figEl?.removeEventListener('toggle', measureSticky, true);
-      window.removeEventListener('resize', measureSticky);
-      window.removeEventListener('lumine:diagram-focus', focus);
-    };
+    return () => observer.disconnect();
   }, [diagram, locale]);
-  return <figure className="diagram" id={diagram.id} tabIndex={-1} ref={figureRef} data-sticky-diagram={stickyDiagram ? 'true' : undefined}>
-    <header className="diagram-header"><strong>{diagram.title}</strong><button type="button" onClick={onOpen}>{t('openDiagram')}</button></header>
+  return <figure className="diagram" id={diagram.id} tabIndex={-1}>
+    <header className="diagram-header"><strong>{diagram.title}</strong><button type="button" onClick={() => onOpen()}>{t('openDiagram')}</button></header>
     <div className="diagram-canvas" role="group" tabIndex={0} aria-label={diagram.title} ref={canvas}>{t('loading')}</div>
     {diagram.caption && <figcaption>{diagram.caption}</figcaption>}
     <SourceLinks ids={diagram.sources} label={t('sources')} doc={doc} catalog={catalog} locale={locale} onSource={onSource} />
@@ -252,7 +166,6 @@ function proseComponents(
       if (kind === 'diagram') return showDiagram?.(String(node?.properties['data-wiki-id'])) ?? null;
       if (kind === 'view') return showView?.(String(node?.properties['data-wiki-value'])) ?? <pre>{String(node?.properties['data-wiki-value'])}</pre>;
       if (kind === 'inline-html') return showInlineHtml?.(String(node?.properties['data-wiki-id'])) ?? null;
-      if (kind === 'split-diagram-steps') return <div className="diagram-steps-split">{children}</div>;
       return <div data-reading-line={node?.properties['data-reading-line']}>{children}</div>;
     },
     pre: ({ node, children }) => {
@@ -276,7 +189,7 @@ export function MarkdownBody({ doc, catalog, locale, fragment, titleId, onDocume
   onFragment: (fragment: string) => void;
   onSource: (documentId: string, sourceId: string, symbol?: string) => void;
   onReference: (from: string, target: string) => void;
-  onDiagram: (diagram: Diagram) => void;
+  onDiagram: (diagram: Diagram, walkthrough?: DiagramWalkthrough) => void;
   onMissing: () => void;
   onCurrentSection: (id: string) => void;
 }) {
@@ -320,7 +233,7 @@ export function MarkdownBody({ doc, catalog, locale, fragment, titleId, onDocume
       ...proseHeadings(doc.sections, titleId),
       ...proseComponents(resolve, locale, (id) => {
         const diagram = doc.diagrams.find((entry) => entry.id === id);
-        return diagram && <DiagramFigure diagram={diagram} doc={doc} catalog={catalog} locale={locale} onOpen={() => onDiagram(diagram)} onSource={source} />;
+        return diagram && <DiagramFigure diagram={diagram} doc={doc} catalog={catalog} locale={locale} onOpen={(walkthrough) => onDiagram(diagram, walkthrough)} onSource={source} />;
       }, (value) => <ArticleView value={value} documentId={doc.id} locale={locale} onSource={source} prose={(text) => <Markdown skipHtml urlTransform={safeUrl} remarkPlugins={[remarkGfm, remarkCjkFriendly]} components={proseComponents(resolve, locale)}>{text}</Markdown>} />, (id) => {
         const block = doc.inlineHtmlBlocks?.find((entry) => entry.id === id);
         return block && <InlineHtmlCanvas id={block.id} title={block.title} height={block.height} documentId={doc.id} locale={locale} />;

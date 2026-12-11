@@ -6,7 +6,7 @@ Choose presentation only when it sharpens understanding. Keep Markdown as the si
 
 Every `lumine-view` fence uses YAML with required `version: 1`, `type`, and `id` (ASCII identifier), plus optional `title`:
 
-- **`steps`**: Ordered walkthrough linked to a preceding Mermaid diagram via `diagram: <id>` and per-step `nodes: [...]`. Placing a Mermaid fence immediately before its `steps` block pairs a full-width top diagram (sticky when compact) with scroll-synced step highlighting.
+- **`steps`**: Ordered walkthrough linked to a preceding Mermaid diagram via `diagram: <id>` and per-step `nodes: [...]`. Placing a Mermaid fence immediately before its `steps` block forms a diagram walkthrough: both stay in normal document flow (no sticky diagram covering prose), and "Locate this step in the diagram" opens the zoom dialog with that step's nodes highlighted, its text below, and previous/next navigation; closing returns to the reading position.
 - **`comparison`**: Side-by-side matrix (up to 4 columns, 30 rows) comparing trade-offs along shared dimensions.
 - **`codemap`**: Layered map from architecture roles directly to `source` and `symbol` (verified by `wiki check`).
 - **`decision`**: ADR card capturing `choice`, `alternatives`, `rationale`, `tradeoffs`, and `basis` (`documented` vs `inferred`).

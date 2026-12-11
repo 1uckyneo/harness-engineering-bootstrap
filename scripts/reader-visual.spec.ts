@@ -170,10 +170,15 @@ test('linked steps and isolated explainer explain a real maintenance mechanism',
   await expect(figure.locator('svg')).toBeVisible();
   const step = page.locator('#impact-walkthrough-connect');
   await step.getByRole('button', { name: '在图中查看这一步', exact: true }).click();
-  await expect(figure.locator('[data-node-id="related"]')).toHaveClass(/is-explained/);
-  await expect(step).toHaveAttribute('data-selected', 'true');
-  await expect(figure.locator('[data-node-id="changed"]')).toHaveAttribute('data-explanation-muted', 'true');
+  const dialog = page.locator('.diagram-dialog');
+  await expect(dialog.locator('.diagram-viewport')).toHaveAttribute('data-ready', 'true');
+  await expect(dialog.locator('[data-node-id="related"]')).toHaveClass(/is-explained/);
+  await expect(dialog.locator('[data-node-id="changed"]')).toHaveAttribute('data-explanation-muted', 'true');
+  await expect(dialog.locator('.diagram-step-panel h3')).toBeVisible();
+  await expect(figure).not.toHaveCSS('position', 'sticky');
   await page.screenshot({ path: info.outputPath('linked-steps.png') });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
   const explanation = page.locator('#impact-experiment');
   await expect(explanation.locator('iframe')).toHaveCount(0);
   await explanation.getByRole('button', { name: '打开交互示例', exact: true }).click();

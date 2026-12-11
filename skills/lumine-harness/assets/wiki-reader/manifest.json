@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "files": {
-    "THIRD-PARTY-LICENSES.txt": "1e3ed2806ed7909a4863581c3869ced43860db0b8015511dc4e47c9e965d0abc",
+    "THIRD-PARTY-LICENSES.txt": "8c504776c6fed0ed3f409f2c714d8b3d949d9c1da9ca93acd472a221bdf50266",
     "brand.svg": "ec592050968476dcd471e9dc830ccf2dfca0dbfb9979d42c653f4dbfe0af6d13",
     "chunks/abnfDiagram-N423BO3Z-JBWMFYZ2.js": "d61f28a356045f26832960995653b8883c69813eec550a579fac3d1cb727ce1a",
     "chunks/architecture-7GRP2DOG-7S4KPJW7.js": "14844bcbd50b3582661b1fd6868d53969bccc019a819ac9770d93633d52f23dc",
@@ -26,8 +26,6 @@
     "chunks/chunk-D5QQXAYV.js": "48b11186fc3164f94dc46ae857d7023eebef02eeb79ee1ee941740cac8d6c34e",
     "chunks/chunk-DB453Z6Q.js": "c46566bcf7821c5aeff06c34e83cbe8a41b9f324bc06272a54b54cf8f832bdd1",
     "chunks/chunk-DQ5HN7WQ.js": "d2488dba3e150a3fe64e2e65f8aeddf3e862ffb391f0861031be1d87a353656d",
-    "chunks/chunk-DR7NSSWG.js": "5458350e06146dc0ccbf28f359ae225180bf5880e8b325d313bcbbf47c78ae31",
-    "chunks/chunk-DR7NSSWG.js.LEGAL.txt": "e0c5b29d9af4356324df290ab625af278757add9dc0be7c8f319b0b8fbf738dd",
     "chunks/chunk-G6W523R6.js": "df799542bfb2e6ae7f83b4c4bc012db6ebba6b22da3240c427d72fc015dd349e",
     "chunks/chunk-GKBEHT3J.js": "f98eb530d24e135aac075ec56d9668fad49e030b6798dd6fcf0acd86961fb75c",
     "chunks/chunk-GQ3OEYEA.js": "549a49c322a703c680460ed5793fee3eaca4af0c745c232d11448acfa559ce61",
@@ -55,6 +53,8 @@
     "chunks/chunk-VG6VM45Z.js": "c5d9fd24d81820cb431fc3f328e0d58528c40b68f3ca851c2f7cb42fee698ff8",
     "chunks/chunk-VRYZAUKY.js": "cae3f5e26bedddeb0ebebcf59105e44c8475adb2fcc66ac0b4d6d509b060706d",
     "chunks/chunk-W2EQKOIE.js": "cad47efa9e8bd960b3fafb5dfab0631bf2d4c2b3fffbc29e5247068b0fd548f9",
+    "chunks/chunk-WFE7NRI7.js": "77b0b88e3125a8017cbe3d75b6571e90909cf8b1af0c8c5b70c16d882890b162",
+    "chunks/chunk-WFE7NRI7.js.LEGAL.txt": "088d4596e6d940a417e3f06ab6c8452cb3beb6819fc497715c99286650c5c735",
     "chunks/chunk-XXUKEYXA.js": "97e743d6da2175e18a36c2d0bc1d04a82ff6135bf3272fcbc0b2c454d0b8fe03",
     "chunks/chunk-XXUKEYXA.js.LEGAL.txt": "d0f2901db7b267898563abe40d39999e302dc3d1d845f88518f3971e38c355a7",
     "chunks/chunk-Y6TRSO4B.js": "8029c4f835995efe73ccde1bb6e85d3182a14bfdbca1c3484f52a281efd1ca63",
@@ -102,7 +102,7 @@
     "chunks/railroad-ebnf-LZEXJU2U-EYM6RSAO.js": "9cd6932947d30913e124d48c311d63b179a8a275f31dc42ce7ddbf0263f199c9",
     "chunks/railroad-peg-WCYAUIDC-LFHATMW6.js": "2eac0e26746ce72e06054e30f1875e6d2798799aff020334c187bd3568b5812c",
     "chunks/railroadDiagram-AXF67PYL-AS2WWSYJ.js": "2bc27bb7f4003c3c01ec9c1b48eb62638b9c4f705bb84c0b28496384d37d3ab9",
-    "chunks/reader-diagram-dialog-ZZDLDG7O.js": "0dbe3eafd3d944dc1659deae46fe10f52117ba49bae8118651a400d6ed5d9615",
+    "chunks/reader-diagram-dialog-QWYB6D3K.js": "6d7a47ae7edf07fbc67c7ab1113949191d47c8d60df8529ddcec6f0b4c327e7b",
     "chunks/requirementDiagram-LRYGKXZP-GFBPYVZZ.js": "c3f3b360e15a6428832d9b0dfe5ae9b8e572dfe910aec6a3f86a1f591cab48ba",
     "chunks/sankeyDiagram-W5VNT64P-VNLEQXZX.js": "ddd3a5c1d0a835344172f17b44b0a9b73aa21e271f31c1f0ba4337c4c0c7a825",
     "chunks/sequenceDiagram-SI44F4Z6-5YCCRZJ5.js": "9c5d2db7751499e44c059ae70e97d26fdb40acb2a66011b6b4e99e7bc5a990ed",
@@ -333,9 +333,9 @@
     "fonts/noto-serif-sc-latin-wght-normal-EBQPYAHZ.woff2": "be8c3c315592fbeda0f6acbe9914a0b4c1da1b7e30889ddab5e145d346ae4928",
     "fonts/noto-serif-sc-vietnamese-wght-normal-6URJQIIV.woff2": "9826143bb6278155de4f76910fd6ec34fe450385dd0d85df10e4497bb174eac7",
     "index.html": "b7c750a676981bd2c64c1e44c32963abf5464e03feb73dc1babb97b5eeac25eb",
-    "reader.css": "268f5ec1a006a0d617dc7667045e3e53e01e25b2f111452e07f46dc262b02693",
-    "reader.js": "8da7939936e6c532036f9ac4ef3332cf9284d72ac4f66e66e84830663ece2041",
+    "reader.css": "de703227b8e4a04f7f8bbfc0050964c942de023d55eb7a115c34d3747194661d",
+    "reader.js": "ef9b07d970342a2539e557fe76eba9b4d8d7def5100ab9184d06857e6d0fdf4d",
     "reader.js.LEGAL.txt": "545015593ed73aed1b421833eb462ccc6ba2ae0179ebd64909ec13ea499ed07c",
-    "styles.css": "8e39bf5e57014cb13915062ec885dcba24b7db48cd7d073258bf47c1f9630ee0"
+    "styles.css": "1aa058e4d817abfd910b81e9b98acdbc3bbc534d394b8f5777e7e97ef128f6d6"
   }
 }

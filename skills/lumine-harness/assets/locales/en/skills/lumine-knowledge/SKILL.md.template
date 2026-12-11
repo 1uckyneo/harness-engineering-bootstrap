@@ -24,7 +24,7 @@ description: Author and maintain an expressive pure-Markdown RepoWiki (docs/repo
 2. **5 Mermaid Authoring Iron Rules** (Lumine Reader bundles offline **Mermaid dagre hierarchical layout** with smooth curves):
    - Group nodes into `subgraph` layers instead of dumping 8+ nodes flat at top level;
    - Prune redundant transitive edges; cap each diagram at ≤ 12 nodes; keep node labels short (≤ 2 lines, ≤ 42 chars); use solid `-->` for primary data/control flow and dashed `-.->` for async/optional/contract links.
-3. **Open-by-default `lumine-html` interactive canvases & `lumine-view`**: Zero registry ceremony, automatic offline `LUMINE_CANVAS_UI_CSS` tokens/classes, scroll-synced sticky diagram + steps walkthroughs, `codemap`, `decision`, `tabs`, `metrics`, `comparison`, `callout`.
+3. **Open-by-default `lumine-html` interactive canvases & `lumine-view`**: Zero registry ceremony, automatic offline `LUMINE_CANVAS_UI_CSS` tokens/classes, diagram + steps walkthroughs (step highlighted in the zoom dialog), `codemap`, `decision`, `tabs`, `metrics`, `comparison`, `callout`.
 4. **Pure Markdown 5-Color GFM Alerts**: Use `> [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]`—never hand-written inline `<div style="...">`.
 
 ## Essential Commands

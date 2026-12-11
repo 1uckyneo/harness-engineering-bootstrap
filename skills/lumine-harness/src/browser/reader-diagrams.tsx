@@ -1,7 +1,12 @@
 import { lazy, Suspense } from 'react';
+import type { ReactNode } from 'react';
 import DOMPurify from 'dompurify';
 import type { Diagram, KnowledgeDocument, Locale } from '../harness/wiki/types.ts';
 import { translate } from './reader-common.ts';
+
+/** Steps open their diagram in the zoom dialog, so reading position never moves and nothing covers the prose. */
+export const DIAGRAM_OPEN_EVENT = 'lumine:diagram-open';
+export type DiagramWalkthrough = { index: number; steps: { id: string; title: string; nodeIds: string[]; body: ReactNode }[] };
 
 let mermaidPromise: Promise<typeof import('mermaid')> | null = null;
 let renderCount = 0;
@@ -138,7 +143,7 @@ export function exportedSvg(svg: SVGSVGElement, diagram: Diagram, wikiDocument: 
 const ZoomDialog = lazy(() => import('./reader-diagram-dialog.tsx'));
 
 export function DiagramDialog(props: {
-  diagram: Diagram; document: KnowledgeDocument; locale: Locale; onClose: () => void;
+  diagram: Diagram; document: KnowledgeDocument; locale: Locale; walkthrough?: DiagramWalkthrough; onClose: () => void;
   onCopy: (value: string) => void; onText: (title: string, content: string) => void;
 }) {
   return <Suspense fallback={<div className="diagram-loading" role="status">{translate(props.locale, 'loading')}<button onClick={props.onClose}>{translate(props.locale, 'close')}</button></div>}><ZoomDialog {...props} /></Suspense>;

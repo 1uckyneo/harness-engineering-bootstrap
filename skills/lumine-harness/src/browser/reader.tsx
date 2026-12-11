@@ -13,7 +13,7 @@ import {
 import { MarkdownBody } from './reader-markdown.tsx';
 import { CodeReadingContext, type CodeReading } from './reader-code.tsx';
 import { EvidenceDialog, type ReaderPanel } from './reader-evidence.tsx';
-import { DiagramDialog } from './reader-diagrams.tsx';
+import { DiagramDialog, type DiagramWalkthrough } from './reader-diagrams.tsx';
 import { SearchView } from './reader-search.tsx';
 import { PlansView } from './reader-plans.tsx';
 import { LensView } from './reader-lens.tsx';
@@ -257,7 +257,7 @@ function DocumentView({ doc, data, locale, projectId, fragment, onDocument, onTo
   doc: KnowledgeDocument; data: Bootstrap; locale: Locale; projectId: string | null; fragment: string;
   onDocument: (id: string, fragment?: string) => void; onTopic: (id: string) => void;
   onSource: (documentId: string, sourceId: string, symbol?: string) => void; onReference: (from: string, target: string) => void;
-  onDiagram: (diagram: Diagram) => void;
+  onDiagram: (diagram: Diagram, walkthrough?: DiagramWalkthrough) => void;
   onCopy: (value: string) => void; onMissing: () => void; onFragment: (fragment: string) => void;
 }) {
   const t = (key: string) => translate(locale, key);
@@ -364,7 +364,7 @@ function ReaderApp() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusReading, setFocusReading] = useState(false);
   const [panel, setPanel] = useState<ReaderPanel | null>(() => parseEvidence(location.href));
-  const [diagram, setDiagram] = useState<Diagram | null>(null);
+  const [diagram, setDiagram] = useState<{ diagram: Diagram; walkthrough?: DiagramWalkthrough } | null>(null);
   const [toast, setToast] = useState('');
   const menuButton = useRef<HTMLButtonElement>(null);
   const readingOrigin = useRef<{ url: string; scroll: number; trigger: HTMLElement | null; offset: number } | null>(null);
@@ -392,6 +392,7 @@ function ReaderApp() {
   const onSearch = useCallback(() => navigate('?search=1'), [navigate]);
   const onPlans = useCallback((slug?: string) => navigate(slug ? `?view=plans&plan=${encodeURIComponent(slug)}` : '?view=plans'), [navigate]);
   const onLens = useCallback(() => navigate('?view=lens'), [navigate]);
+  const openDiagram = useCallback((next: Diagram, walkthrough?: DiagramWalkthrough) => setDiagram({ diagram: next, walkthrough }), []);
   const onFragment = useCallback((fragment: string) => {
     const current = parseRoute();
     if (current.kind !== 'doc') return;
@@ -684,7 +685,7 @@ function ReaderApp() {
             {route.kind === 'doc' && <>
               {docState.pending && !displayedDoc && <p className="loading-state" role="status">{t('loading')}</p>}
               {docState.error && <div className="status-panel error" role="alert"><p>{docState.error}</p><button onClick={() => setDocRetry((value) => value + 1)}>{t('retry')}</button><button onClick={onHome}>{t('home')}</button></div>}
-              {displayedDoc && <DocumentView key={displayedDoc.id} doc={displayedDoc} data={data} locale={locale} projectId={projectId} fragment={displayedDoc.id === route.id ? route.fragment : ''} onDocument={onDocument} onTopic={onTopic} onSource={onSource} onReference={onReference} onDiagram={setDiagram} onCopy={onCopy} onMissing={onFragmentMissing} onFragment={onFragment} />}
+              {displayedDoc && <DocumentView key={displayedDoc.id} doc={displayedDoc} data={data} locale={locale} projectId={projectId} fragment={displayedDoc.id === route.id ? route.fragment : ''} onDocument={onDocument} onTopic={onTopic} onSource={onSource} onReference={onReference} onDiagram={openDiagram} onCopy={onCopy} onMissing={onFragmentMissing} onFragment={onFragment} />}
             </>}
           </main>
         </div>
@@ -692,7 +693,7 @@ function ReaderApp() {
     </div>
     <div className={`toast ${toast ? 'visible' : ''}`} role="status" aria-live="polite">{toast}</div>
     {panel && <EvidenceDialog panel={panel} catalog={data.catalog} locale={locale} onClose={closeEvidence} onDocument={resolveDocument} onSource={onSource} onReference={onReference} />}
-    {!panel && diagram && activeDoc && <DiagramDialog diagram={diagram} document={activeDoc} locale={locale} onClose={() => setDiagram(null)} onCopy={onCopy} onText={(title, text) => { setDiagram(null); onText(title, text); }} />}
+    {!panel && diagram && activeDoc && <DiagramDialog diagram={diagram.diagram} walkthrough={diagram.walkthrough} document={activeDoc} locale={locale} onClose={() => setDiagram(null)} onCopy={onCopy} onText={(title, text) => { setDiagram(null); onText(title, text); }} />}
   </CodeReadingContext.Provider>;
 }
 
