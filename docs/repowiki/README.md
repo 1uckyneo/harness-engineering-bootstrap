@@ -79,7 +79,7 @@ flowchart LR
   R --> K["升格进 repowiki/features/\n整包归档 + Change Lens"]
 ```
 
-`specs/` 记清楚产品做成什么样，`design/` 让界面先看再做，`tasks/` 记清楚分几步改哪些文件，`validation/` 保留实测证据，`docs/repowiki/features/` 告诉后来的人今天系统怎么工作。机制细节见 [Skill 体系与工作流](architecture/Skill体系与工作流.md) 与 [无状态验收与停止门禁](architecture/无状态验收与停止门禁.md)。
+`specs/` 记清楚产品做成什么样，`design/` 让界面先看再做，`tasks/` 记清楚分几步改哪些文件，`validation/` 保留实测证据，`docs/repowiki/`（`features/`、`architecture/`、`decisions/`、`guides/`）按分工沉淀今天系统如何工作与为何这样选型。机制细节见 [Skill 体系与工作流](architecture/Skill体系与工作流.md) 与 [无状态验收与停止门禁](architecture/无状态验收与停止门禁.md)。
 
 ```lumine-view
 version: 1
@@ -92,7 +92,7 @@ items:
     source: skills/lumine-harness/src/browser/reader.tsx
     symbol: ReaderApp
   - layer: RepoWiki 与变更透视
-    role: 纯 Markdown 解析、单一 wiki.lock.json 符号指纹、Change Lens 与 9 大支柱审计
+    role: 纯 Markdown 解析、单一 wiki.lock.json 符号指纹、Change Lens 与 9 类文档主题审计
     source: skills/lumine-harness/src/harness/wiki/lockfile.ts
     symbol: evaluateDocFreshness
   - layer: 规划与无状态验收

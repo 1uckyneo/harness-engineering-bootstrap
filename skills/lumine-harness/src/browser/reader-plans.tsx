@@ -19,34 +19,53 @@ import { decode, formatDate, isStaticMode, planAssetUrl, planPreviewUrl, transla
 import { markdownFrontmatter } from './reader-markdown.tsx';
 import { drawMermaid } from './reader-diagrams.tsx';
 import { ArticleView, CodeSnippet } from './reader-article.tsx';
-import { decorateChangeKindBadges, renderGfmBlockquote } from './reader-alerts.tsx';
+import { decorateChangeKindBadges, renderGfmBlockquote, statusAwareCode, statusTerm } from './reader-alerts.tsx';
+
+const PLAN_STATUS_META: Record<PlanPackage['status'], { zh: [string, string]; en: [string, string] }> = {
+  draft: {
+    zh: ['草稿', '草稿（draft）：方案包刚建好或仍在起草、讨论中，尚未提交规格审阅（specs/README.md 省略 status 时的默认值）'],
+    en: ['Draft', 'Draft (draft): plan package is newly created or still being drafted before spec review (default when status is omitted)'],
+  },
+  'spec-review': {
+    zh: ['待审规格', '待审规格（spec-review）：specs/ 已写完，等待人类确认需求、边界与验收标准'],
+    en: ['Spec Review', 'Spec Review (spec-review): specs/ is written and awaiting human confirmation'],
+  },
+  'design-review': {
+    zh: ['待审设计', '待审设计（design-review）：design/ 设计预览已产出，等待人类确认界面与交互'],
+    en: ['Design Review', 'Design Review (design-review): design/ previews are ready for human review'],
+  },
+  'tasks-ready': {
+    zh: ['任务就绪', '任务就绪（tasks-ready）：tasks/ 任务蓝图已拆好，等待确认开工'],
+    en: ['Tasks Ready', 'Tasks Ready (tasks-ready): tasks/ blueprint is ready and awaiting go-ahead'],
+  },
+  'in-progress': {
+    zh: ['实施中', '实施中（in-progress）：已开工执行任务，尚未全部完成验收'],
+    en: ['In Progress', 'In Progress (in-progress): implementation is underway and not yet fully verified'],
+  },
+  verified: {
+    zh: ['已验证', '已验证（verified）：自动化、实机与知识同步已完成，等待人类签收并升格归档'],
+    en: ['Verified', 'Verified (verified): automated, runtime, and knowledge checks passed; awaiting human sign-off and archival'],
+  },
+  archived: {
+    zh: ['已归档', '已归档（archived）：已按内容类型升格进 RepoWiki 并移入 docs/plans/archive/'],
+    en: ['Archived', 'Archived (archived): promoted into RepoWiki and archived under docs/plans/archive/'],
+  },
+};
 
 function statusBadgeLabel(status: PlanPackage['status'], locale: Locale): string {
-  const zh = locale === 'zh-CN';
-  const map: Record<PlanPackage['status'], [string, string]> = {
-    draft: ['草稿', 'Draft'],
-    'spec-review': ['待审规格', 'Spec Review'],
-    'design-review': ['待审设计', 'Design Review'],
-    'tasks-ready': ['任务就绪', 'Tasks Ready'],
-    'in-progress': ['实施中', 'In Progress'],
-    verified: ['已验证', 'Verified'],
-    archived: ['已归档', 'Archived'],
-  };
-  return map[status]?.[zh ? 0 : 1] ?? status;
+  return PLAN_STATUS_META[status]?.[locale === 'zh-CN' ? 'zh' : 'en'][0] ?? status;
+}
+
+function statusBadgeMeaning(status: PlanPackage['status'], locale: Locale): string {
+  return PLAN_STATUS_META[status]?.[locale === 'zh-CN' ? 'zh' : 'en'][1] ?? status;
 }
 
 function dimPill(value: AcceptanceDimStatus | HumanAcceptanceStatus, locale: Locale) {
+  const term = statusTerm(value, locale);
   if (value === 'na') {
-    return <span className="ac-na" aria-label={locale === 'zh-CN' ? '不适用' : 'N/A'}>—</span>;
+    return <span className="ac-na" aria-label={term?.label} title={term?.meaning}>—</span>;
   }
-  const zh = locale === 'zh-CN';
-  const labels: Record<string, [string, string]> = {
-    passed: ['通过', 'Passed'],
-    approved: ['已验收', 'Approved'],
-    failed: ['失败', 'Failed'],
-    pending: ['待完成', 'Pending'],
-  };
-  return <span className="ac-pill" data-state={value}>{labels[value]?.[zh ? 0 : 1] ?? value}</span>;
+  return <span className="ac-pill" data-state={value} title={term?.meaning}>{term?.label ?? value}</span>;
 }
 
 function boardKindLabel(kind: PlanDesignBoard['kind'], locale: Locale): string {
@@ -55,13 +74,14 @@ function boardKindLabel(kind: PlanDesignBoard['kind'], locale: Locale): string {
   return translate(locale, 'htmlPrototypes');
 }
 
-function InlineMarkdown({ text }: { text: string }) {
+function InlineMarkdown({ text, locale }: { text: string; locale: Locale }) {
   return (
     <Markdown
       skipHtml
       remarkPlugins={[remarkGfm, remarkCjkFriendly]}
       components={{
         p: ({ children }) => <>{children}</>,
+        code: statusAwareCode(locale),
         a: ({ href, children }) => href && /^https?:\/\//i.test(href)
           ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
           : <>{children}</>,
@@ -253,6 +273,7 @@ function PlanMarkdownArticle({
       h3: heading('h3'),
       h4: heading('h4'),
       blockquote: ({ children }) => renderGfmBlockquote(children, undefined, locale),
+      code: statusAwareCode(locale),
       li: ({ children, className }) => <li className={className}>{decorateChangeKindBadges(children)}</li>,
       a: ({ href, children }) => {
         if (!href) return <>{children}</>;
@@ -397,7 +418,7 @@ function PlanMarkdownArticle({
                     const parsed = parseSourceUri(srcRef.startsWith('source://') ? srcRef : `source://${srcRef}`);
                     if (parsed) onDirectSource(parsed.repoId, parsed.path, symbol ?? parsed.symbol);
                   }}
-                  prose={(text) => <Markdown skipHtml remarkPlugins={[remarkGfm, remarkCjkFriendly]}>{text}</Markdown>}
+                  prose={(text) => <Markdown skipHtml remarkPlugins={[remarkGfm, remarkCjkFriendly]} components={{ code: statusAwareCode(locale) }}>{text}</Markdown>}
                 />
               );
             }
@@ -782,9 +803,9 @@ export function PlansView({
                 >
                   <div className="spec-list-head">
                     <strong>{item.title}</strong>
-                    <span className="spec-status-pill" data-status={item.status}>{statusBadgeLabel(item.status, locale)}</span>
+                    <span className="spec-status-pill" data-status={item.status} title={statusBadgeMeaning(item.status, locale)}>{statusBadgeLabel(item.status, locale)}</span>
                   </div>
-                  {item.summary && <p><InlineMarkdown text={item.summary} /></p>}
+                  {item.summary && <p><InlineMarkdown text={item.summary} locale={locale} /></p>}
                   <div className="spec-list-meta">
                     {normalizedSpecDocs(item).length > 1 && <span>{normalizedSpecDocs(item).length} {locale === 'zh-CN' ? '份规格' : 'specs'}</span>}
                     {normalizedTaskDocs(item).length > 1 && <span>{normalizedTaskDocs(item).length} {locale === 'zh-CN' ? '份任务' : 'task files'}</span>}
@@ -804,7 +825,7 @@ export function PlansView({
               <header className="spec-detail-header">
                 <div>
                   <div className="spec-detail-badges">
-                    <span className="spec-status-pill" data-status={selected.status}>{statusBadgeLabel(selected.status, locale)}</span>
+                    <span className="spec-status-pill" data-status={selected.status} title={statusBadgeMeaning(selected.status, locale)}>{statusBadgeLabel(selected.status, locale)}</span>
                     <code className="spec-root-path">{selected.rootPath}</code>
                   </div>
                   <h2>{selected.title}</h2>
@@ -986,9 +1007,9 @@ export function PlansView({
                               <tr key={row.acId}>
                                 <td><code>{row.acId}</code></td>
                                 <td>
-                                  <strong><InlineMarkdown text={row.title} /></strong>
-                                  {row.description && <p className="ac-desc"><InlineMarkdown text={row.description} /></p>}
-                                  {row.evidenceNote && <p className="ac-evidence"><InlineMarkdown text={row.evidenceNote} /></p>}
+                                  <strong><InlineMarkdown text={row.title} locale={locale} /></strong>
+                                  {row.description && <p className="ac-desc"><InlineMarkdown text={row.description} locale={locale} /></p>}
+                                  {row.evidenceNote && <p className="ac-evidence"><InlineMarkdown text={row.evidenceNote} locale={locale} /></p>}
                                 </td>
                                 <td>{dimPill(row.automated, locale)}</td>
                                 <td>{dimPill(row.runtime, locale)}</td>

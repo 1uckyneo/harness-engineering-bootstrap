@@ -157,8 +157,7 @@ function HomeView({ data, projectId, locale, onSection, onDocument, onCopy }: {
         <a className="primary" href={documentHref(overview.id)} onClick={(event) => { event.preventDefault(); onDocument(overview.id); }}>{t('overview')}</a>
       </div>}
     </section>
-    {data.blueprint && <details className="pillar-overview"><summary><strong>{t('pillarOverview')}</strong><span className="meta-tags"><span>{t('requiredPillarsLabel')} {data.blueprint.summary.coveredRequiredPillars}/{data.blueprint.summary.requiredPillars} {t('pillarCovered')}</span>{data.auditSummary ? <><span>{data.auditSummary.codemapDocs} {locale === 'zh-CN' ? '份架构映射' : 'codemaps'}</span><span>{data.auditSummary.decisionDocs} {locale === 'zh-CN' ? '份决策记录' : 'ADRs'}</span></> : null}</span></summary>
-      {!!data.blueprint.stack.length && <div className="pillar-stack">{data.blueprint.stack.slice(0, 12).map((item) => <span key={`${item.name}-${item.source}`}>{item.name} <code>{item.version}</code></span>)}</div>}
+    {data.blueprint && <details className="pillar-overview"><summary><strong>{t('pillarOverview')}</strong><span className="meta-tags"><span title={t('requiredPillarsHint')}>{t('requiredPillarsLabel')} {data.blueprint.summary.coveredRequiredPillars}/{data.blueprint.summary.requiredPillars} {t('pillarCovered')}</span>{data.auditSummary ? <><span>{data.auditSummary.codemapDocs} {locale === 'zh-CN' ? '份架构映射' : 'codemaps'}</span><span>{data.auditSummary.decisionDocs} {locale === 'zh-CN' ? '份决策记录' : 'ADRs'}</span></> : null}</span></summary>
       <div className="pillar-grid">{data.blueprint.pillars.map((pillar) => {
         const statusKey = pillar.status === 'covered' ? 'pillarCovered' : pillar.status === 'partial' ? 'pillarPartial' : pillar.status === 'not_applicable' ? 'pillarNA' : 'pillarMissing';
         return <div key={pillar.id} className="pillar-card" data-status={pillar.status}>

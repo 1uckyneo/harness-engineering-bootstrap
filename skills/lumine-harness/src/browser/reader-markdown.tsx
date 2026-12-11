@@ -8,7 +8,7 @@ import type { Diagram, InlineHtmlBlock, KnowledgeDocument, Locale, Section } fro
 import { decode, documentHref, evidenceHref, sourceTitle, translate, type CatalogDocument } from './reader-common.ts';
 import { DIAGRAM_OPEN_EVENT, drawMermaid, type DiagramWalkthrough } from './reader-diagrams.tsx';
 import { ArticleView, CodeSnippet, InlineHtmlCanvas } from './reader-article.tsx';
-import { decorateChangeKindBadges, renderGfmBlockquote } from './reader-alerts.tsx';
+import { decorateChangeKindBadges, renderGfmBlockquote, statusAwareCode } from './reader-alerts.tsx';
 
 type AstNode = {
   type: string;
@@ -160,6 +160,7 @@ function proseComponents(
     a: ({ href, children }) => link(href, children),
     img: ({ src, alt }) => link(src, alt || translate(locale, 'attachment')),
     blockquote: ({ node, children }) => renderGfmBlockquote(children, node?.properties['data-reading-line'], locale),
+    code: statusAwareCode(locale),
     li: ({ node, children, className }) => <li className={className} data-reading-line={node?.properties['data-reading-line']}>{decorateChangeKindBadges(children)}</li>,
     div: ({ node, children }) => {
       const kind = node?.properties['data-wiki-component'];

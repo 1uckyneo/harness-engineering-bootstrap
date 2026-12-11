@@ -14,7 +14,7 @@ description: Execute approved plans (docs/plans/ specs/ and tasks/) or scoped fi
 ## Standard Execution Steps
 
 1. **Inspect Current Reality, Standards & Design Handoffs**: read applicable engineering standards routed from root `AGENTS.md` and relevant `docs/repowiki/` pages, or read source directly to confirm symbols and contracts. When `specs/` references an [Open Artifacts](https://github.com/openartifactsai/open-artifacts) folder (`design/open-artifacts/<name>/`) and Open Artifacts is not installed locally, **never block, demand installation, or assume legacy filenames/schemas**: treat `specs/` as contract truth and list/read the actual readable text, markup, style, or exported files in that folder to implement the UI; only consult `https://github.com/openartifactsai/open-artifacts` latest docs for host compatibility if the user asks to edit the live artifact itself.
-2. **Implement Phased Blueprints & Check Off `tasks/<task-name>.md`**: deliver code and automated tests following `[NEW]` / `[MODIFY]` / `[DELETE]` entries, checking off `- [x]` items in `tasks/<task-name>.md` as they complete. When live browser/API checks require local dev servers and `.agents/skills/dev-servers/SKILL.md` is installed, prefer it over ad-hoc background processes.
+2. **Implement Phased Blueprints, Check Off `tasks/<task-name>.md`, & Update Plan Status**: set `status: in-progress` in `specs/README.md` Frontmatter when starting work; deliver code and automated tests following `[NEW]` / `[MODIFY]` / `[DELETE]` entries, checking off `- [x]` items in `tasks/<task-name>.md` as they complete. When live browser/API checks require local dev servers and `.agents/skills/dev-servers/SKILL.md` is installed, prefer it over ad-hoc background processes.
 3. **Run One-Click Objective Verification**:
    ```bash
    ./.lumine/cli verify
@@ -26,10 +26,10 @@ description: Execute approved plans (docs/plans/ specs/ and tasks/) or scoped fi
    ```
    Review impacted symbols and `docs/repowiki/` pages, update stale prose, run `./.lumine/cli wiki sync --all` to refresh `.lumine/wiki.lock.json`, and re-run `./.lumine/cli verify`.
 5. **Update Layered Acceptance (`docs/plans/<plan-name>/validation/`)**:
-   Update `validation/README.md` (and optional `validation/*.md` reports) and store live screenshots (`.png/.webp`) or evidence files (`.json/.txt/.log`) in `validation/`:
+   Once automated, runtime, and knowledge checks pass, update `specs/README.md` Frontmatter `status:` to `verified`; update `validation/README.md` (and optional `validation/*.md` reports) and store live screenshots (`.png/.webp`) or evidence files (`.json/.txt/.log`) in `validation/`:
    - **Automated**: backed by `./.lumine/cli verify` and test output.
    - **Runtime**: real browser/CLI runs and screenshots; mark `na` when not applicable.
-   - **Knowledge**: affected `docs/repowiki/` pages verified and synced.
+   - **Knowledge**: affected `docs/repowiki/` pages verified and synced (including structure review notes).
    - **Human**: **never self-approve**; leave as `pending` for explicit human sign-off.
-6. **Promote & Archive (after human sign-off)**:
-   Promote lasting product capabilities into `docs/repowiki/features/`, then run `./.lumine/cli plan archive <plan-name>` to archive the package under `docs/plans/archive/`.
+6. **Promote by Content Type, Review Structure & Archive (after human sign-off)**:
+   Promote lasting docs into `docs/repowiki/{features,architecture,decisions,guides}/`, complete a RepoWiki structure review (checking `wiki lens` uncovered modules and `wiki audit` `DOC_TOO_BROAD` signals), then run `./.lumine/cli plan archive <plan-name>` to archive the package under `docs/plans/archive/`.

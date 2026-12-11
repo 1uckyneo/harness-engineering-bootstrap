@@ -21,12 +21,14 @@ const ZH: Record<string, [string, string]> = {
   PLAN_DESIGN_MISSING: ["方案包引用的设计文件不存在。", "核对 docs/plans/<方案名称>/design/ 中的相对路径。"],
   PLAN_STRUCTURE_MIXED: ["方案包同时存在外层 spec.md/tasks.md 与 specs/tasks 目录。", "建议将正文统一收拢到 specs/ 与 tasks/ 目录，避免双轨维护。"],
   HUMAN_ACCEPTANCE_PREMATURE: ["活跃方案包中存在未附人类确认记录的已验收标记。", "请保持 human 状态为 pending，待人类实机确认后再标记通过。"],
+  PLAN_DOC_TITLE_MISMATCH: ["方案包文档标题、文件名与目录链接文字不一致（标签页显示 H1，目录显示链接文字）。", "请让文档 H1 包含文件名核心（去掉编号前缀），并让总览目录链接文字与 H1 或文件名一致。"],
   CHECK_ERROR: ["检查未能完成。", "核对下方目标、路径或配置错误；失败不自动授予修复权限。"]
 };
 export function formatHumanIssue(issue: ContractIssue, locale: Locale): string {
-  if (locale === "en") return `${issue.code}: ${issue.message}\nNext: ${issue.remediation}`;
+  const prefix = issue.severity === "warning" ? (locale === "en" ? "[warning] " : "[提醒] ") : "";
+  if (locale === "en") return `${prefix}${issue.code}: ${issue.message}\nNext: ${issue.remediation}`;
   const [description, next] = ZH[issue.code] ?? ["发现需要复核的问题。", "按当前授权范围核对该问题；不要将检查状态当作人工验收。"];
-  return `${issue.code}: ${description}${issue.path ? `\n文件：${issue.path}` : ""}\n下一步：${next}\n详情：${issue.message}`;
+  return `${prefix}${issue.code}: ${description}${issue.path ? `\n文件：${issue.path}` : ""}\n下一步：${next}\n详情：${issue.message}`;
 }
 export function formatCommandError(error: unknown, locale: Locale): string {
   const detail = error instanceof Error ? error.message : String(error);

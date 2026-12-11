@@ -14,8 +14,10 @@ description: 构建与维护面向人类深度理解的 RepoWiki（docs/repowiki
 
 - **`docs/repowiki/` 保持 100% 纯净 Markdown**（仅放 `.md`）：
   - `README.md`：项目总览、系统上下文图与阅读地图。
-  - `features/`：已交付并升格的长期产品功能说明与业务规则（方案包归档前必须升格至此）。
-  - `architecture/`、`decisions/`、`guides/`：系统架构、长期技术决策（ADR）与开发运行指南（4 个分类子目录名固定使用小写英文）。
+  - `features/`：已交付并升格的长期产品功能说明与业务规则。
+  - `architecture/`：活现状系统、工程与技术架构（模块边界、数据流、文件/任务管道、状态机及本模块内局部取舍），随功能落地持续新增或扩展。
+  - `decisions/`：跨模块、长期约束、选型类或反直觉的全局决策依据（ADR）与已知限制，双向链接到对应 `architecture/` 文档，不在这里写架构机制（小型仓库允许将少量 ADR 就近放进对应 `architecture/` 页）。
+  - `guides/`：开发上手、构建测试、排障手册与 AGENTS 授权工程规范（4 个分类子目录名固定使用小写英文）。
 - **正文文件名跟随项目语言**：当项目 `locale: zh-CN` 时，新建 `.md` 文件名默认使用简洁简体中文（如 `architecture/系统架构与模块边界.md`、`decisions/数据库选型.md`、`guides/本地开发指南.md`），仅保留 `README.md` 与必要技术专有名词。
 - **状态与配置外置**：所有文件与符号级指纹统一保存在 `.lumine/wiki.lock.json`，可选导航编排保存在 `.lumine/wiki-navigation.json`。
 
@@ -36,10 +38,10 @@ description: 构建与维护面向人类深度理解的 RepoWiki（docs/repowiki
 ./.lumine/cli wiki reader restart               # 核验归属后平滑重启 Lumine 阅读器
 ./.lumine/cli wiki reader stop                  # 核验归属后安全停止（绝不强杀未知 PID）
 ./.lumine/cli wiki serve [--port 4318]          # 前台模式启动 Lumine 阅读器
-./.lumine/cli wiki blueprint                    # 扫描拓扑、技术栈与 9 大支柱覆盖缺口
+./.lumine/cli wiki blueprint                    # 扫描拓扑、技术栈与 9 类文档主题覆盖缺口
 ./.lumine/cli wiki sync --all                   # 刷新 .lumine/wiki.lock.json 符号级指纹基线
-./.lumine/cli wiki audit                        # 深度审计 9 大支柱、符号锚点、构图清晰度与文字墙
-./.lumine/cli wiki lens --range working         # 变更透视：追踪代码变动到符号与受影响 RepoWiki
+./.lumine/cli wiki audit                        # 深度审计 9 类文档主题、符号锚点、过宽文档、构图清晰度与文字墙
+./.lumine/cli wiki lens --range working         # 变更透视：追踪代码变动到符号、受影响 RepoWiki 与未覆盖模块信号
 ./.lumine/cli wiki export --out dist            # 导出零依赖离线静态 HTML 站点
 ```
 

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { parse as parseYaml } from '../vendor/yaml.ts';
 import { containedPath, readJson, repositoryRoot, walkFiles, wikiConfig } from './files.ts';
 import { parseViewBlock, viewFences } from './view-blocks.ts';
 import type {
@@ -174,14 +175,66 @@ function safeReadText(file: string): string | null {
   try { return existsSync(file) ? readFileSync(file, 'utf8') : null; } catch { return null; }
 }
 
-function addStack(list: BlueprintStackEntry[], seen: Set<string>, entry: BlueprintStackEntry): void {
-  const key = `${entry.name.toLowerCase()}@${entry.source}`;
-  if (seen.has(key)) return;
-  seen.add(key);
+interface PnpmCatalogs {
+  defaultCatalog: Record<string, string>;
+  namedCatalogs: Record<string, Record<string, string>>;
+}
+
+function parsePnpmWorkspaceCatalogs(workspaceYamlPath: string): PnpmCatalogs {
+  const empty: PnpmCatalogs = { defaultCatalog: {}, namedCatalogs: {} };
+  const raw = safeReadText(workspaceYamlPath);
+  if (!raw) return empty;
+  try {
+    const parsed = parseYaml(raw, { maxAliasCount: 0, prettyErrors: false }) as Record<string, unknown> | null;
+    if (!parsed || typeof parsed !== 'object') return empty;
+    const defaultCatalog: Record<string, string> = {};
+    if (parsed.catalog && typeof parsed.catalog === 'object' && !Array.isArray(parsed.catalog)) {
+      for (const [k, v] of Object.entries(parsed.catalog as Record<string, unknown>)) {
+        if (typeof v === 'string') defaultCatalog[k] = v;
+      }
+    }
+    const namedCatalogs: Record<string, Record<string, string>> = {};
+    if (parsed.catalogs && typeof parsed.catalogs === 'object' && !Array.isArray(parsed.catalogs)) {
+      for (const [catName, entries] of Object.entries(parsed.catalogs as Record<string, unknown>)) {
+        if (!entries || typeof entries !== 'object' || Array.isArray(entries)) continue;
+        const map: Record<string, string> = {};
+        for (const [k, v] of Object.entries(entries as Record<string, unknown>)) {
+          if (typeof v === 'string') map[k] = v;
+        }
+        namedCatalogs[catName] = map;
+      }
+    }
+    return { defaultCatalog, namedCatalogs };
+  } catch {
+    return empty;
+  }
+}
+
+function resolveCatalogVersion(name: string, version: string, catalogs?: PnpmCatalogs): string {
+  if (!catalogs || !version.startsWith('catalog:')) return version;
+  const catName = version.slice('catalog:'.length).trim();
+  if (!catName || catName === 'default') return catalogs.defaultCatalog[name] ?? version;
+  return catalogs.namedCatalogs[catName]?.[name] ?? catalogs.defaultCatalog[name] ?? version;
+}
+
+function isPlaceholderVersion(version: string): boolean {
+  return version === 'declared' || version.startsWith('catalog:') || version.startsWith('workspace:');
+}
+
+function addStack(list: BlueprintStackEntry[], seen: Map<string, number>, entry: BlueprintStackEntry): void {
+  const key = entry.name.toLowerCase();
+  const existingIdx = seen.get(key);
+  if (existingIdx !== undefined) {
+    if (isPlaceholderVersion(list[existingIdx].version) && !isPlaceholderVersion(entry.version)) {
+      list[existingIdx] = entry;
+    }
+    return;
+  }
+  seen.set(key, list.length);
   list.push(entry);
 }
 
-function parsePackageJson(repoId: string, relative: string, fullPath: string, stack: BlueprintStackEntry[], stackSeen: Set<string>, scripts: BlueprintScriptEntry[]): { hasFrontend: boolean; hasBackend: boolean; hasDb: boolean; hasCli: boolean } {
+function parsePackageJson(repoId: string, relative: string, fullPath: string, stack: BlueprintStackEntry[], stackSeen: Map<string, number>, scripts: BlueprintScriptEntry[], catalogs?: PnpmCatalogs): { hasFrontend: boolean; hasBackend: boolean; hasDb: boolean; hasCli: boolean } {
   const flags = { hasFrontend: false, hasBackend: false, hasDb: false, hasCli: false };
   const raw = safeReadText(fullPath);
   if (!raw) return flags;
@@ -203,10 +256,11 @@ function parsePackageJson(repoId: string, relative: string, fullPath: string, st
     ...(pkg.devDependencies && typeof pkg.devDependencies === 'object' ? pkg.devDependencies as Record<string, string> : {}),
     ...(pkg.peerDependencies && typeof pkg.peerDependencies === 'object' ? pkg.peerDependencies as Record<string, string> : {})
   };
-  for (const [name, version] of Object.entries(allDeps)) {
-    if (typeof version !== 'string') continue;
+  for (const [name, rawVersion] of Object.entries(allDeps)) {
+    if (typeof rawVersion !== 'string') continue;
     const category = KNOWN_NODE_PACKAGES[name];
     if (!category) continue;
+    const version = resolveCatalogVersion(name, rawVersion, catalogs);
     addStack(stack, stackSeen, { name, version, category, source });
     if (['react', 'vue', 'nuxt', 'next', 'svelte', '@sveltejs/kit', '@angular/core', 'preact', 'element-plus', 'antd', 'ant-design-vue'].includes(name)) flags.hasFrontend = true;
     if (['express', 'fastify', '@nestjs/core', 'koa', 'hono'].includes(name)) flags.hasBackend = true;
@@ -223,7 +277,7 @@ function parsePackageJson(repoId: string, relative: string, fullPath: string, st
   return flags;
 }
 
-function parseGoMod(repoId: string, relative: string, fullPath: string, stack: BlueprintStackEntry[], stackSeen: Set<string>): { hasBackend: boolean; hasDb: boolean } {
+function parseGoMod(repoId: string, relative: string, fullPath: string, stack: BlueprintStackEntry[], stackSeen: Map<string, number>): { hasBackend: boolean; hasDb: boolean } {
   const flags = { hasBackend: false, hasDb: false };
   const raw = safeReadText(fullPath);
   if (!raw) return flags;
@@ -247,7 +301,7 @@ function parseGoMod(repoId: string, relative: string, fullPath: string, stack: B
   return flags;
 }
 
-function parsePyProject(repoId: string, relative: string, fullPath: string, stack: BlueprintStackEntry[], stackSeen: Set<string>): { hasBackend: boolean; hasDb: boolean } {
+function parsePyProject(repoId: string, relative: string, fullPath: string, stack: BlueprintStackEntry[], stackSeen: Map<string, number>): { hasBackend: boolean; hasDb: boolean } {
   const flags = { hasBackend: false, hasDb: false };
   const raw = safeReadText(fullPath);
   if (!raw) return flags;
@@ -269,7 +323,7 @@ function parsePyProject(repoId: string, relative: string, fullPath: string, stac
   return flags;
 }
 
-function parseCargoToml(repoId: string, relative: string, fullPath: string, stack: BlueprintStackEntry[], stackSeen: Set<string>): { hasBackend: boolean; hasDb: boolean } {
+function parseCargoToml(repoId: string, relative: string, fullPath: string, stack: BlueprintStackEntry[], stackSeen: Map<string, number>): { hasBackend: boolean; hasDb: boolean } {
   const flags = { hasBackend: false, hasDb: false };
   const raw = safeReadText(fullPath);
   if (!raw) return flags;
@@ -303,7 +357,7 @@ function parseMakefile(repoId: string, relative: string, fullPath: string, scrip
   }
 }
 
-function moduleKeyFor(relative: string): string {
+export function moduleKeyFor(relative: string): string {
   const parts = relative.split('/');
   if (parts.length === 1) return '.';
   if (CONTAINER_DIRS.has(parts[0].toLowerCase()) && parts.length >= 3) {
@@ -360,7 +414,7 @@ export function analyzeWikiBlueprint(root: string, documents: KnowledgeDocument[
   const config = wikiConfig(root);
   const zh = config.locale === 'zh-CN';
   const stack: BlueprintStackEntry[] = [];
-  const stackSeen = new Set<string>();
+  const stackSeen = new Map<string, number>();
   const scripts: BlueprintScriptEntry[] = [];
   const repoSummaries: WikiBlueprint['repositories'] = [];
   const moduleMap = new Map<string, { repoId: string; path: string; codeFiles: number; totalFiles: number; languages: Map<string, number>; entrypoints: string[]; files: string[]; generated: boolean }>();
@@ -385,6 +439,7 @@ export function analyzeWikiBlueprint(root: string, documents: KnowledgeDocument[
     catch { repoSummaries.push({ id: repo.id, path: repo.path, available: false, manifests: [], fileCount: 0 }); continue; }
 
     const omitWiki = (relative: string) => repo.path === '.' && (relative === config.root || relative.startsWith(`${config.root}/`));
+    const pnpmCatalogs = parsePnpmWorkspaceCatalogs(path.join(repoRoot, 'pnpm-workspace.yaml'));
     let files: string[] = [];
     try { files = walkFiles(repoRoot, '.', 25000, omitWiki); } catch { files = []; }
 
@@ -400,7 +455,7 @@ export function analyzeWikiBlueprint(root: string, documents: KnowledgeDocument[
       if (depth <= 3) {
         if (base === 'package.json') {
           manifests.push(relative);
-          const f = parsePackageJson(repo.id, relative, fullPath, stack, stackSeen, scripts);
+          const f = parsePackageJson(repo.id, relative, fullPath, stack, stackSeen, scripts, pnpmCatalogs);
           if (f.hasFrontend) { hasFrontendStack = true; pushSignal(signals.frontend, ref); pushSignal(signals.features, ref); }
           if (f.hasBackend) { hasBackendStack = true; pushSignal(signals.backend, ref); pushSignal(signals.interfaces, ref); }
           if (f.hasDb) { hasDbStack = true; pushSignal(signals.dataModel, ref); }

@@ -61,3 +61,24 @@ test("publication fails safely when stage is missing entry or manifest", () => {
     assert.equal(readFileSync(path.join(data.dest, "chunks/chunk-OLD00000.js"), "utf8"), data.oldChunk);
   } finally { data.close(); }
 });
+
+test("reader guards: no sticky diagrams/steps, no scroll-highlight listener, and no raw stack dump in home coverage card", () => {
+  const browserDir = path.resolve(import.meta.dirname, "../skills/lumine-harness/src/browser");
+  const styles = readFileSync(path.join(browserDir, "styles.css"), "utf8");
+  const articleCss = readFileSync(path.join(browserDir, "article.module.css"), "utf8");
+  for (const css of [styles, articleCss]) {
+    for (const rule of css.split("}")) {
+      if (/position\s*:\s*sticky/i.test(rule)) {
+        const selector = rule.split("{")[0] ?? "";
+        assert.doesNotMatch(selector, /diagram|figure|steps/i, `Sticky rule forbidden on diagram/figure/steps: ${selector.trim()}`);
+      }
+    }
+  }
+  const markdownTsx = readFileSync(path.join(browserDir, "reader-markdown.tsx"), "utf8");
+  const articleTsx = readFileSync(path.join(browserDir, "reader-article.tsx"), "utf8");
+  const readerTsx = readFileSync(path.join(browserDir, "reader.tsx"), "utf8");
+  assert.doesNotMatch(markdownTsx, /data-sticky-diagram|lumine:diagram-focus/);
+  assert.doesNotMatch(articleTsx, /IntersectionObserver|lumine:diagram-focus/);
+  assert.doesNotMatch(readerTsx, /pillar-stack|blueprint\.stack/);
+  assert.doesNotMatch(styles, /\.pillar-stack\b/);
+});

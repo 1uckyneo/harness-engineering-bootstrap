@@ -2,7 +2,7 @@
 // Source: skills/lumine-harness/src/harness/wiki/change-lens.ts
 import { isExcluded, repositoryRoot, slash, wikiConfig } from "./files.mjs";
 import { evaluateDocFreshness, readWikiLock } from "./lockfile.mjs";
-import { inferDocumentPillars } from "./blueprint.mjs";
+import { inferDocumentPillars, moduleKeyFor } from "./blueprint.mjs";
 import { inspectKnowledge } from "./engine.mjs";
 import path from "node:path";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -357,10 +357,32 @@ function analyzeChangeLens(root, options = {}) {
 		path: filePath,
 		status
 	}));
-	const unmappedFiles = allChanged.filter((f) => f.status !== "deleted" && CODE_EXT.test(f.path) && !f.path.startsWith(`${config.root}/`) && !coveredChangedFiles.has(`${f.repoId}:${f.path}`)).filter((f) => !/(?:^|\/)(?:tests?|__tests__|fixtures)\//i.test(f.path)).map(({ repoId, path: filePath }) => ({
+	const unmappedEntries = allChanged.filter((f) => f.status !== "deleted" && CODE_EXT.test(f.path) && !f.path.startsWith(`${config.root}/`) && !coveredChangedFiles.has(`${f.repoId}:${f.path}`)).filter((f) => !/(?:^|\/)(?:tests?|__tests__|fixtures)\//i.test(f.path));
+	const unmappedFiles = unmappedEntries.map(({ repoId, path: filePath }) => ({
 		repoId,
 		path: filePath
 	}));
+	const uncoveredMap = new Map();
+	for (const entry of unmappedEntries) {
+		const mod = moduleKeyFor(entry.path);
+		if (!mod || mod === ".") continue;
+		const key = `${entry.repoId}:${mod}`;
+		let bucket = uncoveredMap.get(key);
+		if (!bucket) {
+			bucket = {
+				repoId: entry.repoId,
+				module: mod,
+				fileCount: 0,
+				addedCount: 0,
+				files: []
+			};
+			uncoveredMap.set(key, bucket);
+		}
+		bucket.fileCount++;
+		if (entry.status === "added") bucket.addedCount++;
+		if (bucket.files.length < 12) bucket.files.push(entry.path);
+	}
+	const uncoveredModules = [...uncoveredMap.values()].filter((m) => m.fileCount >= 2 || m.addedCount >= 1).sort((a, b) => b.addedCount - a.addedCount || b.fileCount - a.fileCount || a.module.localeCompare(b.module)).slice(0, 20);
 	const needsSyncDocs = affectedDocuments.filter((d) => d.syncStatus === "needs-sync").length;
 	return {
 		schemaVersion: 1,
@@ -376,13 +398,15 @@ function analyzeChangeLens(root, options = {}) {
 		changedSymbols: changedSymbols.slice(0, 120),
 		techAndConfigChanges,
 		unmappedFiles: unmappedFiles.slice(0, 60),
+		uncoveredModules,
 		summary: {
 			changedFiles: allChanged.length,
 			affectedDocs: affectedDocuments.length,
 			needsSyncDocs,
 			baselineDriftDocs: baselineDriftDocs.length,
 			changedSymbols: changedSymbols.length,
-			unmappedFiles: unmappedFiles.length
+			unmappedFiles: unmappedFiles.length,
+			uncoveredModules: uncoveredModules.length
 		}
 	};
 }

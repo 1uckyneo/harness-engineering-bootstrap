@@ -2,10 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { inspectKnowledge } from './engine.ts';
-import { inferDocumentPillars } from './blueprint.ts';
+import { inferDocumentPillars, moduleKeyFor } from './blueprint.ts';
 import { isExcluded, repositoryRoot, slash, wikiConfig } from './files.ts';
 import { evaluateDocFreshness, readWikiLock } from './lockfile.ts';
-import type { ChangeLensDocEntry, ChangeLensDriftDoc, ChangeLensReport, ChangeLensSymbolEntry, WikiConfig } from './types.ts';
+import type { ChangeLensDocEntry, ChangeLensDriftDoc, ChangeLensReport, ChangeLensSymbolEntry, ChangeLensUncoveredModule, WikiConfig } from './types.ts';
 
 const CODE_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs|vue|svelte|go|py|rs|java|kt|kts|cs)$/i;
 const TECH_CONFIG_FILE = /(?:^|\/)(?:package\.json|pnpm-workspace\.yaml|go\.mod|pyproject\.toml|Cargo\.toml|Dockerfile|docker-compose[^/]*\.ya?ml|Makefile|tsconfig\.json|\.env\.example|\.lumine\/project\.json)$/i;
@@ -339,10 +339,29 @@ export function analyzeChangeLens(root: string, options: { range?: string } = {}
     .filter((f) => TECH_CONFIG_FILE.test(f.path))
     .map(({ repoId, path: filePath, status }) => ({ repoId, path: filePath, status }));
 
-  const unmappedFiles = allChanged
+  const unmappedEntries = allChanged
     .filter((f) => f.status !== 'deleted' && CODE_EXT.test(f.path) && !f.path.startsWith(`${config.root}/`) && !coveredChangedFiles.has(`${f.repoId}:${f.path}`))
-    .filter((f) => !/(?:^|\/)(?:tests?|__tests__|fixtures)\//i.test(f.path))
-    .map(({ repoId, path: filePath }) => ({ repoId, path: filePath }));
+    .filter((f) => !/(?:^|\/)(?:tests?|__tests__|fixtures)\//i.test(f.path));
+  const unmappedFiles = unmappedEntries.map(({ repoId, path: filePath }) => ({ repoId, path: filePath }));
+
+  const uncoveredMap = new Map<string, ChangeLensUncoveredModule>();
+  for (const entry of unmappedEntries) {
+    const mod = moduleKeyFor(entry.path);
+    if (!mod || mod === '.') continue;
+    const key = `${entry.repoId}:${mod}`;
+    let bucket = uncoveredMap.get(key);
+    if (!bucket) {
+      bucket = { repoId: entry.repoId, module: mod, fileCount: 0, addedCount: 0, files: [] };
+      uncoveredMap.set(key, bucket);
+    }
+    bucket.fileCount++;
+    if (entry.status === 'added') bucket.addedCount++;
+    if (bucket.files.length < 12) bucket.files.push(entry.path);
+  }
+  const uncoveredModules = [...uncoveredMap.values()]
+    .filter((m) => m.fileCount >= 2 || m.addedCount >= 1)
+    .sort((a, b) => b.addedCount - a.addedCount || b.fileCount - a.fileCount || a.module.localeCompare(b.module))
+    .slice(0, 20);
 
   const needsSyncDocs = affectedDocuments.filter((d) => d.syncStatus === 'needs-sync').length;
   return {
@@ -359,13 +378,15 @@ export function analyzeChangeLens(root: string, options: { range?: string } = {}
     changedSymbols: changedSymbols.slice(0, 120),
     techAndConfigChanges,
     unmappedFiles: unmappedFiles.slice(0, 60),
+    uncoveredModules,
     summary: {
       changedFiles: allChanged.length,
       affectedDocs: affectedDocuments.length,
       needsSyncDocs,
       baselineDriftDocs: baselineDriftDocs.length,
       changedSymbols: changedSymbols.length,
-      unmappedFiles: unmappedFiles.length
+      unmappedFiles: unmappedFiles.length,
+      uncoveredModules: uncoveredModules.length
     }
   };
 }

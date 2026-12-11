@@ -58,7 +58,7 @@ async function runWikiCommand(argv: string[]): Promise<void> {
       lines = [
         zh ? `项目知识画像（拓扑：${bp.topology.join(', ')}）` : `Repository Wiki Blueprint (topology: ${bp.topology.join(', ')})`,
         zh ? `技术栈与依赖 (${bp.stack.length})：${bp.stack.slice(0, 12).map((s) => `${s.name}@${s.version}`).join(' · ') || '无显式 manifest'}` : `Tech stack (${bp.stack.length}): ${bp.stack.slice(0, 12).map((s) => `${s.name}@${s.version}`).join(' · ') || 'none detected'}`,
-        zh ? `9 大知识支柱（必选已覆盖 ${bp.summary.coveredRequiredPillars}/${bp.summary.requiredPillars}，部分 ${bp.summary.partialRequiredPillars}，缺失 ${bp.summary.missingRequiredPillars}，不适用 ${bp.summary.notApplicablePillars}）：` : `9 Knowledge Pillars (required covered ${bp.summary.coveredRequiredPillars}/${bp.summary.requiredPillars}, partial ${bp.summary.partialRequiredPillars}, missing ${bp.summary.missingRequiredPillars}, n/a ${bp.summary.notApplicablePillars}):`,
+        zh ? `9 类文档主题（核心主题已覆盖 ${bp.summary.coveredRequiredPillars}/${bp.summary.requiredPillars}，部分 ${bp.summary.partialRequiredPillars}，缺失 ${bp.summary.missingRequiredPillars}，不适用 ${bp.summary.notApplicablePillars}）：` : `9 Documentation Topics (core covered ${bp.summary.coveredRequiredPillars}/${bp.summary.requiredPillars}, partial ${bp.summary.partialRequiredPillars}, missing ${bp.summary.missingRequiredPillars}, n/a ${bp.summary.notApplicablePillars}):`,
         ...bp.pillars.map((p) => `  [${p.status}/${p.applicability}] ${p.id} · ${p.title}${p.documents.length ? ` -> ${p.documents.join(', ')}` : p.suggestion ? ` — ${p.suggestion}` : ''}`),
         ...(bp.uncoveredModules.length ? [zh ? `未覆盖主要源码模块 (${bp.uncoveredModules.length})：` : `Uncovered major source modules (${bp.uncoveredModules.length}):`, ...bp.uncoveredModules.slice(0, 12).map((m) => `  ${m.repoId}:${m.path} (${m.codeFiles} files, ${m.languages.join('/')})`)] : [])
       ];
@@ -68,6 +68,7 @@ async function runWikiCommand(argv: string[]): Promise<void> {
       lines = [
         zh ? `架构变更透视（${lens.rangeLabel}）：变更文件 ${lens.summary.changedFiles} | 受影响知识页 ${lens.summary.affectedDocs}（待同步 ${lens.summary.needsSyncDocs}）| 变动符号 ${lens.summary.changedSymbols} | 未纳管源码 ${lens.summary.unmappedFiles}` : `Change Lens (${lens.rangeLabel}): ${lens.summary.changedFiles} changed files | ${lens.summary.affectedDocs} affected docs (${lens.summary.needsSyncDocs} needs-sync) | ${lens.summary.changedSymbols} symbols | ${lens.summary.unmappedFiles} unmapped`,
         ...lens.affectedDocuments.map((d) => `  [${d.syncStatus}] ${d.id} · ${d.title} (${d.matchedFiles.length} files${d.modifiedSymbols.length ? `, symbols: ${d.modifiedSymbols.slice(0, 4).join(', ')}` : ''})`),
+        ...(lens.uncoveredModules?.length ? [zh ? '结构信号：以下模块有改动但没有 RepoWiki 文档覆盖：' : 'Structure signal: changed modules without RepoWiki coverage:', ...lens.uncoveredModules.map((m) => `  ${m.repoId}:${m.module} (${m.fileCount} ${zh ? '个文件' : 'files'}${m.addedCount ? (zh ? `，新增 ${m.addedCount}` : `, ${m.addedCount} added`) : ''})`)] : []),
         ...(lens.unmappedFiles.length ? [zh ? '新增未纳管源码：' : 'Unmapped code files:', ...lens.unmappedFiles.slice(0, 10).map((f) => `  ${f.repoId}:${f.path}`)] : [])
       ];
     }
@@ -76,8 +77,8 @@ async function runWikiCommand(argv: string[]): Promise<void> {
       lines = [
         `${zh ? '结构与质量检查' : 'Structure and quality check'}: ${wikiStatus(String(data.status), config.locale)}`,
         ...(summary ? [zh
-          ? `概览：文档 ${summary.documents} 篇 | 必选支柱 ${summary.coveredRequiredPillars}/${summary.requiredPillars}（缺 ${summary.missingRequiredPillars}）| 未覆盖模块 ${summary.uncoveredModules} | 视觉块 ${summary.visualBlockDocs}/${summary.documents} | 锚定来源 ${summary.sourcesAnchored}/${summary.sourcesTotal} | 文字墙节 ${summary.wallOfTextSections} | 错误 ${summary.errorCount} / 提醒 ${summary.warningCount}`
-          : `Summary: ${summary.documents} docs | required pillars ${summary.coveredRequiredPillars}/${summary.requiredPillars} (${summary.missingRequiredPillars} missing) | uncovered modules ${summary.uncoveredModules} | visual blocks ${summary.visualBlockDocs}/${summary.documents} | anchored sources ${summary.sourcesAnchored}/${summary.sourcesTotal} | text-wall sections ${summary.wallOfTextSections} | ${summary.errorCount} errors / ${summary.warningCount} warnings`] : []),
+          ? `概览：文档 ${summary.documents} 篇 | 核心主题 ${summary.coveredRequiredPillars}/${summary.requiredPillars}（缺 ${summary.missingRequiredPillars}）| 未覆盖模块 ${summary.uncoveredModules} | 视觉块 ${summary.visualBlockDocs}/${summary.documents} | 锚定来源 ${summary.sourcesAnchored}/${summary.sourcesTotal} | 文字墙节 ${summary.wallOfTextSections} | 错误 ${summary.errorCount} / 提醒 ${summary.warningCount}`
+          : `Summary: ${summary.documents} docs | core topics ${summary.coveredRequiredPillars}/${summary.requiredPillars} (${summary.missingRequiredPillars} missing) | uncovered modules ${summary.uncoveredModules} | visual blocks ${summary.visualBlockDocs}/${summary.documents} | anchored sources ${summary.sourcesAnchored}/${summary.sourcesTotal} | text-wall sections ${summary.wallOfTextSections} | ${summary.errorCount} errors / ${summary.warningCount} warnings`] : []),
         ...data.issues.map((issue: { severity: string; code: string; document?: string; message: string }) => `[${wikiStatus(issue.severity, config.locale)}] ${issue.document ?? ''} ${issue.code}: ${issue.message}`),
         zh ? '本检查不证明语义准确、实际运行或人类接受。' : 'This check does not establish semantic accuracy, runtime behavior or human acceptance.'
       ];

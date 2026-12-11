@@ -313,3 +313,94 @@ test('wiki audit emits non-blocking DOC_NAME_AWKWARD warning only for zh-CN non-
     rmSync(enRoot, { recursive: true, force: true });
   }
 });
+
+test('wiki audit emits DOC_TOO_BROAD for oversized docs and accepts decisions linked via relations for ARCHITECTURE_MISSING_DECISION', () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'lumine-broad-and-adr-'));
+  mkdirSync(path.join(root, '.lumine'), { recursive: true });
+  mkdirSync(path.join(root, 'docs/repowiki/architecture'), { recursive: true });
+  mkdirSync(path.join(root, 'docs/repowiki/decisions'), { recursive: true });
+  mkdirSync(path.join(root, 'src'), { recursive: true });
+  writeFileSync(path.join(root, 'src/core.ts'), 'export function runCore() { return 1; }\n');
+  writeFileSync(path.join(root, '.lumine/root.json'), JSON.stringify({ schemaVersion: 2, kind: 'lumine-root' }));
+  writeFileSync(path.join(root, '.lumine/project.json'), JSON.stringify({
+    schemaVersion: 4, workflowVersion: 3, locale: 'zh-CN',
+    repositories: [{ id: 'root', path: '.' }],
+    wiki: { root: 'docs/repowiki', watchScopes: [] }
+  }));
+
+  // 1. Architecture doc with no inline decision block, but linked via relations to decisions doc
+  writeFileSync(path.join(root, 'docs/repowiki/architecture/核心链路.md'), [
+    '---',
+    'id: core-flow',
+    'title: 核心链路',
+    'summary: 展示核心链路。',
+    'question: 核心链路如何执行？',
+    'type: architecture',
+    'pillars: [architecture]',
+    'relations:',
+    '  - target: core-adr',
+    '    kind: related',
+    '---',
+    '# 核心链路',
+    '',
+    '入口为 [runCore](source://src/core.ts#runCore)。',
+    '',
+    '| 文件 | 职责 |',
+    '| --- | --- |',
+    '| `src/core.ts` | 核心入口 |',
+  ].join('\n'));
+
+  // 2. Decisions doc holding the actual ADR
+  writeFileSync(path.join(root, 'docs/repowiki/decisions/核心决策.md'), [
+    '---',
+    'id: core-adr',
+    'title: 核心决策',
+    'summary: 记录核心选型决策。',
+    'question: 为何选择当前方案？',
+    'type: decision',
+    'pillars: [decisions]',
+    '---',
+    '# 核心决策',
+    '',
+    '```lumine-view',
+    'version: 1',
+    'type: decision',
+    'id: adr-1',
+    'title: ADR-01：保持轻量核心',
+    'choice: 单进程实现',
+    'alternatives:',
+    '  - 拆微服务',
+    'rationale: 运维简单',
+    'tradeoffs: 需严格模块边界',
+    'basis: documented',
+    'source: source://src/core.ts#runCore',
+    '```',
+  ].join('\n'));
+
+  // 3. Oversized doc with 9 H2 sections -> triggers DOC_TOO_BROAD
+  const sections = Array.from({ length: 9 }, (_, i) => `## 章节 ${i + 1}\n\n简述见 [runCore](source://src/core.ts#runCore)。`).join('\n\n');
+  writeFileSync(path.join(root, 'docs/repowiki/architecture/过宽文档.md'), [
+    '---',
+    'id: broad-doc',
+    'title: 过宽文档',
+    'summary: 覆盖太多主题。',
+    'question: 为什么过宽？',
+    'type: guide',
+    '---',
+    '# 过宽文档',
+    '',
+    sections,
+  ].join('\n'));
+
+  try {
+    const audited = auditKnowledge(root);
+    assert.equal(audited.status, 'passed');
+    assert.equal(audited.issues.filter((i) => i.code === 'ARCHITECTURE_MISSING_DECISION' && i.document === 'core-flow').length, 0);
+    const broadWarnings = audited.issues.filter((i) => i.code === 'DOC_TOO_BROAD');
+    assert.equal(broadWarnings.length, 1);
+    assert.equal(broadWarnings[0].document, 'broad-doc');
+    assert.equal(broadWarnings[0].severity, 'warning');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

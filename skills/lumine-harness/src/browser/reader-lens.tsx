@@ -235,6 +235,32 @@ export function LensView({ locale, onDocument, onDirectSource }: {
                 </section>
               )}
 
+              {(report.uncoveredModules?.length ?? 0) > 0 && (
+                <section className="lens-section">
+                  <div className="lens-section-head">
+                    <h2>{t('lensUncoveredModules')} <span className="inline-count">({report.uncoveredModules!.length})</span></h2>
+                    <p>{t('lensUncoveredModulesDesc')}</p>
+                  </div>
+                  <div className="lens-doc-grid">
+                    {report.uncoveredModules!.map((mod) => (
+                      <article key={`${mod.repoId}:${mod.module}`} className="lens-doc-card" data-status="needs-sync">
+                        <div className="lens-doc-head">
+                          <strong><code>{mod.module}</code></strong>
+                          <span className="lens-sync-pill" data-status="needs-sync">
+                            {locale === 'zh-CN'
+                              ? `${mod.fileCount} 个文件${mod.addedCount > 0 ? `（新增 ${mod.addedCount}）` : ''}`
+                              : `${mod.fileCount} files${mod.addedCount > 0 ? ` (${mod.addedCount} added)` : ''}`}
+                          </span>
+                        </div>
+                        <ul className="lens-file-list">
+                          {mod.files.slice(0, 6).map((file) => <li key={file}><code>{file}</code></li>)}
+                        </ul>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
+
               {report.unmappedFiles.length > 0 && (
                 <section className="lens-section">
                   <h2>{t('lensUnmapped')} <span className="inline-count">({report.unmappedFiles.length})</span></h2>

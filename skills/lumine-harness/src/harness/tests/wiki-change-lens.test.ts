@@ -123,3 +123,31 @@ test('analyzeChangeLens supports manual git pull ORIG_HEAD..HEAD, global lockfil
     f.clean();
   }
 });
+
+test('analyzeChangeLens groups unmapped code changes into uncoveredModules structural signals with threshold filtering', () => {
+  const f = createGitFixture();
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: f.root, encoding: 'utf8', stdio: 'pipe' }).trim();
+  try {
+    // Seed existing unmapped files in two modules so we can test 1-modified vs 2-modified vs 1-added
+    f.put('packages/quiet/a.ts', 'export const a = 1;\n');
+    f.put('packages/busy/x.ts', 'export const x = 1;\n');
+    f.put('packages/busy/y.ts', 'export const y = 1;\n');
+    git('add', '-A');
+    git('commit', '-m', 'seed unmapped modules');
+
+    // Working tree: 1 modified in packages/quiet (below threshold), 2 modified in packages/busy (meets >=2), 1 added in packages/fresh (meets added>=1)
+    f.put('packages/quiet/a.ts', 'export const a = 2;\n');
+    f.put('packages/busy/x.ts', 'export const x = 2;\n');
+    f.put('packages/busy/y.ts', 'export const y = 2;\n');
+    f.put('packages/fresh/new.ts', 'export const fresh = true;\n');
+
+    const report = analyzeChangeLens(f.root, { range: 'working' });
+    const modules = report.uncoveredModules ?? [];
+    assert.equal(report.summary.uncoveredModules, 2);
+    assert.ok(modules.some((m) => m.module === 'packages/fresh' && m.addedCount === 1 && m.fileCount === 1));
+    assert.ok(modules.some((m) => m.module === 'packages/busy' && m.addedCount === 0 && m.fileCount === 2));
+    assert.equal(modules.some((m) => m.module === 'packages/quiet'), false);
+  } finally {
+    f.clean();
+  }
+});

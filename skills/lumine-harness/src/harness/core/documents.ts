@@ -3,6 +3,7 @@ import { parse as parseYaml } from "../vendor/yaml.ts";
 
 export interface ContractIssue {
   code: string;
+  severity?: "error" | "warning";
   message: string;
   path?: string;
   remediation: string;

@@ -14,8 +14,10 @@ description: Author and maintain an expressive pure-Markdown RepoWiki (docs/repo
 
 - Keep `docs/repowiki/` **100% pure `.md` files**:
   - `README.md`: project overview, system context diagram, and reading map.
-  - `features/`: lasting product capabilities promoted from delivered plan packages before archiving.
-  - `architecture/`, `decisions/`, `guides/`: architecture layers, ADRs, and development/operations guides (fixed lowercase English category folder names).
+  - `features/`: lasting product capabilities and business rules promoted from completed plan packages.
+  - `architecture/`: living system, engineering, and technical architecture (module boundaries, data flows, pipelines, state machines, and local module trade-offs), growing with new mechanism docs as features land.
+  - `decisions/`: cross-module, long-term, selection, or counter-intuitive global ADRs and known limits linked to `architecture/` (never architectural mechanisms; small repos may keep ADRs inline in `architecture/`).
+  - `guides/`: development setup, runbooks, and authorized engineering standards (fixed lowercase English category folder names).
 - Store all file and symbol fingerprints in `.lumine/wiki.lock.json` and optional navigation overrides in `.lumine/wiki-navigation.json`.
 
 ## High-Expressiveness Authoring & Offline Mermaid Diagrams
@@ -35,9 +37,9 @@ description: Author and maintain an expressive pure-Markdown RepoWiki (docs/repo
 ./.lumine/cli wiki reader restart               # Verify process ownership and restart cleanly
 ./.lumine/cli wiki reader stop                  # Verify ownership and stop safely (never kill unknown PIDs)
 ./.lumine/cli wiki serve [--port 4318]          # Foreground debug mode
-./.lumine/cli wiki blueprint                    # Scan topology, stack & 9-pillar coverage gaps
+./.lumine/cli wiki blueprint                    # Scan topology, stack & 9 documentation topic gaps
 ./.lumine/cli wiki sync --all                   # Rebuild .lumine/wiki.lock.json symbol fingerprints
-./.lumine/cli wiki audit                        # Audit 9 pillars, symbol anchors, diagrams & text walls
-./.lumine/cli wiki lens --range working         # Change Lens: trace diffs to symbols & RepoWiki pages
+./.lumine/cli wiki audit                        # Audit 9 doc topics, symbol anchors, oversized docs, diagrams & text walls
+./.lumine/cli wiki lens --range working         # Change Lens: trace diffs to symbols, RepoWiki pages & uncovered module signals
 ./.lumine/cli wiki export --out dist            # Export zero-server static HTML site
 ```

@@ -163,6 +163,13 @@ export interface ChangeLensDriftDoc {
   freshness: 'stale' | 'missing-source';
   staleSources: string[];
 }
+export interface ChangeLensUncoveredModule {
+  repoId: string;
+  module: string;
+  fileCount: number;
+  addedCount: number;
+  files: string[];
+}
 export interface ChangeLensReport {
   schemaVersion: 1;
   generatedAt: string;
@@ -177,6 +184,7 @@ export interface ChangeLensReport {
   changedSymbols: ChangeLensSymbolEntry[];
   techAndConfigChanges: Array<{ repoId: string; path: string; status: string }>;
   unmappedFiles: Array<{ repoId: string; path: string }>;
+  uncoveredModules?: ChangeLensUncoveredModule[];
   summary: {
     changedFiles: number;
     affectedDocs: number;
@@ -184,5 +192,6 @@ export interface ChangeLensReport {
     baselineDriftDocs?: number;
     changedSymbols: number;
     unmappedFiles: number;
+    uncoveredModules?: number;
   };
 }

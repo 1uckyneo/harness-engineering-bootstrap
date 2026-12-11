@@ -265,6 +265,40 @@ function buildWikiAuditReport(root, documents, baseCheck, existingBlueprint, ign
 	let visualBlockDocs = 0, codemapDocs = 0, decisionDocs = 0;
 	let sourcesTotal = 0, sourcesTitled = 0, sourcesAnchored = 0, orphanSources = 0;
 	let wallOfTextSections = 0, readingIntentDocs = 0;
+	const decisionBearingIds = new Set();
+	const relatedDocGraph = new Map();
+	const linkDocs = (a, b) => {
+		if (!a || !b || a === b) return;
+		let setA = relatedDocGraph.get(a);
+		if (!setA) {
+			setA = new Set();
+			relatedDocGraph.set(a, setA);
+		}
+		setA.add(b);
+		let setB = relatedDocGraph.get(b);
+		if (!setB) {
+			setB = new Set();
+			relatedDocGraph.set(b, setB);
+		}
+		setB.add(a);
+	};
+	for (const doc of documents) {
+		let docHasDecisionBlock = false;
+		for (const fence of viewFences(doc.body)) {
+			try {
+				if (parseViewBlock(fence.value).type === "decision") {
+					docHasDecisionBlock = true;
+					break;
+				}
+			} catch {}
+		}
+		if (docHasDecisionBlock || doc.type.toLowerCase() === "decision" || doc.type.toLowerCase() === "decisions" || doc.pillars?.includes("decisions")) {
+			decisionBearingIds.add(doc.id);
+		}
+		for (const rel of doc.relations) {
+			if (rel.target) linkDocs(doc.id, rel.target.split("#")[0]);
+		}
+	}
 	for (const doc of documents) {
 		if (config.locale === "zh-CN" && doc.collection === "wiki") {
 			const nameReasons = checkChineseDocNameReasons(doc);
@@ -427,6 +461,16 @@ function buildWikiAuditReport(root, documents, baseCheck, existingBlueprint, ign
 				});
 			}
 		}
+		const nonEmptyLines = doc.body.split(/\r?\n/).filter((line) => line.trim().length > 0).length;
+		const h2Count = doc.sections.filter((section) => section.level === 2).length;
+		if (doc.collection === "wiki" && (nonEmptyLines > 400 || h2Count > 8)) {
+			issues.push({
+				code: "DOC_TOO_BROAD",
+				severity: "warning",
+				document: doc.id,
+				message: `Document has ${nonEmptyLines} non-empty lines and ${h2Count} H2 sections (>400 lines or >8 H2s); consider splitting by topic while preserving stable ids.`
+			});
+		}
 		const needsCodemap = CODE_DOC_TYPES.has(doc.type.toLowerCase()) || Boolean(doc.pillars?.some((p) => p === "architecture" || p === "structure" || p === "features"));
 		if (needsCodemap && !hasCodemap && !STRUCTURED_CODE_TABLE_PATTERN.test(doc.body)) {
 			issues.push({
@@ -437,7 +481,9 @@ function buildWikiAuditReport(root, documents, baseCheck, existingBlueprint, ign
 			});
 		}
 		const needsDecision = DECISION_DOC_TYPES.has(doc.type.toLowerCase()) || Boolean(doc.pillars?.some((p) => p === "architecture" || p === "tech-stack" || p === "decisions"));
-		if (needsDecision && !hasDecision && !DECISION_PROSE_PATTERN.test(doc.body)) {
+		const isDecisionDoc = doc.type.toLowerCase() === "decision" || doc.type.toLowerCase() === "decisions" || Boolean(doc.pillars?.includes("decisions"));
+		const linkedToDecisionDoc = !isDecisionDoc && [...relatedDocGraph.get(doc.id) ?? []].some((targetId) => decisionBearingIds.has(targetId));
+		if (needsDecision && !hasDecision && !DECISION_PROSE_PATTERN.test(doc.body) && !linkedToDecisionDoc) {
 			issues.push({
 				code: "ARCHITECTURE_MISSING_DECISION",
 				severity: "warning",

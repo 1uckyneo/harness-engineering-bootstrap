@@ -30,11 +30,11 @@ Safety rules: bind only `127.0.0.1`; serialize transitions with `.lumine/local/w
 ## 3. Incremental Sync & Audit Loop
 
 ```bash
-./.lumine/cli wiki blueprint --json        # Topology, stack, and 9-pillar gap scan
-./.lumine/cli wiki lens --range working    # Map code diffs to changed symbols & impacted RepoWiki pages
+./.lumine/cli wiki blueprint --json        # Topology, stack, and 9 documentation topic gap scan
+./.lumine/cli wiki lens --range working    # Map code diffs to changed symbols, impacted RepoWiki pages & uncovered module signals
 ./.lumine/cli wiki sync --all              # Validate symbols/views and refresh .lumine/wiki.lock.json
-./.lumine/cli wiki audit                   # Audit 9 pillars, symbols, diagram clarity, and text walls
+./.lumine/cli wiki audit                   # Audit 9 doc topics, symbols, oversized docs, diagram clarity, and text walls
 ./.lumine/cli wiki export --out <dir>      # Export zero-server static HTML Lumine Reader
 ```
 
-Update only impacted pages after inspecting `wiki lens`, promote delivered product features to `docs/repowiki/features/` before archiving plans, and verify with `./.lumine/cli verify`. See [Authoring & Diagrams](authoring-and-diagrams.md) and [Presentation](presentation.md).
+Update only impacted pages after inspecting `wiki lens` (and review any uncovered module signals); promote delivered specs by content type into `docs/repowiki/{features,architecture,decisions,guides}/` and run a milestone structure review (splits, merges, renames, folder moves, `.lumine/wiki-navigation.json`—keeping stable `id`s via `git mv`) before archiving plans, then verify with `./.lumine/cli verify`. See [Authoring & Diagrams](authoring-and-diagrams.md) and [Presentation](presentation.md).

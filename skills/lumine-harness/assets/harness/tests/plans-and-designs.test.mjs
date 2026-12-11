@@ -230,6 +230,52 @@ test("plans-manager discovers multi-module specs, HTML prototypes, Open Artifact
 		f.cleanup();
 	}
 });
+test("plan package orders sub-docs by README link order and emits non-blocking PLAN_DOC_TITLE_MISMATCH warnings", () => {
+	const f = createFixture();
+	try {
+		f.put("docs/plans/排序与标题校验/specs/README.md", [
+			"---",
+			"status: in-progress",
+			"---",
+			"# 排序与标题校验（总纲）",
+			"",
+			"| 文档 | 说明 |",
+			"| --- | --- |",
+			"| **[产品定位与验收场景](产品定位与验收场景.md)** | 首篇 |",
+			"| **[模块与界面设计](模块与界面设计.md)** | 次篇 |",
+			"| **[AI 能力设计](AI能力设计.md)** | 拉丁开头但排在后面 |",
+			"| **[目录别称](教学规则.md)** | 目录链接文字不匹配 |"
+		].join("\n"));
+		f.put("docs/plans/排序与标题校验/specs/产品定位与验收场景.md", "# 产品定位、核心决策与端到端验收场景\n\n正文。\n");
+		f.put("docs/plans/排序与标题校验/specs/模块与界面设计.md", "# 模块与界面设计\n\n正文。\n");
+		f.put("docs/plans/排序与标题校验/specs/AI能力设计.md", "# AI 能力设计\n\n正文。\n");
+		f.put("docs/plans/排序与标题校验/specs/教学规则.md", "# 教学规则\n\n正文。\n");
+		f.put("docs/plans/排序与标题校验/specs/附录说明.md", "# 附录说明\n\n正文。\n");
+		f.put("docs/plans/排序与标题校验/tasks/README.md", "# 任务总览\n\n- [00-工程骨架与合规底座](00-工程骨架与合规底座.md)\n");
+		f.put("docs/plans/排序与标题校验/tasks/00-工程骨架与合规底座.md", "# 里程碑 0：工程骨架与合规底座\n\n- [x] 完成\n");
+		const pkg = listPlanPackages(f.root).find((p) => p.slug === "排序与标题校验");
+		assert.equal(pkg.status, "in-progress");
+		assert.deepEqual(pkg.specDocs.map((d) => d.slug), [
+			"README",
+			"产品定位与验收场景",
+			"模块与界面设计",
+			"AI能力设计",
+			"教学规则",
+			"附录说明"
+		]);
+		const checked = checkPlanPackages(f.root, "排序与标题校验");
+		assert.equal(checked.ok, true, "PLAN_DOC_TITLE_MISMATCH must be non-blocking warning");
+		const mismatches = checked.issues.filter((i) => i.code === "PLAN_DOC_TITLE_MISMATCH");
+		assert.equal(mismatches.length, 2);
+		assert.ok(mismatches.every((i) => i.severity === "warning"));
+		assert.ok(mismatches.some((i) => i.path?.endsWith("产品定位与验收场景.md")));
+		assert.ok(mismatches.some((i) => i.path?.endsWith("specs/README.md") && i.message.includes("目录别称")));
+		assert.equal(mismatches.some((i) => i.path?.endsWith("00-工程骨架与合规底座.md")), false);
+		assert.equal(mismatches.some((i) => i.path?.endsWith("AI能力设计.md")), false);
+	} finally {
+		f.cleanup();
+	}
+});
 
 //#endregion
 export {  };

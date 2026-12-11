@@ -5,18 +5,20 @@ This standard governs both initial RepoWiki creation and incremental updates. Th
 ## 1. Pure-Markdown Layout & Naming
 
 1. **100% Pure `.md` under `docs/repowiki/`**: Store only Markdown pages inside `docs/repowiki/`—no JSON, scripts, or images. Optional navigation belongs in `.lumine/wiki-navigation.json`; file and symbol fingerprints belong in `.lumine/wiki.lock.json`.
-2. **Four Fixed Lowercase Category Folders**:
-   - `docs/repowiki/README.md`: project overview, system context diagram, and reading map.
-   - `docs/repowiki/features/`: delivered product capabilities and business rules promoted from completed plan packages before archiving.
-   - `docs/repowiki/architecture/`, `decisions/`, `guides/`: system layers/data flows, ADRs, and engineering/operations guides.
-3. **Clear, Consistent Names**: Use short noun phrases that stay consistent within each folder (`architecture/`, `decisions/`, `guides/`, `features/`) and keep the filename stem aligned with the Frontmatter `title`. Avoid `< > : " / \ | ? *`, control characters, trailing spaces/dots, and Windows reserved names. Keep stable Frontmatter `id` and `.lumine/wiki-aliases.json` entries across renames.
+2. **Four Fixed Lowercase Category Folders (Living Architecture + Decision Records)**:
+   - `docs/repowiki/README.md`: project overview, system context diagram, and reading map (never paste raw `package.json` dependency dumps into overviews or `lumine-html` cards).
+   - `docs/repowiki/features/`: delivered product capabilities and business rules ("what the product does").
+   - `docs/repowiki/architecture/`: living current-state architecture ("how the system is structured and works today")—module boundaries, runtime flows, pipelines, state machines, and local single-module trade-offs; add or expand docs as new mechanisms land.
+   - `docs/repowiki/decisions/`: cross-module, long-term, selection, or counter-intuitive global ADRs and known limits ("why we chose A over B"), recording supersession history and linking to `architecture/`—never dump architectural mechanisms here (small repos may keep ADRs inline in `architecture/`; early projects may include a concise locked tech-stack table alongside selection ADRs).
+   - `docs/repowiki/guides/`: development setup, runbooks, and engineering standards.
+3. **Clear, Consistent Names**: Use short noun phrases that stay consistent within each folder (`architecture/`, `decisions/`, `guides/`, `features/`), keep the filename stem aligned with Frontmatter `title`, and avoid internal framework jargon (such as "9 pillars") in business-facing RepoWiki prose (`pillars:` remains a Frontmatter machine key only). Avoid `< > : " / \ | ? *`, control characters, trailing spaces/dots, and Windows reserved names. Keep stable Frontmatter `id` and `.lumine/wiki-aliases.json` entries across renames.
 
-## 2. Four-Stage Authoring Pipeline & 9 Knowledge Pillars
+## 2. Four-Stage Authoring Pipeline & 9 Documentation Topics
 
-1. **Fact Discovery**: Run `./.lumine/cli wiki blueprint --json` first to inspect real repository topology, locked dependency versions, major modules, and 9-pillar coverage. Never guess versions or skip major source directories.
-2. **Pillar & Navigation Planning**: Map applicable pillars (`overview`, `structure`, `tech-stack`, `architecture`, `features`, `data-model`, `interfaces`, `decisions`, `operations`) into `.lumine/wiki-navigation.json`. Skip `not_applicable` pillars rather than creating empty stubs.
+1. **Fact Discovery**: Run `./.lumine/cli wiki blueprint --json` first to inspect real repository topology, locked dependency versions, major modules, and 9-topic coverage. Never guess versions or skip major source directories, and never dump raw manifest scan lists straight into human overview cards.
+2. **Topic & Navigation Planning**: Map applicable topics (`overview`, `structure`, `tech-stack`, `architecture`, `features`, `data-model`, `interfaces`, `decisions`, `operations`) into `.lumine/wiki-navigation.json`. Skip `not_applicable` topics rather than creating empty stubs.
 3. **Source-Anchored Writing**: Keep minimal Frontmatter (`id`, `title`, `summary`, `question`, `pillars`, optional `relations`/`watch`) with zero trailing machine JSON blocks. Link code directly with `[symbolName](source://path/to/file.ts#symbolName)`; always use `symbol` or exact line ranges for files over 300 lines.
-4. **Quality Audit & Cold-Start Review**: Run `./.lumine/cli wiki sync --all` and `./.lumine/cli wiki audit` to clear blocking errors (`SOURCE_SYMBOL_MISSING`, `DIAGRAM_NODES_UNMATCHED`) and high-priority warnings (`PILLAR_MISSING`, `WALL_OF_TEXT`, `DIAGRAM_DENSE_UNLAYERED`, `ARCHITECTURE_MISSING_CODEMAP`).
+4. **Quality Audit & Cold-Start Review**: Run `./.lumine/cli wiki sync --all` and `./.lumine/cli wiki audit` to clear blocking errors (`SOURCE_SYMBOL_MISSING`, `DIAGRAM_NODES_UNMATCHED`) and high-priority warnings (`PILLAR_MISSING`, `WALL_OF_TEXT`, `DIAGRAM_DENSE_UNLAYERED`, `ARCHITECTURE_MISSING_CODEMAP`, `DOC_TOO_BROAD`).
 
 ## 3. Five Mermaid Diagram Iron Rules (Offline Mermaid dagre Layout)
 

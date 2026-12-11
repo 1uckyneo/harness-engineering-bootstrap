@@ -148,3 +148,31 @@ export function decorateChangeKindBadges(children: ReactNode): ReactNode {
   const next = list.map((child, idx) => transformNode(child, `ck-${idx}`));
   return replaced ? next : children;
 }
+
+/** Acceptance status vocabulary shared by validation records, AC cards and prose; one definition keeps every surface explainable. */
+const STATUS_TERMS: Record<string, { state: string; zh: [string, string]; en: [string, string] }> = {
+  passed: { state: 'passed', zh: ['通过', '已执行并留下可复现证据（命令输出、截图或日志）'], en: ['Passed', 'Executed with reproducible evidence (command output, screenshot or log)'] },
+  failed: { state: 'failed', zh: ['失败', '已执行但结果不符合预期，修复后需要重新验证'], en: ['Failed', 'Executed but did not meet expectations; re-verify after fixing'] },
+  pending: { state: 'pending', zh: ['待完成', '尚未执行或尚未确认；用于人工验收时表示等待人类签收'], en: ['Pending', 'Not yet executed or confirmed; for human acceptance it awaits sign-off'] },
+  unverified: { state: 'unverified', zh: ['未验证', '当前环境拿不到证据（例如需要在宿主产品内跨会话观测），不等于通过'], en: ['Unverified', 'No evidence obtainable in this environment (e.g. needs cross-session observation in the host product); not a pass'] },
+  approved: { state: 'approved', zh: ['已验收', '人类已确认验收并留下日期或备注，AI 不得代填'], en: ['Approved', 'A human confirmed acceptance with a date or note; never filled in by AI'] },
+  na: { state: 'na', zh: ['不适用', '本次变更不涉及该维度，需要写明原因'], en: ['N/A', 'This change does not involve the dimension; state the reason'] },
+};
+STATUS_TERMS['n/a'] = STATUS_TERMS.na;
+STATUS_TERMS['not applicable'] = STATUS_TERMS.na;
+
+export function statusTerm(token: string, locale: Locale): { state: string; label: string; meaning: string } | undefined {
+  const term = STATUS_TERMS[token.trim().toLowerCase()];
+  if (!term) return undefined;
+  const [label, meaning] = term[locale === 'zh-CN' ? 'zh' : 'en'];
+  return { state: term.state, label, meaning };
+}
+
+/** Inline `code` renderer: an exact status token becomes a localized chip whose title explains it; everything else stays code. */
+export function statusAwareCode(locale: Locale) {
+  return ({ className, children }: { className?: string; children?: ReactNode }) => {
+    const term = !className && typeof children === 'string' ? statusTerm(children, locale) : undefined;
+    if (!term) return <code className={className}>{children}</code>;
+    return <abbr className="status-term" data-state={term.state} title={term.meaning}>{term.label}<code>{String(children).trim()}</code></abbr>;
+  };
+}

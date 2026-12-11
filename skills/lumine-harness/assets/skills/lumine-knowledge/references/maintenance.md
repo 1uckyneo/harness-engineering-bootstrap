@@ -37,22 +37,22 @@ Lumine Runtime 原生提供受控后台生命周期命令（状态记录在 `.lu
 ## 三、日常维护与增量同步命令
 
 ```bash
-./.lumine/cli wiki blueprint --json        # 扫描拓扑、技术栈与 9 大支柱覆盖缺口
+./.lumine/cli wiki blueprint --json        # 扫描拓扑、技术栈与 9 类文档主题覆盖缺口
 ./.lumine/cli wiki query "目标问题"         # 按问题检索 RepoWiki 卡片与章节
 ./.lumine/cli wiki show <id>               # 查看单篇知识详情与来源状态
 ./.lumine/cli wiki related <id>            # 查看双向关联文档
-./.lumine/cli wiki lens --range working    # 变更透视：追踪代码变动对符号与 RepoWiki 的影响
+./.lumine/cli wiki lens --range working    # 变更透视：追踪代码变动、受影响 RepoWiki 与未覆盖模块结构信号
 ./.lumine/cli wiki sync [doc-id...] --all  # 校验富文本块与符号锚点并刷新 .lumine/wiki.lock.json
 ./.lumine/cli wiki check                   # 检查链接、符号锚点、导航与锁文件一致性
-./.lumine/cli wiki audit                   # 深度审计 9 大支柱、符号锚点、图解清晰度与文字墙
+./.lumine/cli wiki audit                   # 深度审计 9 类文档主题、符号锚点、过宽文档、图解清晰度与文字墙
 ./.lumine/cli wiki migrate                 # 将旧版尾注格式无损迁移为极简 Markdown + wiki.lock.json
 ./.lumine/cli wiki export --out <dir>      # 导出零服务端离线静态 HTML 阅读器
 ```
 
-## 四、按影响范围维护（不盲目重建全库）
+## 四、按影响范围维护与结构演进（不僵化、不盲目重建全库）
 
-1. **先用 `wiki lens` 定位影响**：代码交付后运行 `./.lumine/cli wiki lens --range working`，核对命中的符号与受影响的 RepoWiki 页面。若仅格式化或注释变动且行为不变，核实后执行 `./.lumine/cli wiki sync --all` 刷新基线；若角色、条件、状态、接口或行为有变，必须同步更新正文、图解、摘要与符号锚点。
-2. **新交付功能及时升格**：功能经人类确认交付后，把长期有效的产品功能与业务规则升格写入 `docs/repowiki/features/`，再执行 `./.lumine/cli plan archive <方案名称>`。
+1. **先用 `wiki lens` 定位影响与结构信号**：代码交付后运行 `./.lumine/cli wiki lens --range working`，核对命中的符号、受影响的 RepoWiki 页面以及「结构信号（未覆盖改动模块）」。若仅格式化或注释变动且行为不变，核实后执行 `./.lumine/cli wiki sync --all` 刷新基线；若角色、条件、状态、接口或行为有变，必须同步更新正文、图解、摘要与符号锚点。
+2. **按内容类型升格并做里程碑结构复核**：方案交付经人类确认后，按内容类型分流写入 `docs/repowiki/`（产品功能与业务规则进 `features/`；活现状架构与模块内局部取舍进 `architecture/`；跨模块/选型类全局 ADR 进 `decisions/`，小项目可就近放 `architecture/`；规范与运维进 `guides/`）。每次里程碑归档前逐项复核结构：是否有新模块需要新文档、是否有文档触发 `DOC_TOO_BROAD` 或覆盖多主题该拆、是否有过薄文档该合、标题是否失配该改名、是否放错目录、`.lumine/wiki-navigation.json` 是否同步调整（拆合改名一律保留稳定 `id`、用 `git mv` 并修引用），复核结论记入 `validation/`，再执行 `./.lumine/cli plan archive <方案名称>`。
 3. **验证闭环**：修订后运行 `./.lumine/cli verify` 与 `./.lumine/cli wiki audit`，并核实阅读器导航、图解和源码抽屉无异常。
 
 建库、命名与 Mermaid 构图规范见 [建库与构图规范](建库与构图规范.md)，结构化视图与交互画布细则见 [阅读表达](阅读表达.md)。

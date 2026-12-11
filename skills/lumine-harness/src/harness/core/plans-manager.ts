@@ -468,6 +468,48 @@ function extractDesignBoardsFromMarkdown(root: string, markdown: string, baseDir
   }
 }
 
+function safeDecodeUri(value: string): string {
+  try { return decodeURIComponent(value); } catch { return value; }
+}
+
+function stripInlineMarkdown(label: string): string {
+  return label.trim().replace(/^[*_`~\s]+|[*_`~\s]+$/g, '').trim();
+}
+
+function stripNumericPrefix(slug: string): string {
+  return slug.replace(/^\d+[-_.\s]+/, '');
+}
+
+function normalizePlanTitle(value: string): string {
+  return value.toLowerCase().replace(/[\s\-_:：、，。·—–/()（）[\]【】《》「」"'`]+/g, '');
+}
+
+function extractOverviewLinks(markdown: string): { order: Map<string, number>; labels: Map<string, string[]> } {
+  const order = new Map<string, number>();
+  const labels = new Map<string, string[]>();
+  let inFence = false;
+  let seq = 0;
+  for (const line of markdown.split(/\r?\n/)) {
+    if (/^\s*(?:```|~~~)/.test(line)) { inFence = !inFence; continue; }
+    if (inFence) continue;
+    for (const match of line.matchAll(/\[([^\]\n]+)\]\(([^)\s]+)\)/g)) {
+      const target = match[2].trim();
+      const relMatch = /^(?:\.\/)?([^/?#]+)\.md(?:[?#].*)?$/i.exec(target);
+      if (!relMatch) continue;
+      const slug = safeDecodeUri(relMatch[1]);
+      if (/^(?:readme|index)$/i.test(slug)) continue;
+      if (!order.has(slug)) order.set(slug, seq++);
+      const cleanLabel = stripInlineMarkdown(match[1]);
+      if (cleanLabel) {
+        const list = labels.get(slug) ?? [];
+        if (!list.includes(cleanLabel)) list.push(cleanLabel);
+        labels.set(slug, list);
+      }
+    }
+  }
+  return { order, labels };
+}
+
 function readMarkdownFolder(absDir: string, dirRel: string, subDir: string, includeTasksSummary = false): {
   overview?: PlanDocEntry;
   children: PlanDocEntry[];
@@ -507,6 +549,12 @@ function readMarkdownFolder(absDir: string, dirRel: string, subDir: string, incl
     };
     if (isOverview && !overview) overview = doc;
     else children.push(doc);
+  }
+  if (overview) {
+    const { order } = extractOverviewLinks(overview.markdown);
+    if (order.size > 0) {
+      children.sort((a, b) => (order.get(a.slug) ?? Infinity) - (order.get(b.slug) ?? Infinity) || a.slug.localeCompare(b.slug));
+    }
   }
   const all = [...(overview ? [overview] : []), ...children];
   return { overview, children, all, latestMtime };
@@ -932,7 +980,7 @@ status: draft
 ### 阶段 2：测试与收尾
 
 - [ ] 补充自动化测试并确认全部通过
-- [ ] 将长期有效的产品能力升格进 \`docs/repowiki/features/\` 后再归档本方案包
+- [ ] 按内容类型升格到 \`docs/repowiki/{features,architecture,decisions,guides}/\` 并完成结构复核后再归档本方案包
 
 ## 验证计划（Verification Plan）
 
@@ -969,7 +1017,7 @@ State what this batch delivers and what must stay untouched.
 ### Phase 2: Tests & Wrap-up
 
 - [ ] Add automated tests and verify all checks pass
-- [ ] Promote lasting capabilities into \`docs/repowiki/features/\` before archiving this plan package
+- [ ] Promote lasting docs by content type into \`docs/repowiki/{features,architecture,decisions,guides}/\` and complete a structure review before archiving this plan package
 
 ## Verification Plan
 
@@ -1084,6 +1132,42 @@ export function checkPlanPackages(root: string, targetRef?: string): { ok: boole
       }
     }
 
+    for (const group of [pkg.specDocs, pkg.taskDocs, pkg.validationDocs]) {
+      if (group.length < 2) continue;
+      const overview = group.find((d) => d.isOverview);
+      const overviewLinks = overview ? extractOverviewLinks(overview.markdown) : null;
+      for (const doc of group) {
+        if (doc.isOverview) continue;
+        const stem = stripNumericPrefix(doc.slug);
+        const normStem = normalizePlanTitle(stem);
+        const normSlug = normalizePlanTitle(doc.slug);
+        const normTitle = normalizePlanTitle(doc.title);
+        if (normStem && !normTitle.includes(normStem)) {
+          issues.push({
+            code: 'PLAN_DOC_TITLE_MISMATCH',
+            severity: 'warning',
+            path: doc.path,
+            message: `Tab title "${doc.title}" does not match filename core "${stem}" (${doc.slug}.md).`,
+            remediation: 'Align the document H1 so it contains the filename core (tabs display the H1, while the overview links use the directory title).'
+          });
+        }
+        if (overview && overviewLinks) {
+          for (const label of overviewLinks.labels.get(doc.slug) ?? []) {
+            const normLabel = normalizePlanTitle(label);
+            if (normLabel && normLabel !== normTitle && normLabel !== normSlug && normLabel !== normStem) {
+              issues.push({
+                code: 'PLAN_DOC_TITLE_MISMATCH',
+                severity: 'warning',
+                path: overview.path,
+                message: `Overview link text "${label}" for ${doc.slug}.md does not match its tab title "${doc.title}" or filename core "${stem}".`,
+                remediation: 'Align the overview link text with the target document H1 or filename core so tabs and directory stay consistent.'
+              });
+            }
+          }
+        }
+      }
+    }
+
     if (!pkg.archived) {
       const combinedValidation = pkg.validationDocs.map((d) => d.markdown).join('\n');
       const hasDocConfirm = Boolean(combinedValidation && HUMAN_CONFIRMATION_HINT.test(combinedValidation));
@@ -1099,5 +1183,6 @@ export function checkPlanPackages(root: string, targetRef?: string): { ok: boole
       }
     }
   }
-  return { ok: issues.length === 0, issues, packages };
+  const ok = issues.every((issue) => issue.severity === 'warning');
+  return { ok, issues, packages };
 }

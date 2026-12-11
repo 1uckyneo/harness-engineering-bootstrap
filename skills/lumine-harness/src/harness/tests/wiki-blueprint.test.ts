@@ -107,3 +107,48 @@ test('wiki blueprint marks data-model as not_applicable for pure stateless libra
     repo.close();
   }
 });
+
+test('wiki blueprint resolves pnpm workspace catalog versions and deduplicates stack entries across packages', () => {
+  const repo = makeRepo((root) => {
+    mkdirSync(path.join(root, 'apps/api'), { recursive: true });
+    mkdirSync(path.join(root, 'packages/contracts'), { recursive: true });
+    writeFileSync(path.join(root, 'pnpm-workspace.yaml'), [
+      'packages:',
+      '  - apps/*',
+      '  - packages/*',
+      'catalog:',
+      '  zod: ^4.6.7',
+      '  typescript: ^5.9.0',
+      'catalogs:',
+      '  web:',
+      '    react: ^19.3.1',
+    ].join('\n'));
+    writeFileSync(path.join(root, 'package.json'), JSON.stringify({
+      name: 'monorepo',
+      devDependencies: { typescript: 'catalog:' }
+    }));
+    writeFileSync(path.join(root, 'apps/api/package.json'), JSON.stringify({
+      name: '@demo/api',
+      dependencies: { '@nestjs/core': '^12.0.0', zod: 'catalog:', react: 'catalog:web' },
+      devDependencies: { typescript: 'catalog:' }
+    }));
+    writeFileSync(path.join(root, 'packages/contracts/package.json'), JSON.stringify({
+      name: '@demo/contracts',
+      dependencies: { zod: 'catalog:' }
+    }));
+  });
+  try {
+    const bp = blueprintKnowledge(repo.root);
+    const zodEntries = bp.stack.filter((s) => s.name === 'zod');
+    assert.equal(zodEntries.length, 1);
+    assert.equal(zodEntries[0].version, '^4.6.7');
+    const tsEntries = bp.stack.filter((s) => s.name === 'typescript');
+    assert.equal(tsEntries.length, 1);
+    assert.equal(tsEntries[0].version, '^5.9.0');
+    const reactEntry = bp.stack.find((s) => s.name === 'react');
+    assert.equal(reactEntry?.version, '^19.3.1');
+    assert.ok(bp.stack.every((s) => !s.version.startsWith('catalog:')));
+  } finally {
+    repo.close();
+  }
+});
